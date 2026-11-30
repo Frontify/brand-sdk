@@ -34,6 +34,11 @@ export type Context = {
     isAiBrandAssistantDialogOpen: boolean;
     isSearchDialogOpen: boolean;
     activeSectionHeadingId: number | null;
+    /**
+     * The id of the theme setting the editor is hovering or keyboard-focusing in the theme sidebar,
+     * so the theme can highlight the part of the page it controls. Only set in edit mode, `null` otherwise.
+     */
+    highlightedSettingId: string | null;
     scrollableAreaAttributes: {
         scrollTop: number;
     } | null;
