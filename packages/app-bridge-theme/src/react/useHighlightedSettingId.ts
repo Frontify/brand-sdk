@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { type AppBridgeTheme } from '../AppBridgeTheme.ts';
+import { type AppBridgeTheme } from '../AppBridgeTheme';
 
 export const useHighlightedSettingId = (appBridge: AppBridgeTheme) => {
     return useSyncExternalStore(
