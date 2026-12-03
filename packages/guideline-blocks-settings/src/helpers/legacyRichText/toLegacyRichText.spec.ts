@@ -156,6 +156,9 @@ describe('toLegacyRichText blocks', () => {
         { align: 'end', text: 'Lorem', side: 'right' },
         { align: 'start', text: '\u05E9\u05DC\u05D5\u05DD', side: 'right' },
         { align: 'end', text: '\u05E9\u05DC\u05D5\u05DD', side: 'left' },
+        { align: 'start', text: '\u200FLorem', side: 'right' },
+        { align: 'start', text: '\u{10900}', side: 'right' },
+        { align: 'start', text: '\u216B \u05E9\u05DC\u05D5\u05DD', side: 'left' },
     ])('should write the alignment $align of the text $text as $side', ({ align, text, side }) => {
         expectExact(
             [{ type: 'paragraph', align, children: [{ text }] }],

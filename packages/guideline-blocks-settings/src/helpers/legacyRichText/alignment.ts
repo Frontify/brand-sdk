@@ -6,9 +6,13 @@ type LegacyAlign = 'left' | 'center' | 'right' | 'justify';
 type LogicalAlign = 'start' | 'end';
 type TextDirection = 'leftToRight' | 'rightToLeft';
 
-const FIRST_LETTER = /\p{L}/u;
-const RIGHT_TO_LEFT_LETTER =
-    /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}\p{Script=Hanifi_Rohingya}]/u;
+const LEFT_TO_RIGHT_MARK = '\u200E';
+const RIGHT_TO_LEFT_MARK = '\u200F';
+const ARABIC_LETTER_MARK = '\u061C';
+const LETTER = /\p{L}/u;
+const STRONG_LEFT_TO_RIGHT_CHARACTER = /[\p{L}\p{Nl}]/u;
+// Unicode's default right-to-left (R and AL) code point ranges, so no script name is needed.
+const RIGHT_TO_LEFT_RANGE = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
 
 // Every legacy value maps to the new format's own value; a release that renames them fails typecheck here.
 const ALIGNMENT_BY_LEGACY: Record<LegacyAlign, Alignment> = {
@@ -32,11 +36,24 @@ export const isLogicalAlign = (value: string): value is LogicalAlign => {
     return Object.keys(LEGACY_ALIGN_BY_LOGICAL).includes(value);
 };
 
-// The first letter decides, as the first strong character does for `dir="auto"`.
+// The first strong character decides, as it does for `dir="auto"`.
 const readTextDirection = (text: string): TextDirection => {
-    const firstLetter = FIRST_LETTER.exec(text);
-    if (firstLetter !== null && RIGHT_TO_LEFT_LETTER.test(firstLetter[0])) {
-        return 'rightToLeft';
+    for (const character of text) {
+        if (character === LEFT_TO_RIGHT_MARK) {
+            return 'leftToRight';
+        }
+
+        if (character === RIGHT_TO_LEFT_MARK || character === ARABIC_LETTER_MARK) {
+            return 'rightToLeft';
+        }
+
+        if (LETTER.test(character) && RIGHT_TO_LEFT_RANGE.test(character)) {
+            return 'rightToLeft';
+        }
+
+        if (STRONG_LEFT_TO_RIGHT_CHARACTER.test(character)) {
+            return 'leftToRight';
+        }
     }
 
     return 'leftToRight';
