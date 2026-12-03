@@ -312,6 +312,20 @@ describe('toLegacyRichText column breaks', () => {
         );
     });
 
+    it('should report two check lists as joined when the column break between them is past the column count', () => {
+        expectLossy(
+            [checkList(checkItem('One')), { type: 'columnBreak' }, checkList(checkItem('Two'))],
+            [
+                { type: 'checkbox-item', breakAfterColumn: 'inactive', children: [{ text: 'One' }] },
+                { type: 'checkbox-item', children: [{ text: 'Two' }] },
+            ],
+            [
+                { code: 'lost-block', path: [1] },
+                { code: 'lost-block', path: [2] },
+            ],
+        );
+    });
+
     it('should write a column break after a list as a property of the list', () => {
         expectExact(
             [
