@@ -63,6 +63,7 @@ const NEW_FORMAT_BLOCK_TYPES: Record<NewFormatBlockType, true> = {
     textStyle: true,
     quote: true,
     columnBreak: true,
+    horizontalRule: true,
     bulletList: true,
     numberedList: true,
     listItem: true,

@@ -136,10 +136,6 @@ describe('convertLegacyRichText stored values', () => {
 
         expect(convertLegacyRichText(value).outcome).toBe('unsupported');
     });
-
-    it.todo('should return a value that is already a new-format document unchanged');
-    it.todo('should validate the converted document against the plugins the editor can hold');
-    it.todo('should keep a new-format document byte for byte');
 });
 
 describe('convertLegacyRichText mapping', () => {
@@ -160,6 +156,7 @@ describe('convertLegacyRichText mapping', () => {
             path: [0, 0],
         },
         { name: 'a table element', tree: [{ type: 'table', children: [] }], path: [0] },
+        { name: 'a horizontal rule element', tree: [{ type: 'horizontalRule', children: [] }], path: [0] },
         { name: 'a break element', tree: [{ type: 'p', children: [{ type: 'break', children: [] }] }], path: [0, 0] },
         {
             name: 'a list item type outside a list',
@@ -476,7 +473,7 @@ describe('convertLegacyRichText mapping', () => {
 });
 
 describe('convertLegacyRichText alignment', () => {
-    it.each(['left', 'center', 'right', 'justify'])('should map the legacy alignment %s', (align) => {
+    it.each(['left', 'center', 'right', 'justify', 'start', 'end'])('should map the legacy alignment %s', (align) => {
         const result = convertTree([{ type: 'p', align, children: [{ text: 'Lorem' }] }]);
 
         expect(result).toEqual({
@@ -501,8 +498,8 @@ describe('convertLegacyRichText alignment', () => {
         expect(JSON.stringify(result.document)).not.toContain('align');
     });
 
-    it.each(['start', 'end', 'Left', ''])(
-        'should keep the alignment %j outside the four unchanged and review it',
+    it.each(['middle', 'Left', ''])(
+        'should keep the alignment %j outside the known values unchanged and review it',
         (align) => {
             const result = convertTree([{ type: 'p', align, children: [{ text: 'Lorem' }] }]);
 

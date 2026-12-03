@@ -28,7 +28,7 @@ const EMOJI_BLOCK = { type: 'emoji', name: 'smile', children: [{ text: '' }] };
 const HIGHLIGHT_BLOCK = { type: 'paragraph', children: [{ text: 'Lorem', highlight: 'yellow' }] };
 const UNKNOWN_ELEMENT_DOCUMENT: OpenRichTextDocument = { version: 1, blocks: [EMOJI_BLOCK] };
 const UNKNOWN_PROPERTY_DOCUMENT: OpenRichTextDocument = { version: 1, blocks: [HIGHLIGHT_BLOCK] };
-const UNKNOWN_ALIGN_BLOCK = { type: 'paragraph', align: 'start', children: [{ text: 'Lorem ipsum' }] };
+const UNKNOWN_ALIGN_BLOCK = { type: 'paragraph', align: 'middle', children: [{ text: 'Lorem ipsum' }] };
 const UNKNOWN_ALIGN_DOCUMENT: OpenRichTextDocument = { version: 1, blocks: [UNKNOWN_ALIGN_BLOCK] };
 const INACTIVE_COLUMN_BREAK_BLOCK = {
     type: 'paragraph',
@@ -284,8 +284,8 @@ export const LEGACY_FIXTURES: LegacyFixture[] = [
         ]),
     },
     {
-        id: 'align-outside-the-four',
-        legacy: stringify([{ type: 'p', align: 'start', children: [{ text: 'Lorem ipsum' }] }]),
+        id: 'align-outside-the-known-values',
+        legacy: stringify([{ type: 'p', align: 'middle', children: [{ text: 'Lorem ipsum' }] }]),
         expectedOutcome: 'requires-review',
         expectedDocument: UNKNOWN_ALIGN_DOCUMENT,
         expectedDiagnostics: [{ code: 'unknown-property', path: [0] }],
