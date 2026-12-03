@@ -91,7 +91,8 @@ export type ConvertLegacyRichTextResult =
 
 export type ToLegacyRichTextOptions = {
     /**
-     * Column count of the legacy editor; the first `columns - 1` column breaks are active.
+     * Column count of the legacy editor; the first `columns - 1` column breaks are active and any later one is lost.
+     * A host that lays text out in columns must pass its column count.
      * @default 1
      */
     columns?: number;

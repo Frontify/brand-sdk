@@ -35,8 +35,13 @@ const expectExact = (blocks: StoredBlock[], expected: unknown, options?: ToLegac
     expect(toLegacy(blocks, options)).toEqual({ outcome: 'exact', value: expected, diagnostics: [] });
 };
 
-const expectLossy = (blocks: StoredBlock[], expected: unknown, diagnostics: LegacyRichTextLostDiagnostic[]): void => {
-    expect(toLegacy(blocks)).toEqual({ outcome: 'lossy', value: expected, diagnostics });
+const expectLossy = (
+    blocks: StoredBlock[],
+    expected: unknown,
+    diagnostics: LegacyRichTextLostDiagnostic[],
+    options?: ToLegacyRichTextOptions,
+): void => {
+    expect(toLegacy(blocks, options)).toEqual({ outcome: 'lossy', value: expected, diagnostics });
 };
 
 const checkItem = (text: string, ...nested: StoredBlock[]): StoredBlock => ({
@@ -261,12 +266,13 @@ describe('toLegacyRichText column breaks', () => {
     ];
 
     it.each([
-        { columns: undefined, values: ['inactive', 'inactive', 'inactive'] },
-        { columns: 1, values: ['inactive', 'inactive', 'inactive'] },
-        { columns: 2, values: ['active', 'inactive', 'inactive'] },
-        { columns: 3, values: ['active', 'active', 'inactive'] },
-    ])('should write the column breaks for columns $columns as $values', ({ columns, values }) => {
-        expectExact(
+        { columns: undefined, values: ['inactive', 'inactive', 'inactive'], lostPaths: [[1], [3], [5]] },
+        { columns: 1, values: ['inactive', 'inactive', 'inactive'], lostPaths: [[1], [3], [5]] },
+        { columns: 2, values: ['active', 'inactive', 'inactive'], lostPaths: [[3], [5]] },
+        { columns: 3, values: ['active', 'active', 'inactive'], lostPaths: [[5]] },
+    ])('should write the column breaks for columns $columns as $values', ({ columns, values, lostPaths }) => {
+        const diagnostics: LegacyRichTextLostDiagnostic[] = lostPaths.map((path) => ({ code: 'lost-block', path }));
+        expectLossy(
             blocks,
             [
                 { type: 'p', breakAfterColumn: values[0], children: [{ text: 'One' }] },
@@ -274,6 +280,7 @@ describe('toLegacyRichText column breaks', () => {
                 { type: 'p', breakAfterColumn: values[2], children: [{ text: 'Three' }] },
                 { type: 'p', children: [{ text: 'Four' }] },
             ],
+            diagnostics,
             { columns },
         );
     });
@@ -287,9 +294,10 @@ describe('toLegacyRichText column breaks', () => {
             ],
             [
                 { type: 'checkbox-item', children: [{ text: 'One' }] },
-                { type: 'checkbox-item', indent: 1, breakAfterColumn: 'inactive', children: [{ text: 'Two' }] },
+                { type: 'checkbox-item', indent: 1, breakAfterColumn: 'active', children: [{ text: 'Two' }] },
                 { type: 'p', children: [{ text: 'Next' }] },
             ],
+            { columns: 2 },
         );
     });
 
@@ -297,9 +305,10 @@ describe('toLegacyRichText column breaks', () => {
         expectExact(
             [checkList(checkItem('One')), { type: 'columnBreak' }, checkList(checkItem('Two'))],
             [
-                { type: 'checkbox-item', breakAfterColumn: 'inactive', children: [{ text: 'One' }] },
+                { type: 'checkbox-item', breakAfterColumn: 'active', children: [{ text: 'One' }] },
                 { type: 'checkbox-item', children: [{ text: 'Two' }] },
             ],
+            { columns: 2 },
         );
     });
 
@@ -312,10 +321,11 @@ describe('toLegacyRichText column breaks', () => {
             [
                 {
                     type: 'ul',
-                    breakAfterColumn: 'inactive',
+                    breakAfterColumn: 'active',
                     children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'One' }] }] }],
                 },
             ],
+            { columns: 2 },
         );
     });
 });
@@ -822,7 +832,8 @@ describe('toLegacyRichText content kept as stored', () => {
     it('should write the column break that follows a whole unknown block over its stored one', () => {
         expectExact(
             [{ type: 'emoji', breakAfterColumn: 'active', children: [] }, { type: 'columnBreak' }],
-            [{ type: 'emoji', breakAfterColumn: 'inactive', children: [] }],
+            [{ type: 'emoji', breakAfterColumn: 'active', children: [] }],
+            { columns: 2 },
         );
     });
 
@@ -899,8 +910,9 @@ describe('toLegacyRichText closest legacy forms', () => {
 
         expectLossy(
             [table, { type: 'columnBreak' }],
-            [{ type: 'p', breakAfterColumn: 'inactive', children: [{ text: 'Name\nAda Lovelace' }] }],
+            [{ type: 'p', breakAfterColumn: 'active', children: [{ text: 'Name\nAda Lovelace' }] }],
             [{ code: 'lost-block', path: [0] }],
+            { columns: 2 },
         );
     });
 
@@ -1048,7 +1060,7 @@ describe('toLegacyRichText closest legacy forms', () => {
         {
             name: 'after another column break',
             blocks: [paragraph(), { type: 'columnBreak' }, { type: 'columnBreak' }],
-            legacy: [{ type: 'p', breakAfterColumn: 'inactive', children: [{ text: '' }] }],
+            legacy: [{ type: 'p', breakAfterColumn: 'active', children: [{ text: '' }] }],
             path: [2],
         },
         {
@@ -1058,14 +1070,15 @@ describe('toLegacyRichText closest legacy forms', () => {
             path: [0, 0, 0],
         },
     ])('should drop a column break that is $name', ({ blocks, legacy, path }) => {
-        expectLossy(blocks, legacy, [{ code: 'lost-block', path }]);
+        expectLossy(blocks, legacy, [{ code: 'lost-block', path }], { columns: 2 });
     });
 
     it('should drop the keys of a column break of its own', () => {
         expectLossy(
             [paragraph(), { type: 'columnBreak', note: 'x' }],
-            [{ type: 'p', breakAfterColumn: 'inactive', children: [{ text: '' }] }],
+            [{ type: 'p', breakAfterColumn: 'active', children: [{ text: '' }] }],
             [{ code: 'lost-property', path: [1] }],
+            { columns: 2 },
         );
     });
 
@@ -1240,11 +1253,11 @@ describe('toLegacyRichText closest legacy forms', () => {
 
     it('should skip a block that is not a node and keep its siblings', () => {
         const document = { version: 1, blocks: [paragraph({ text: 'a' }), null, { type: 'columnBreak' }] };
-        const result: unknown = Reflect.apply(toLegacyRichText, undefined, [document]);
+        const result: unknown = Reflect.apply(toLegacyRichText, undefined, [document, { columns: 2 }]);
 
         expect(result).toEqual({
             outcome: 'lossy',
-            value: [{ type: 'p', breakAfterColumn: 'inactive', children: [{ text: 'a' }] }],
+            value: [{ type: 'p', breakAfterColumn: 'active', children: [{ text: 'a' }] }],
             diagnostics: [{ code: 'lost-block', path: [1] }],
         });
     });
@@ -1530,7 +1543,7 @@ describe('toLegacyRichText closest legacy forms', () => {
         {
             name: 'an undeclared breakAfterColumn on a block followed by a column break',
             blocks: [{ type: 'paragraph', breakAfterColumn: 'active', children: [] }, { type: 'columnBreak' }],
-            legacy: [{ type: 'p', breakAfterColumn: 'inactive', children: [{ text: '' }] }],
+            legacy: [{ type: 'p', breakAfterColumn: 'active', children: [{ text: '' }] }],
             path: [0],
         },
         {
@@ -1561,11 +1574,11 @@ describe('toLegacyRichText closest legacy forms', () => {
                 },
                 { type: 'columnBreak' },
             ],
-            legacy: [{ type: 'ul', breakAfterColumn: 'inactive', children: [EMPTY_LIST_ITEM] }],
+            legacy: [{ type: 'ul', breakAfterColumn: 'active', children: [EMPTY_LIST_ITEM] }],
             path: [0],
         },
     ])('should drop $name that clashes with a key the writer sets', ({ blocks, legacy, path }) => {
-        expectLossy(blocks, legacy, [{ code: 'lost-property', path }]);
+        expectLossy(blocks, legacy, [{ code: 'lost-property', path }], { columns: 2 });
     });
 
     it.each<PropertyCase>([
@@ -1662,12 +1675,13 @@ describe('toLegacyRichText closest legacy forms', () => {
             ],
             [
                 legacyParagraph({ text: 'fine' }),
-                { type: 'p', breakAfterColumn: 'inactive', children: [{ text: 'cell' }] },
+                { type: 'p', breakAfterColumn: 'active', children: [{ text: 'cell' }] },
             ],
             [
                 { code: 'lost-block', path: [1] },
                 { code: 'lost-block', path: [3] },
             ],
+            { columns: 2 },
         );
     });
 

@@ -1177,6 +1177,11 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
             }
 
             breakAfterColumn = takeColumnBreak(context);
+            // Legacy shows no column at a break past its column count, and reads it back as no column break.
+            if (breakAfterColumn === INACTIVE_COLUMN_BREAK) {
+                report(context, 'lost-block', next.path);
+            }
+
             consumed = 2;
             lastType = next.node.type;
         }
