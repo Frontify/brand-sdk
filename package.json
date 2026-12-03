@@ -26,7 +26,7 @@
         "@frontify/fondue": "14.0.0-rc.3",
         "@types/react": "^18.3.31",
         "@vitejs/plugin-react": "^5.2.0",
-        "glob": "^13.0.6",
+        "glob": "^14.0.0",
         "oxlint": "^1.81.0",
         "oxlint-tsgolint": "^7.0.2001",
         "react": "^18.3.1",
