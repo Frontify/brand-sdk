@@ -119,6 +119,12 @@ describe('test case reader', () => {
         expect(() => parseCensusCase(CASE_ID, record)).toThrow('"mentions" answer for user-1');
     });
 
+    it('should reject a census mentions answer with an unknown key', () => {
+        const mentions = { 'user-1': { username: 'lorem', name: 'Lorem Ipsum', dolor: 'sit' } };
+
+        expect(() => parseCensusCase(CASE_ID, { ...CENSUS_RECORD, mentions })).toThrow('unknown keys dolor');
+    });
+
     it('should parse a census case with mentions', () => {
         const mentions = { 'user-1': { username: 'lorem', name: 'Lorem Ipsum' } };
 
@@ -127,7 +133,7 @@ describe('test case reader', () => {
             description: LOREM_DESCRIPTION,
             kind: 'identity',
             stored: LOREM_TREE,
-            mentions,
+            mentions: new Map([['user-1', { username: 'lorem', name: 'Lorem Ipsum' }]]),
             outcome: 'exact',
             document: LOREM_DOCUMENT,
             diagnostics: [],

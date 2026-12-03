@@ -29,7 +29,7 @@ const readResolveMention = (testCase: CensusCase): ResolveMention | undefined =>
     }
 
     return (_kind, id) => {
-        const answer = mentions[id];
+        const answer = mentions.get(id);
         if (answer === undefined) {
             return { status: 'unknown' };
         }

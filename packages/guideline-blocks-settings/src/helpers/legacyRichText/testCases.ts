@@ -34,6 +34,7 @@ const TO_LEGACY_KEYS = ['description', 'stored', 'columns', 'outcome', 'legacy',
 const CENSUS_KEYS = ['description', 'kind', 'stored', 'mentions', 'outcome', 'document', 'diagnostics', 'legacy'];
 const NORMALISED_CENSUS_KEYS = [...CENSUS_KEYS, 'normalisation'];
 const APPROVED_FALLBACK_CENSUS_KEYS = [...CENSUS_KEYS, 'reason'];
+const MENTION_ANSWER_KEYS = ['username', 'name'];
 const ROLLBACK_KEYS = ['description', 'stored', 'convertOutcome', 'toLegacyOutcome', 'mentionedUserIds'];
 const ROLLBACK_PROBE_KEYS = ['description', 'stored'];
 
@@ -75,7 +76,7 @@ type CensusCommon = {
     /** Absent for a row whose settings key is missing, so the host passes no value. */
     stored?: StoredValue;
     /** What the host's mention lookup answers, by mention id; an id not listed is unknown. Absent means no lookup. */
-    mentions?: Record<string, CensusMention>;
+    mentions?: ReadonlyMap<string, CensusMention>;
     document: unknown;
     diagnostics: CaseDiagnostic[];
     /** The legacy tree the document writes back exactly, or null when there is no document. */
@@ -221,7 +222,7 @@ const isCensusMention = (value: unknown): value is CensusMention => {
     return isRecord(value) && typeof value.username === 'string' && typeof value.name === 'string';
 };
 
-const readMentions = (id: string, record: CaseRecord): Record<string, CensusMention> | undefined => {
+const readMentions = (id: string, record: CaseRecord): ReadonlyMap<string, CensusMention> | undefined => {
     const value = record.mentions;
     if (value === undefined) {
         return undefined;
@@ -231,14 +232,21 @@ const readMentions = (id: string, record: CaseRecord): Record<string, CensusMent
         return fail(id, '"mentions" must be an object of answers by mention id');
     }
 
-    const mentions: Record<string, CensusMention> = {};
+    const mentions = new Map<string, CensusMention>();
 
     for (const [mentionId, answer] of Object.entries(value)) {
-        if (!isCensusMention(answer)) {
-            return fail(id, `"mentions" answer for ${mentionId} must have a text "username" and a text "name"`);
+        const answerProblem = `"mentions" answer for ${mentionId} must have a text "username" and a text "name"`;
+        if (!isRecord(answer)) {
+            return fail(id, answerProblem);
         }
 
-        mentions[mentionId] = { username: answer.username, name: answer.name };
+        assertKnownKeys(`${id} "mentions" answer for ${mentionId}`, answer, MENTION_ANSWER_KEYS);
+
+        if (!isCensusMention(answer)) {
+            return fail(id, answerProblem);
+        }
+
+        mentions.set(mentionId, { username: answer.username, name: answer.name });
     }
 
     return mentions;
