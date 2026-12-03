@@ -109,6 +109,8 @@ export const isTextStyleName = (type: string): type is TextStyleName => {
     return Object.keys(TEXT_STYLE_NAMES).includes(type);
 };
 
+export const TEXT_STYLE_NAME_LIST: TextStyleName[] = Object.keys(TEXT_STYLE_NAMES).filter(isTextStyleName);
+
 const isNewFormatBlockType = (type: string): boolean => {
     return Object.keys(NEW_FORMAT_BLOCK_TYPES).includes(type);
 };

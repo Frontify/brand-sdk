@@ -22,6 +22,13 @@ export const createCopyBudget = (limit: number): CopyBudget => {
     return { remaining: limit };
 };
 
+/** Charges `count` value nodes to the budget and returns whether it still holds, that is whether none is owed. */
+export const chargeCopyBudget = (budget: CopyBudget, count: number): boolean => {
+    budget.remaining -= count;
+
+    return budget.remaining >= 0;
+};
+
 /**
  * Deep copy without recursion, so a hostile property value cannot exhaust the stack.
  * Every object, array and entry copied is charged to the budget; once it runs out the copy stops and returns undefined.
@@ -31,7 +38,7 @@ export const copyValue = (value: unknown, budget: CopyBudget): unknown => {
         return value;
     }
 
-    budget.remaining -= 1;
+    chargeCopyBudget(budget, 1);
     const root = createContainer(value);
     const pending: CopyFrame[] = [{ source: value, target: root }];
 
@@ -42,14 +49,14 @@ export const copyValue = (value: unknown, budget: CopyBudget): unknown => {
         }
 
         for (const key of Object.keys(frame.source)) {
-            budget.remaining -= 1;
-            const child: unknown = Reflect.get(frame.source, key);
-            if (budget.remaining < 0) {
+            if (!chargeCopyBudget(budget, 1)) {
                 return undefined;
             }
 
+            const child: unknown = Reflect.get(frame.source, key);
+
             if (typeof child === 'object' && child !== null) {
-                budget.remaining -= 1;
+                chargeCopyBudget(budget, 1);
                 const copy = createContainer(child);
                 setOwn(frame.target, key, copy);
                 pending.push({ source: child, target: copy });
