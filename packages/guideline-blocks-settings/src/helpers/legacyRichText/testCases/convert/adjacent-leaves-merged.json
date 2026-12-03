@@ -1,0 +1,24 @@
+{
+    "description": "merge adjacent leaves with the same marks",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Lorem ", "bold": true },
+                { "text": "ipsum", "bold": true },
+                { "text": " dolor" }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "Lorem ipsum", "bold": true }, { "text": " dolor" }]
+            }
+        ]
+    },
+    "diagnostics": []
+}

@@ -1,0 +1,10 @@
+{
+    "description": "drop an alignment that is not a string on a text style",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "textStyle", "style": "heading1", "align": 1, "children": [] }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "heading1", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-alignment", "path": [0] }]
+}

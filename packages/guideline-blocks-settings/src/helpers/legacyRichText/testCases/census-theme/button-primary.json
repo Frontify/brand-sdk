@@ -1,0 +1,57 @@
+{
+    "description": "round trip Button primary",
+    "kind": "identity",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "button",
+                    "url": "https://example.com/start",
+                    "target": "_blank",
+                    "buttonStyle": "primary",
+                    "children": [{ "text": "Start" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    { "text": "Hi " },
+                    {
+                        "text": "Start",
+                        "link": {
+                            "href": "https://example.com/start",
+                            "appearance": "primary",
+                            "openInNewTab": true
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "button",
+                    "url": "https://example.com/start",
+                    "target": "_blank",
+                    "buttonStyle": "primary",
+                    "children": [{ "text": "Start" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ]
+}

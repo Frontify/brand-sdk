@@ -1,0 +1,7 @@
+{
+    "description": "a paragraph with one emoji",
+    "stored": [{ "type": "p", "align": "left", "children": [{ "text": "👍", "textStyle": "p" }] }],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}

@@ -1,0 +1,23 @@
+{
+    "description": "write the closest inline for an inline with an unknown kind",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    {
+                        "type": "mention",
+                        "id": "user-1",
+                        "username": "",
+                        "name": "One",
+                        "kind": "team"
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "One" }] }],
+    "diagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

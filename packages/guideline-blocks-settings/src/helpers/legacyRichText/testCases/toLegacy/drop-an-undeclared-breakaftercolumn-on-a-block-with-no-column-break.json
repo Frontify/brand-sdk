@@ -1,0 +1,10 @@
+{
+    "description": "drop an undeclared breakAfterColumn on a block with no column break after it because the legacy editor gives that key a meaning",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "breakAfterColumn": "active", "children": [] }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-property", "path": [0] }]
+}

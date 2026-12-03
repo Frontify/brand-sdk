@@ -1,0 +1,22 @@
+{
+    "description": "count a first item deeper than one as a jump",
+    "stored": [{ "type": "checkbox-item", "indent": 3, "children": [{ "text": "Deep first" }] }],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "children": [
+                            { "type": "paragraph", "children": [{ "text": "Deep first" }] }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "diagnostics": [{ "code": "indent-jump", "path": [0] }]
+}

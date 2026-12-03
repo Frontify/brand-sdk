@@ -1,0 +1,10 @@
+{
+    "description": "write the alignment center through the reverse lookup",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "align": "center", "children": [{ "text": "Lorem" }] }]
+    },
+    "outcome": "exact",
+    "legacy": [{ "type": "p", "align": "center", "children": [{ "text": "Lorem" }] }],
+    "diagnostics": []
+}

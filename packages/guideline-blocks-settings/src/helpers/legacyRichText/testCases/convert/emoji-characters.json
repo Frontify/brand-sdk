@@ -1,0 +1,10 @@
+{
+    "description": "keep emoji characters in text",
+    "stored": [{ "type": "p", "children": [{ "text": "Lorem 😀 ipsum 🎉 dolor" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "text": "Lorem 😀 ipsum 🎉 dolor" }] }]
+    },
+    "diagnostics": []
+}

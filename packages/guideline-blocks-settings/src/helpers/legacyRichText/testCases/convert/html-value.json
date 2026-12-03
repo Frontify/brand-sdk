@@ -1,0 +1,7 @@
+{
+    "description": "refuse an html value",
+    "stored": "<p>Lorem ipsum</p>",
+    "outcome": "unsupported",
+    "document": null,
+    "diagnostics": [{ "code": "html-value", "path": [] }]
+}

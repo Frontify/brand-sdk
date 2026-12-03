@@ -1,0 +1,15 @@
+{
+    "description": "round trip Element type outside the known set",
+    "kind": "approved-fallback",
+    "reason": "The element is kept whole and is flagged for review.",
+    "stored": [{ "type": "synthetic-unknown-element", "children": [{ "text": "Lorem ipsum" }] }],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [
+            { "type": "synthetic-unknown-element", "children": [{ "text": "Lorem ipsum" }] }
+        ]
+    },
+    "diagnostics": [{ "code": "unknown-element", "path": [0] }],
+    "legacy": [{ "type": "synthetic-unknown-element", "children": [{ "text": "Lorem ipsum" }] }]
+}

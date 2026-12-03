@@ -1,0 +1,50 @@
+{
+    "description": "keep a button around a mention whole and review the mention",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "button",
+                    "url": "/page",
+                    "children": [
+                        { "text": "Before " },
+                        {
+                            "type": "mention",
+                            "category": "user",
+                            "id": "user-1",
+                            "children": [{ "text": "" }]
+                        },
+                        { "text": " after" }
+                    ]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    {
+                        "type": "button",
+                        "url": "/page",
+                        "children": [
+                            { "text": "Before " },
+                            {
+                                "type": "mention",
+                                "category": "user",
+                                "id": "user-1",
+                                "children": [{ "text": "" }]
+                            },
+                            { "text": " after" }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "diagnostics": [{ "code": "unknown-element", "path": [0, 0, 1] }]
+}

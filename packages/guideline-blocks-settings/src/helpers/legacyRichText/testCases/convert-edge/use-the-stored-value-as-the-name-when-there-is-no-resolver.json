@@ -1,0 +1,30 @@
+{
+    "description": "use the stored value as the name when there is no resolver",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "mention",
+                    "value": "Old Label",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    { "type": "mention", "id": "user-1", "username": "", "name": "Old Label" }
+                ]
+            }
+        ]
+    },
+    "diagnostics": [{ "code": "mention-unresolved", "path": [0, 0] }]
+}

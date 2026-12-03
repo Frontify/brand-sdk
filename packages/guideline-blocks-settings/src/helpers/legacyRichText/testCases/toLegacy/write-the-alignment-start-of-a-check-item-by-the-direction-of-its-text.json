@@ -1,0 +1,26 @@
+{
+    "description": "write the alignment start of a check item by the direction of its text",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "children": [
+                            {
+                                "type": "paragraph",
+                                "align": "start",
+                                "children": [{ "text": "שלום" }]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "checkbox-item", "align": "right", "children": [{ "text": "שלום" }] }],
+    "diagnostics": [{ "code": "lost-alignment", "path": [0, 0, 0] }]
+}

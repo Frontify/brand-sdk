@@ -1,0 +1,18 @@
+{
+    "description": "two paragraphs",
+    "stored": [
+        {
+            "type": "p",
+            "align": "left",
+            "children": [{ "text": "First paragraph", "textStyle": "p" }]
+        },
+        {
+            "type": "p",
+            "align": "left",
+            "children": [{ "text": "Second paragraph", "textStyle": "p" }]
+        }
+    ],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}

@@ -1,0 +1,62 @@
+{
+    "description": "write a check list inside a list item or a text block as its text",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "bulletList",
+                "children": [
+                    {
+                        "type": "listItem",
+                        "children": [
+                            {
+                                "type": "checkList",
+                                "children": [
+                                    {
+                                        "type": "checkItem",
+                                        "children": [
+                                            {
+                                                "type": "paragraph",
+                                                "children": [{ "text": "One" }]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "type": "paragraph",
+                "children": [
+                    {
+                        "type": "checkList",
+                        "children": [
+                            {
+                                "type": "checkItem",
+                                "children": [
+                                    { "type": "paragraph", "children": [{ "text": "One" }] }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "One" }] }] }
+            ]
+        },
+        { "type": "p", "children": [{ "text": "One" }] }
+    ],
+    "diagnostics": [
+        { "code": "lost-block", "path": [0, 0, 0] },
+        { "code": "lost-inline", "path": [1, 0] }
+    ]
+}

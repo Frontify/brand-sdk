@@ -1,0 +1,13 @@
+{
+    "description": "a bold paragraph",
+    "stored": [
+        {
+            "type": "p",
+            "align": "left",
+            "children": [{ "text": "Important", "textStyle": "p", "bold": true }]
+        }
+    ],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}

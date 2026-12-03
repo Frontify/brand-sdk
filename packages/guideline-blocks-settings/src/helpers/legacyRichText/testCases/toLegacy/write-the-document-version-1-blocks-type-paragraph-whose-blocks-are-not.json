@@ -1,0 +1,7 @@
+{
+    "description": "write the document {\"version\":1,\"blocks\":{\"type\":\"paragraph\"}} whose blocks are not a list as an empty tree",
+    "stored": { "version": 1, "blocks": { "type": "paragraph" } },
+    "outcome": "lossy",
+    "legacy": [],
+    "diagnostics": [{ "code": "lost-document", "path": [] }]
+}

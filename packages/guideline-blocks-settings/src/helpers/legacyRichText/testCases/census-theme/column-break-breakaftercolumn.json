@@ -1,0 +1,22 @@
+{
+    "description": "round trip Column break breakAfterColumn",
+    "kind": "identity",
+    "stored": [
+        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Lorem ipsum" }] },
+        { "type": "p", "children": [{ "text": "Dolor sit amet" }] }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "children": [{ "text": "Lorem ipsum" }] },
+            { "type": "columnBreak" },
+            { "type": "paragraph", "children": [{ "text": "Dolor sit amet" }] }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [
+        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Lorem ipsum" }] },
+        { "type": "p", "children": [{ "text": "Dolor sit amet" }] }
+    ]
+}

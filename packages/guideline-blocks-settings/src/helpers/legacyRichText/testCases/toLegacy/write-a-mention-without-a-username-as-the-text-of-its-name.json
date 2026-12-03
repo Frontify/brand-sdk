@@ -1,0 +1,22 @@
+{
+    "description": "write a mention without a username as the text of its name",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    {
+                        "type": "mention",
+                        "id": "u1",
+                        "kind": "group",
+                        "children": [{ "text": "" }]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

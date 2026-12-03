@@ -1,0 +1,9 @@
+{
+    "description": "a synthetic button element",
+    "stored": [
+        {
+            "type": "p",
+            "children": [{ "type": "button", "url": "/a", "children": [{ "text": "L" }] }]
+        }
+    ]
+}

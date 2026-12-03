@@ -1,0 +1,41 @@
+{
+    "description": "still write undeclared keys the legacy editor gives no meaning on that node",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "bulletList",
+                "align": "start",
+                "children": [
+                    {
+                        "type": "listItem",
+                        "children": [
+                            {
+                                "type": "paragraph",
+                                "children": [{ "text": "a", "textStyle": "heading9" }]
+                            }
+                        ]
+                    }
+                ]
+            },
+            { "type": "paragraph", "indent": 5, "children": [] }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        {
+            "type": "ul",
+            "align": "start",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        { "type": "lic", "children": [{ "text": "a", "textStyle": "heading9" }] }
+                    ]
+                }
+            ]
+        },
+        { "type": "p", "indent": 5, "children": [{ "text": "" }] }
+    ],
+    "diagnostics": []
+}

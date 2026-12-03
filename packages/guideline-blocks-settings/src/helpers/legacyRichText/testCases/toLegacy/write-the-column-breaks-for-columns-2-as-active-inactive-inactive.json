@@ -1,0 +1,24 @@
+{
+    "description": "write the column breaks for columns 2 as [ active, inactive, inactive ]",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "children": [{ "text": "One" }] },
+            { "type": "columnBreak" },
+            { "type": "paragraph", "children": [{ "text": "Two" }] },
+            { "type": "columnBreak" },
+            { "type": "paragraph", "children": [{ "text": "Three" }] },
+            { "type": "columnBreak" },
+            { "type": "paragraph", "children": [{ "text": "Four" }] }
+        ]
+    },
+    "columns": 2,
+    "outcome": "exact",
+    "legacy": [
+        { "type": "p", "breakAfterColumn": "active", "children": [{ "text": "One" }] },
+        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Two" }] },
+        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Three" }] },
+        { "type": "p", "children": [{ "text": "Four" }] }
+    ],
+    "diagnostics": []
+}

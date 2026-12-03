@@ -1,0 +1,18 @@
+{
+    "description": "convert several top-level blocks in order",
+    "stored": [
+        { "type": "p", "children": [{ "text": "First block" }] },
+        { "type": "quote", "children": [{ "text": "Second block" }] },
+        { "type": "p", "children": [{ "text": "Third block" }] }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "children": [{ "text": "First block" }] },
+            { "type": "quote", "children": [{ "text": "Second block" }] },
+            { "type": "paragraph", "children": [{ "text": "Third block" }] }
+        ]
+    },
+    "diagnostics": []
+}

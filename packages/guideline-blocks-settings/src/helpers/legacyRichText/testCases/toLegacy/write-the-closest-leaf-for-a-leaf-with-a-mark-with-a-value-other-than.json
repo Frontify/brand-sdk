@@ -1,0 +1,10 @@
+{
+    "description": "write the closest leaf for a leaf with a mark with a value other than true",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "text": "a", "bold": false }] }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "a" }] }],
+    "diagnostics": [{ "code": "lost-mark", "path": [0, 0] }]
+}

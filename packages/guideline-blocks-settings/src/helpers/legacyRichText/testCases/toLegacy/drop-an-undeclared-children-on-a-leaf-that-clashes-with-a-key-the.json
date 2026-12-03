@@ -1,0 +1,10 @@
+{
+    "description": "drop an undeclared children on a leaf that clashes with a key the writer sets",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "text": "a", "children": [] }] }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "a" }] }],
+    "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

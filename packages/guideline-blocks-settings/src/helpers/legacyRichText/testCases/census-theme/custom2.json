@@ -1,0 +1,14 @@
+{
+    "description": "round trip custom2",
+    "kind": "identity",
+    "stored": [{ "type": "custom2", "children": [{ "text": "Lorem ipsum" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            { "type": "textStyle", "style": "custom2", "children": [{ "text": "Lorem ipsum" }] }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [{ "type": "custom2", "children": [{ "text": "Lorem ipsum" }] }]
+}

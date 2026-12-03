@@ -1,0 +1,10 @@
+{
+    "description": "keep the line feed of a leaf, which legacy reads as a break",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "text": "a\nb" }] }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "a\nb" }] }],
+    "diagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

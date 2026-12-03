@@ -1,0 +1,32 @@
+{
+    "description": "write the closest inline for an inline with a key of its own",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    { "type": "mention", "id": "user-1", "username": "", "name": "", "extra": 1 }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                {
+                    "type": "mention",
+                    "value": "",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

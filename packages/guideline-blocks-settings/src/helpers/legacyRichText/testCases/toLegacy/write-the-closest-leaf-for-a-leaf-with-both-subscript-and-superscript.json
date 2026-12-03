@@ -1,0 +1,15 @@
+{
+    "description": "write the closest leaf for a leaf with both subscript and superscript",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "a", "subscript": true, "superscript": true }]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "a", "subscript": true }] }],
+    "diagnostics": [{ "code": "lost-mark", "path": [0, 0] }]
+}

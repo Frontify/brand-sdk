@@ -1,0 +1,29 @@
+{
+    "description": "write a column break after a list as a property of the list",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "bulletList",
+                "children": [
+                    {
+                        "type": "listItem",
+                        "children": [{ "type": "paragraph", "children": [{ "text": "One" }] }]
+                    }
+                ]
+            },
+            { "type": "columnBreak" }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        {
+            "type": "ul",
+            "breakAfterColumn": "inactive",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "One" }] }] }
+            ]
+        }
+    ],
+    "diagnostics": []
+}

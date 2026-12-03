@@ -1,0 +1,28 @@
+{
+    "description": "drop the undeclared address of a list item when it is unsafe (href)",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "bulletList",
+                "children": [
+                    {
+                        "type": "listItem",
+                        "href": "javascript:alert(1)",
+                        "children": [{ "type": "paragraph", "children": [] }]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "" }] }] }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

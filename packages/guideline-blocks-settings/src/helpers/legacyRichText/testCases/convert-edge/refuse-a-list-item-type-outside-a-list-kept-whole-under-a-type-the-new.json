@@ -1,0 +1,12 @@
+{
+    "description": "refuse a list item type outside a list kept whole under a type the new format declares",
+    "stored": [
+        {
+            "type": "ul",
+            "children": [{ "type": "li", "children": [{ "type": "listItem", "children": [] }] }]
+        }
+    ],
+    "outcome": "unsupported",
+    "document": null,
+    "diagnostics": [{ "code": "reserved-type", "path": [0, 0, 0] }]
+}

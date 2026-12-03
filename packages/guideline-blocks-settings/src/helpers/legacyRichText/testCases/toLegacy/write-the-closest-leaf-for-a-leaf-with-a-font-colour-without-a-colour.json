@@ -1,0 +1,10 @@
+{
+    "description": "write the closest leaf for a leaf with a font colour without a colour",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "text": "a", "fontColor": {} }] }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "a" }] }],
+    "diagnostics": [{ "code": "lost-mark", "path": [0, 0] }]
+}

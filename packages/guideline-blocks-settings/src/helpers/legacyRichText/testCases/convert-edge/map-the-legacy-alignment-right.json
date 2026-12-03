@@ -1,0 +1,10 @@
+{
+    "description": "map the legacy alignment right",
+    "stored": [{ "type": "p", "align": "right", "children": [{ "text": "Lorem" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "align": "right", "children": [{ "text": "Lorem" }] }]
+    },
+    "diagnostics": []
+}

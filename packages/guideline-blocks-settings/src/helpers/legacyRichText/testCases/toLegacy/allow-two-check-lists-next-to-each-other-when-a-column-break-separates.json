@@ -1,0 +1,37 @@
+{
+    "description": "allow two check lists next to each other when a column break separates them",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "children": [{ "type": "paragraph", "children": [{ "text": "One" }] }]
+                    }
+                ]
+            },
+            { "type": "columnBreak" },
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "children": [{ "type": "paragraph", "children": [{ "text": "Two" }] }]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        {
+            "type": "checkbox-item",
+            "breakAfterColumn": "inactive",
+            "children": [{ "text": "One" }]
+        },
+        { "type": "checkbox-item", "children": [{ "text": "Two" }] }
+    ],
+    "diagnostics": []
+}

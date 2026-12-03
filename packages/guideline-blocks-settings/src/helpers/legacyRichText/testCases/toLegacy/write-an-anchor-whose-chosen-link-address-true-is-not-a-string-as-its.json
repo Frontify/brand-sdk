@@ -1,0 +1,22 @@
+{
+    "description": "write an anchor whose chosen link address true is not a string as its text",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    {
+                        "type": "a",
+                        "url": "/page",
+                        "chosenLink": { "searchResult": { "link": true } },
+                        "children": [{ "text": "Page" }]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "Page" }] }],
+    "diagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

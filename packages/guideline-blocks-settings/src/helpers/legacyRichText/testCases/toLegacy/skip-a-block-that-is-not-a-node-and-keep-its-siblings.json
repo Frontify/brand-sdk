@@ -1,0 +1,14 @@
+{
+    "description": "skip a block that is not a node and keep its siblings",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "children": [{ "text": "a" }] },
+            null,
+            { "type": "columnBreak" }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "a" }] }],
+    "diagnostics": [{ "code": "lost-block", "path": [1] }]
+}

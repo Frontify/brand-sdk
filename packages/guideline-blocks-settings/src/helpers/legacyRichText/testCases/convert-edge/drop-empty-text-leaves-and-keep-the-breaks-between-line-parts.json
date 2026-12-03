@@ -1,0 +1,21 @@
+{
+    "description": "drop empty text leaves and keep the breaks between line parts",
+    "stored": [{ "type": "p", "children": [{ "text": "" }, { "text": "a\n\nb\n" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    { "text": "a" },
+                    { "type": "break" },
+                    { "type": "break" },
+                    { "text": "b" },
+                    { "type": "break" }
+                ]
+            }
+        ]
+    },
+    "diagnostics": []
+}

@@ -1,0 +1,17 @@
+{
+    "description": "round trip textStyle leaf heading4",
+    "kind": "normalised",
+    "normalisation": "text-style-block-leaf-drop",
+    "stored": [
+        { "type": "heading4", "children": [{ "text": "Lorem ipsum", "textStyle": "heading4" }] }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            { "type": "textStyle", "style": "heading4", "children": [{ "text": "Lorem ipsum" }] }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [{ "type": "heading4", "children": [{ "text": "Lorem ipsum" }] }]
+}

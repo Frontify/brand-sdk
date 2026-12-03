@@ -1,0 +1,10 @@
+{
+    "description": "write a leaf without type and text as the text of its children",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "children": [{ "text": "x" }] }] }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "x" }] }],
+    "diagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

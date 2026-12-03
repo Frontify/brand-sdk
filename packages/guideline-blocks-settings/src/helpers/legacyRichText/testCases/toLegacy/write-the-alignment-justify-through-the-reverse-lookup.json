@@ -1,0 +1,10 @@
+{
+    "description": "write the alignment justify through the reverse lookup",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "align": "justify", "children": [{ "text": "Lorem" }] }]
+    },
+    "outcome": "exact",
+    "legacy": [{ "type": "p", "align": "justify", "children": [{ "text": "Lorem" }] }],
+    "diagnostics": []
+}

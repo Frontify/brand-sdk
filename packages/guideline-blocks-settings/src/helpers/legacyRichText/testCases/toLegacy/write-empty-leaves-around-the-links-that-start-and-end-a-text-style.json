@@ -1,0 +1,31 @@
+{
+    "description": "write empty leaves around the links that start and end a text style",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "textStyle",
+                "style": "heading2",
+                "children": [
+                    { "text": "a", "link": { "href": "/a" } },
+                    { "text": " mid " },
+                    { "text": "b", "link": { "href": "/b" } }
+                ]
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        {
+            "type": "heading2",
+            "children": [
+                { "text": "" },
+                { "type": "a", "url": "/a", "target": "_self", "children": [{ "text": "a" }] },
+                { "text": " mid " },
+                { "type": "a", "url": "/b", "target": "_self", "children": [{ "text": "b" }] },
+                { "text": "" }
+            ]
+        }
+    ],
+    "diagnostics": []
+}

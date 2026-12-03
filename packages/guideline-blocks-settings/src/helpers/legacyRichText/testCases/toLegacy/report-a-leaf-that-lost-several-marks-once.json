@@ -1,0 +1,15 @@
+{
+    "description": "report a leaf that lost several marks once",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "a", "bold": false, "italic": "x", "link": {} }]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "a" }] }],
+    "diagnostics": [{ "code": "lost-mark", "path": [0, 0] }]
+}

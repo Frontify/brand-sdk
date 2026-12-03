@@ -1,0 +1,10 @@
+{
+    "description": "write the closest inline for an inline with an unknown inline without children",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "type": "emoji" }] }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

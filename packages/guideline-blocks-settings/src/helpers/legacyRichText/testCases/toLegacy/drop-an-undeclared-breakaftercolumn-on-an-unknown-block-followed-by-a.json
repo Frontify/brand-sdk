@@ -1,0 +1,13 @@
+{
+    "description": "drop an undeclared breakAfterColumn on an unknown block followed by a column break that clashes with a key the writer sets",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            { "type": "emoji", "breakAfterColumn": "active", "children": [] },
+            { "type": "columnBreak" }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "emoji", "children": [], "breakAfterColumn": "inactive" }],
+    "diagnostics": [{ "code": "lost-property", "path": [0] }]
+}

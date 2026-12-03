@@ -1,0 +1,21 @@
+{
+    "description": "still write the undeclared keys of the check item itself",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "note": "y",
+                        "children": [{ "type": "paragraph", "children": [] }]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [{ "type": "checkbox-item", "note": "y", "children": [{ "text": "" }] }],
+    "diagnostics": []
+}

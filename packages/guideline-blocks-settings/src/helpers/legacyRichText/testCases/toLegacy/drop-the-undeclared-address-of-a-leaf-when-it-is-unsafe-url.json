@@ -1,0 +1,12 @@
+{
+    "description": "drop the undeclared address of a leaf when it is unsafe (url)",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "children": [{ "text": "a", "url": "javascript:alert(1)" }] }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "a" }] }],
+    "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

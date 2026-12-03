@@ -1,0 +1,7 @@
+{
+    "description": "not read the string Lorem ipsum as JSON and report it as an html value",
+    "stored": "Lorem ipsum",
+    "outcome": "unsupported",
+    "document": null,
+    "diagnostics": [{ "code": "html-value", "path": [] }]
+}

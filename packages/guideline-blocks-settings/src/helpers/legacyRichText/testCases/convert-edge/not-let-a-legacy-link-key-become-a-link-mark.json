@@ -1,0 +1,15 @@
+{
+    "description": "not let a legacy link key become a link mark",
+    "stored": [
+        {
+            "type": "p",
+            "children": [{ "text": "Lorem", "link": { "href": "javascript:alert(1)" } }]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "text": "Lorem" }] }]
+    },
+    "diagnostics": [{ "code": "unknown-property", "path": [0, 0] }]
+}

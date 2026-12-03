@@ -1,0 +1,10 @@
+{
+    "description": "write an alignment outside the table unchanged",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "align": "other", "children": [{ "text": "Lorem" }] }]
+    },
+    "outcome": "exact",
+    "legacy": [{ "type": "p", "align": "other", "children": [{ "text": "Lorem" }] }],
+    "diagnostics": []
+}

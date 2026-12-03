@@ -1,0 +1,21 @@
+{
+    "description": "write every block it can and report each path that lost something",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "children": [{ "text": "fine" }] },
+            {
+                "type": "table",
+                "children": [{ "type": "paragraph", "children": [{ "text": "cell" }] }]
+            },
+            { "type": "columnBreak" },
+            { "type": "columnBreak" }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [
+        { "type": "p", "children": [{ "text": "fine" }] },
+        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "cell" }] }
+    ],
+    "diagnostics": [{ "code": "lost-block", "path": [1] }, { "code": "lost-block", "path": [3] }]
+}

@@ -1,0 +1,53 @@
+{
+    "description": "nest check items by indent",
+    "stored": [
+        { "type": "checkbox-item", "checked": true, "children": [{ "text": "Level one" }] },
+        {
+            "type": "checkbox-item",
+            "indent": 2,
+            "align": "center",
+            "children": [{ "text": "Level two" }]
+        },
+        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Back to one" }] }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "checked": true,
+                        "children": [
+                            { "type": "paragraph", "children": [{ "text": "Level one" }] },
+                            {
+                                "type": "checkList",
+                                "children": [
+                                    {
+                                        "type": "checkItem",
+                                        "children": [
+                                            {
+                                                "type": "paragraph",
+                                                "align": "center",
+                                                "children": [{ "text": "Level two" }]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "checkItem",
+                        "children": [
+                            { "type": "paragraph", "children": [{ "text": "Back to one" }] }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "diagnostics": []
+}

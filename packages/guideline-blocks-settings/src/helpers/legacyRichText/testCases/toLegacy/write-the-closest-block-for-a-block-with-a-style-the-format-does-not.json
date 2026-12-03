@@ -1,0 +1,16 @@
+{
+    "description": "write the closest block for a block with a style the format does not have",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "textStyle",
+                "style": "heading9",
+                "children": [{ "text": "a", "bold": true }]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "a", "bold": true }] }],
+    "diagnostics": [{ "code": "lost-block", "path": [0] }]
+}

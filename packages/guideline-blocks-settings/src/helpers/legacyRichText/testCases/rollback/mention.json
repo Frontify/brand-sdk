@@ -1,0 +1,23 @@
+{
+    "description": "a mention between plain runs",
+    "stored": [
+        {
+            "type": "p",
+            "align": "left",
+            "children": [
+                { "text": "Hi ", "textStyle": "p" },
+                {
+                    "id": "user-1",
+                    "type": "mention",
+                    "value": "Ada Lovelace",
+                    "category": "user",
+                    "children": [{ "text": "" }]
+                },
+                { "text": ", please check this", "textStyle": "p" }
+            ]
+        }
+    ],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": ["user-1"]
+}

@@ -1,0 +1,21 @@
+{
+    "description": "drop the undeclared address of a check item when it is unsafe (href)",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "href": "javascript:alert(1)",
+                        "children": [{ "type": "paragraph", "children": [] }]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "checkbox-item", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

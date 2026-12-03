@@ -1,0 +1,28 @@
+{
+    "description": "drop an undeclared value on a list item that holds an unsafe address",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "bulletList",
+                "children": [
+                    {
+                        "type": "listItem",
+                        "extra": { "url": "data:text/html,x" },
+                        "children": [{ "type": "paragraph", "children": [] }]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "" }] }] }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

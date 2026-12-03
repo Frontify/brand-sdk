@@ -1,0 +1,52 @@
+{
+    "description": "a list nested three levels deep",
+    "stored": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        { "type": "lic", "children": [{ "text": "Level one", "textStyle": "p" }] },
+                        {
+                            "type": "ul",
+                            "children": [
+                                {
+                                    "type": "li",
+                                    "children": [
+                                        {
+                                            "type": "lic",
+                                            "children": [{ "text": "Level two", "textStyle": "p" }]
+                                        },
+                                        {
+                                            "type": "ul",
+                                            "children": [
+                                                {
+                                                    "type": "li",
+                                                    "children": [
+                                                        {
+                                                            "type": "lic",
+                                                            "children": [
+                                                                {
+                                                                    "text": "Three",
+                                                                    "textStyle": "p"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}

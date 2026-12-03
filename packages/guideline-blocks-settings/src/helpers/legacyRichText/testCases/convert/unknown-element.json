@@ -1,0 +1,10 @@
+{
+    "description": "keep an unknown element whole and review it",
+    "stored": [{ "type": "emoji", "name": "smile", "children": [{ "text": "" }] }],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "emoji", "name": "smile", "children": [{ "text": "" }] }]
+    },
+    "diagnostics": [{ "code": "unknown-element", "path": [0] }]
+}

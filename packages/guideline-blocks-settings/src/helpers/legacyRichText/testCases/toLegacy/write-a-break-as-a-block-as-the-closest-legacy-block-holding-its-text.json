@@ -1,0 +1,7 @@
+{
+    "description": "write a break as a block as the closest legacy block holding its text, since the new format reads that type as its own",
+    "stored": { "version": 1, "blocks": [{ "type": "break", "children": [] }] },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "\n" }] }],
+    "diagnostics": [{ "code": "lost-block", "path": [0] }]
+}
