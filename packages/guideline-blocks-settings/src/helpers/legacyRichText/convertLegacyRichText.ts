@@ -50,7 +50,7 @@ export const convertLegacyRichText = (
             break;
     }
 
-    const inspection = inspectLegacyTree(stored.tree);
+    const inspection = inspectLegacyTree(stored.tree, 0);
     switch (inspection.status) {
         case 'limit-exceeded':
             return {

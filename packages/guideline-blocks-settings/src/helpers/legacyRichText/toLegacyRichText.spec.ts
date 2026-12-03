@@ -1756,6 +1756,18 @@ describe('toLegacyRichText unknown content deep where it is written', () => {
         expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
     });
 
+    it('should measure a text leaf with element keys inside an unknown inline as a leaf, as the reader does', () => {
+        let chain: StoredBlock = { type: 'x', children: [{ text: 'a', type: 'y', children: [{ text: 'b' }] }] };
+        for (let level = 1; level < DEEPEST_INLINE_CHAIN; level++) {
+            chain = { type: 'x', children: [chain] };
+        }
+
+        const result = toLegacy([paragraph(chain)]);
+
+        expect(result.outcome).toBe('exact');
+        expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
+    });
+
     it('should write an unknown inline chain that fits at the legacy depth of a check item nested deeper than a list allows', () => {
         const deepest = checkList({
             type: 'checkItem',

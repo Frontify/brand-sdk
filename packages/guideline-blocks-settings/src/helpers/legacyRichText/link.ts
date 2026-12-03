@@ -42,17 +42,6 @@ export const readButtonAppearance = (value: unknown): LinkAppearance | undefined
     return APPEARANCE_BY_BUTTON_STYLE[value];
 };
 
-/** Writes the legacy `buttonStyle` of an appearance, or the value unchanged when the table has no entry for it. */
-export const writeButtonStyle = (appearance: unknown): unknown => {
-    for (const buttonStyle of Object.keys(APPEARANCE_BY_BUTTON_STYLE)) {
-        if (isButtonStyle(buttonStyle) && APPEARANCE_BY_BUTTON_STYLE[buttonStyle] === appearance) {
-            return buttonStyle;
-        }
-    }
-
-    return appearance;
-};
-
 /** Builds the new format's link value; it stores `openInNewTab` only when set. */
 export const createLinkValue = (parts: LinkParts): LinkValue => {
     const { href, openInNewTab, appearance } = parts;
