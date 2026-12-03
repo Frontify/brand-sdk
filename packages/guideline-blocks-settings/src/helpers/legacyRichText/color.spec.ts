@@ -16,7 +16,7 @@ describe('parseLegacyColor', () => {
         { input: '#FF0000', expected: '#ff0000' },
         { input: '#FF000080', expected: '#ff000080' },
         { input: '#ff0000ff', expected: '#ff0000' },
-    ])('should read $input as $expected (MIG-23)', ({ input, expected }) => {
+    ])('should read $input as $expected', ({ input, expected }) => {
         expect(parseLegacyColor(input)).toBe(expected);
     });
 
@@ -32,7 +32,7 @@ describe('parseLegacyColor', () => {
         '',
         '#',
         'rgb(',
-    ])('should reject the colour %j (MIG-23)', (input) => {
+    ])('should reject the colour %j', (input) => {
         expect(parseLegacyColor(input)).toBeNull();
     });
 
@@ -48,7 +48,7 @@ describe('parseLegacyColor', () => {
         'rgb(1,2,3,4)',
         'rgba(1,2,3)',
         'x rgb(1,2,3)',
-    ])('should reject the colour %j that only a lenient reader accepts (MIG-23)', (input) => {
+    ])('should reject the colour %j that only a lenient reader accepts', (input) => {
         expect(parseLegacyColor(input)).toBeNull();
     });
 
@@ -56,12 +56,12 @@ describe('parseLegacyColor', () => {
         { input: 'rgba(255,0,0,.5)', expected: '#ff000080' },
         { input: ' RGB( 1 , 2 , 3 ) ', expected: '#010203' },
         { input: 'rgba(255, 0, 0, 0)', expected: '#ff000000' },
-    ])('should read $input as $expected (MIG-23)', ({ input, expected }) => {
+    ])('should read $input as $expected', ({ input, expected }) => {
         expect(parseLegacyColor(input)).toBe(expected);
     });
 
     it.each([undefined, null, 255, true, { r: 255 }, ['#ff0000']])(
-        'should reject the value %j that is not a string (MIG-23)',
+        'should reject the value %j that is not a string',
         (input) => {
             expect(parseLegacyColor(input)).toBeNull();
         },

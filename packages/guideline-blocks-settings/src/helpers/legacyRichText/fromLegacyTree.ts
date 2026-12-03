@@ -23,6 +23,8 @@ import {
     type TextStyleName,
 } from './types';
 import {
+    ACTIVE_COLUMN_BREAK,
+    BASE_CHECK_INDENT,
     LEGACY_ALIGN_KEY,
     LEGACY_BREAK_AFTER_COLUMN_KEY,
     LEGACY_BULLET_LIST_TYPE,
@@ -42,14 +44,13 @@ import {
     LEGACY_NUMBERED_LIST_TYPE,
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
+    LEGACY_SAME_LINE_TYPES,
     LEGACY_TARGET_KEY,
     LEGACY_TEXT_STYLE_KEY,
     LEGACY_URL_KEY,
     LEGACY_VALUE_KEY,
     LINE_BREAK,
-    MIN_CHECK_LEVEL,
     TEXT_MARK_KEYS,
-    isColumnBreakValue,
     isReservedType,
     isTextStyleName,
     readMentionKind,
@@ -98,8 +99,8 @@ type UndeclaredPropertiesOptions = {
 };
 
 type MarkEntry = { key: string; value: unknown };
-type CheckItem = { node: OpenNode; children: OpenBlock[]; level: number; breaksColumn: boolean };
-type CheckListFrame = { items: OpenBlock[]; itemChildren: OpenBlock[] };
+type CheckItem = { node: OpenNode; children: OpenBlock[]; indent: number; breaksColumn: boolean };
+type CheckListFrame = { items: OpenBlock[]; itemChildren: OpenBlock[]; indent: number };
 type CheckRunMapping = { status: 'mapped'; blocks: OpenBlock[]; nextIndex: number } | { status: 'limit-exceeded' };
 type TopLevelMapping = { status: 'mapped'; blocks: OpenBlock[] } | { status: 'limit-exceeded' };
 type ListItemChild = { kind: 'inline' } | { kind: 'element'; element: LegacyElement };
@@ -116,7 +117,6 @@ const BLOCK_KEYS = ['type', 'children'];
 const LINK_KEYS = ['type', 'children', LEGACY_URL_KEY, LEGACY_TARGET_KEY, LEGACY_CHOSEN_LINK_KEY];
 const BUTTON_KEYS = [...LINK_KEYS, LEGACY_BUTTON_STYLE_KEY];
 const LEGACY_MENTION_KEYS = ['type', 'children', LEGACY_VALUE_KEY, LEGACY_ID_KEY, LEGACY_CATEGORY_KEY];
-const BARE_INLINE_TYPES = [LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_MENTION_TYPE];
 
 // Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
 const RESERVED_BLOCK_KEYS = ['style', 'start'];
@@ -204,7 +204,7 @@ const startsNewColumn = (element: LegacyElement, position: BlockPosition): boole
         return false;
     }
 
-    return isColumnBreakValue(element[LEGACY_BREAK_AFTER_COLUMN_KEY]);
+    return element[LEGACY_BREAK_AFTER_COLUMN_KEY] === ACTIVE_COLUMN_BREAK;
 };
 
 const blockStyleOf = (spec: TextBlockSpec): string => {
@@ -704,7 +704,7 @@ const mapStrayText = (text: LegacyText, options: InlineOptions): OpenNode => {
 };
 
 const readListItemChild = (node: LegacyNode): ListItemChild => {
-    if (isLegacyText(node) || BARE_INLINE_TYPES.includes(node.type)) {
+    if (isLegacyText(node) || LEGACY_SAME_LINE_TYPES.includes(node.type)) {
         return { kind: 'inline' };
     }
 
@@ -829,12 +829,12 @@ const mapList = (element: LegacyElement, options: ListOptions): OpenNode => {
 const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): CheckItem => {
     const node: OpenNode = { type: 'checkItem' };
     const acceptedKeys = [...BLOCK_KEYS];
-    let level = MIN_CHECK_LEVEL;
+    let indent = BASE_CHECK_INDENT;
 
-    const indent = element[LEGACY_INDENT_KEY];
+    const legacyIndent = element[LEGACY_INDENT_KEY];
     const checked = element[LEGACY_CHECKED_KEY];
-    if (typeof indent === 'number' && Number.isInteger(indent) && indent >= MIN_CHECK_LEVEL) {
-        level = indent;
+    if (typeof legacyIndent === 'number' && Number.isInteger(legacyIndent) && legacyIndent >= BASE_CHECK_INDENT) {
+        indent = legacyIndent;
         acceptedKeys.push(LEGACY_INDENT_KEY);
     }
 
@@ -878,7 +878,7 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
     const children: OpenBlock[] = [paragraph];
     node.children = children;
 
-    return { node, children, level, breaksColumn };
+    return { node, children, indent, breaksColumn };
 };
 
 const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: MappingContext): CheckRunMapping => {
@@ -894,33 +894,38 @@ const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: Mapp
 
         const path = [index];
         const item = buildCheckItem(element, path, context);
-        const level = Math.min(item.level, frames.length + 1);
-        if (level > MAX_DEPTH) {
-            return { status: 'limit-exceeded' };
-        }
 
-        if (item.level > frames.length + 1) {
-            report(context, 'indent-jump', path);
-        }
-
-        while (frames.length > level) {
-            frames.pop();
-        }
-
-        if (frames.length === level) {
-            const frame = frames[frames.length - 1];
-            frame.items.push(item.node);
-            frame.itemChildren = item.children;
-        } else {
+        if (frames.length === 0) {
             const items: OpenBlock[] = [item.node];
-            const list: OpenBlock = { type: 'checkList', children: items };
-            if (frames.length === 0) {
-                blocks.push(list);
-            } else {
-                frames[frames.length - 1].itemChildren.push(list);
+            blocks.push({ type: 'checkList', children: items });
+            frames.push({ items, itemChildren: item.children, indent: item.indent });
+
+            if (item.indent > BASE_CHECK_INDENT) {
+                report(context, 'indent-jump', path);
+            }
+        } else {
+            while (frames.length >= 2 && frames[frames.length - 2].indent >= item.indent) {
+                frames.pop();
             }
 
-            frames.push({ items, itemChildren: item.children });
+            const frame = frames[frames.length - 1];
+            if (frame.indent >= item.indent) {
+                frame.items.push(item.node);
+                frame.itemChildren = item.children;
+                frame.indent = item.indent;
+            } else {
+                const items: OpenBlock[] = [item.node];
+                frame.itemChildren.push({ type: 'checkList', children: items });
+
+                if (item.indent - frame.indent > 1) {
+                    report(context, 'indent-jump', path);
+                }
+
+                frames.push({ items, itemChildren: item.children, indent: item.indent });
+                if (frames.length > MAX_DEPTH) {
+                    return { status: 'limit-exceeded' };
+                }
+            }
         }
 
         index += 1;

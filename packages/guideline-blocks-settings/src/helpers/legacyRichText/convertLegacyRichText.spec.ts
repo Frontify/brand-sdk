@@ -8,7 +8,8 @@ import { type LegacyRichTextTree, type MentionLookup, type ResolveMention } from
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const MAX_DOCUMENT_MEBIBYTES = 5;
-const INDENTED_CHECK_ITEM_LEVELS = [1, 2, 3, 2, 1];
+const INDENTED_CHECK_ITEM_INDENTS = [undefined, 1, 2, 1, undefined];
+const CHECK_ITEM_NAMES = ['A', 'B', 'C'];
 const UNKNOWN_INLINE_COUNT = 20_000;
 const SCANNED_STRING_KEYS = ['text', 'url', 'id', 'link'];
 const MIN_SCANNED_LENGTH = 4;
@@ -67,11 +68,24 @@ const readTextLeafMarks = (block: unknown, key: string): unknown[] => {
 
 const readNested = (mark: unknown): unknown => Reflect.get(Object(mark), 'nested');
 
-const checkItem = (indent: number, text: string): LegacyRichTextTree[number] => ({
+const checkItem = (indent: number | undefined, text: string): LegacyRichTextTree[number] => ({
     type: 'checkbox-item',
     indent,
     children: [{ text }],
 });
+
+const checkParagraph = (text: string) => ({ type: 'paragraph', children: [{ text }] });
+
+const checkItemBlock = (text: string, nestedLists: unknown[] = []) => ({
+    type: 'checkItem',
+    children: [checkParagraph(text), ...nestedLists],
+});
+
+const checkListBlock = (items: unknown[]) => ({ type: 'checkList', children: items });
+
+const CHECK_B_AND_C_UNDER_A = checkListBlock([
+    checkItemBlock('A', [checkListBlock([checkItemBlock('B'), checkItemBlock('C')])]),
+]);
 
 const treeFixtures = LEGACY_FIXTURES.filter((fixture) => fixture.legacy.startsWith('['));
 const reviewFixtures = LEGACY_FIXTURES.filter((fixture) => fixture.expectedOutcome === 'requires-review');
@@ -87,7 +101,7 @@ describe('convertLegacyRichText stored values', () => {
         { name: 'the string null', value: 'null' },
         { name: 'a lone line break tag', value: '<br />' },
         { name: 'an empty list', value: '[]' },
-    ])('should read $name as an empty document (MIG-12)', ({ value }) => {
+    ])('should read $name as an empty document', ({ value }) => {
         expect(convertLegacyRichText(value)).toEqual({
             outcome: 'exact',
             document: { version: 1, blocks: [] },
@@ -96,7 +110,7 @@ describe('convertLegacyRichText stored values', () => {
     });
 
     it.each(['42', '"text"', '{"version":1,"blocks":[]}', 'true'])(
-        'should refuse the JSON value %s that is not a list (MIG-12)',
+        'should refuse the JSON value %s that is not a list',
         (value) => {
             expect(convertLegacyRichText(value)).toEqual({
                 outcome: 'invalid',
@@ -107,7 +121,7 @@ describe('convertLegacyRichText stored values', () => {
     );
 
     it.each(['Lorem ipsum', '<p>Lorem <strong>ipsum</strong></p>', '[{"type":'])(
-        'should not read the string %s as JSON and report it as an html value (MIG-12)',
+        'should not read the string %s as JSON and report it as an html value',
         (value) => {
             expect(convertLegacyRichText(value)).toEqual({
                 outcome: 'unsupported',
@@ -117,7 +131,7 @@ describe('convertLegacyRichText stored values', () => {
         },
     );
 
-    it('should refuse a value over the byte limit before reading it (MIG-12)', () => {
+    it('should refuse a value over the byte limit before reading it', () => {
         const value = 'a'.repeat(MAX_DOCUMENT_MEBIBYTES * BYTES_PER_MEBIBYTE + 1);
 
         expect(convertLegacyRichText(value)).toEqual({
@@ -127,20 +141,20 @@ describe('convertLegacyRichText stored values', () => {
         });
     });
 
-    it('should count bytes and not characters against the byte limit (MIG-12)', () => {
+    it('should count bytes and not characters against the byte limit', () => {
         const value = '€'.repeat(Math.ceil((MAX_DOCUMENT_MEBIBYTES * BYTES_PER_MEBIBYTE) / 3) + 1);
 
         expect(convertLegacyRichText(value).outcome).toBe('unsupported');
     });
 
-    it.todo('should return a value that is already a new-format document unchanged (MIG-12)');
-    it.todo('should validate the converted document against the plugins the editor can hold (MIG-18)');
-    it.todo('should keep a new-format document byte for byte (MIG-21)');
+    it.todo('should return a value that is already a new-format document unchanged');
+    it.todo('should validate the converted document against the plugins the editor can hold');
+    it.todo('should keep a new-format document byte for byte');
 });
 
 describe('convertLegacyRichText mapping', () => {
     it.each(LEGACY_FIXTURES.filter((fixture) => fixture.expectedDocument !== undefined))(
-        'should convert the fixture $id to its expected document (MIG-13)',
+        'should convert the fixture $id to its expected document',
         ({ legacy, expectedOutcome, expectedDocument }) => {
             const result = convertLegacyRichText(legacy);
 
@@ -149,7 +163,7 @@ describe('convertLegacyRichText mapping', () => {
         },
     );
 
-    it('should map a resolved mention to a mention inline with its names (MIG-13)', () => {
+    it('should map a resolved mention to a mention inline with its names', () => {
         const resolveMention: ResolveMention = (kind, id): MentionLookup => {
             return { status: 'resolved', username: `@${id}-${kind}`, name: 'Example Person' };
         };
@@ -193,7 +207,7 @@ describe('convertLegacyRichText mapping', () => {
         });
     });
 
-    it('should accept the stored value of a mention without reporting it or copying it (MIG-13)', () => {
+    it('should accept the stored value of a mention without reporting it or copying it', () => {
         const resolveMention: ResolveMention = (): MentionLookup => {
             return { status: 'resolved', username: '@ada', name: 'Ada' };
         };
@@ -230,7 +244,7 @@ describe('convertLegacyRichText mapping', () => {
     });
 
     it.each([{ value: { a: 1 } }, { value: 5 }, { value: null }, { value: ['x'] }])(
-        'should report a mention value of $value that is not text (MIG-13)',
+        'should report a mention value of $value that is not text',
         ({ value }) => {
             const resolveMention: ResolveMention = (): MentionLookup => {
                 return { status: 'resolved', username: '@ada', name: 'Ada' };
@@ -252,7 +266,7 @@ describe('convertLegacyRichText mapping', () => {
         },
     );
 
-    it('should accept a mention without a value (MIG-13)', () => {
+    it('should accept a mention without a value', () => {
         const resolveMention: ResolveMention = (): MentionLookup => {
             return { status: 'resolved', username: '@ada', name: 'Ada' };
         };
@@ -266,7 +280,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(result.diagnostics).toEqual([]);
     });
 
-    it('should review a mention the resolver does not know (MIG-13)', () => {
+    it('should review a mention the resolver does not know', () => {
         const result = convertTree(
             [
                 {
@@ -286,7 +300,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should use the stored value as the name when the resolver does not know the mention (Q6, MIG-13)', () => {
+    it('should use the stored value as the name when the resolver does not know the mention', () => {
         const result = convertTree(
             [
                 {
@@ -311,7 +325,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should use the stored value as the name when there is no resolver (Q6, MIG-13)', () => {
+    it('should use the stored value as the name when there is no resolver', () => {
         const result = convertTree([
             {
                 type: 'p',
@@ -327,7 +341,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should keep the resolver names over the stored value for a resolved mention (Q6, MIG-13)', () => {
+    it('should keep the resolver names over the stored value for a resolved mention', () => {
         const result = convertTree(
             [
                 {
@@ -352,7 +366,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should leave the name empty when an unresolved mention has a value that is not text (Q6, MIG-13)', () => {
+    it('should leave the name empty when an unresolved mention has a value that is not text', () => {
         const result = convertTree(
             [
                 {
@@ -375,7 +389,7 @@ describe('convertLegacyRichText mapping', () => {
     it.each([
         { name: 'an id that is not text or a number', mention: { id: { value: 1 }, category: 'user' } },
         { name: 'a category outside the three', mention: { id: 'user-1', category: 'team' } },
-    ])('should refuse a mention with $name because it would be read as a real mention (MIG-13)', ({ mention }) => {
+    ])('should refuse a mention with $name because it would be read as a real mention', ({ mention }) => {
         const result = convertTree([
             { type: 'p', children: [{ type: 'mention', ...mention, children: [{ text: '' }] }] },
         ]);
@@ -387,7 +401,7 @@ describe('convertLegacyRichText mapping', () => {
         });
     });
 
-    it('should convert a mention with an extra property and report it without copying it (MIG-13)', () => {
+    it('should convert a mention with an extra property and report it without copying it', () => {
         const result = convertTree([
             {
                 type: 'p',
@@ -422,7 +436,7 @@ describe('convertLegacyRichText mapping', () => {
             tree: [{ type: 'ul', children: [{ type: 'li', children: [{ type: 'listItem', children: [] }] }] }],
             path: [0, 0, 0],
         },
-    ])('should refuse $name kept whole under a type the new format declares (MIG-13)', ({ tree, path }) => {
+    ])('should refuse $name kept whole under a type the new format declares', ({ tree, path }) => {
         expect(convertTree(tree)).toEqual({
             outcome: 'unsupported',
             document: null,
@@ -430,7 +444,7 @@ describe('convertLegacyRichText mapping', () => {
         });
     });
 
-    it('should keep a block with an extra property whole as an undeclared key (MIG-13)', () => {
+    it('should keep a block with an extra property whole as an undeclared key', () => {
         const result = convertTree([{ type: 'p', lineHeight: 2, children: [{ text: 'Lorem' }] }]);
 
         expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0] }]);
@@ -439,7 +453,7 @@ describe('convertLegacyRichText mapping', () => {
         );
     });
 
-    it('should not let a legacy style key replace the style of a text style block (MIG-13)', () => {
+    it('should not let a legacy style key replace the style of a text style block', () => {
         const result = convertTree([{ type: 'heading2', style: 'heading4', children: [{ text: 'Lorem' }] }]);
 
         expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0] }]);
@@ -448,14 +462,14 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should report a children key on a leaf and not copy it as a mark (MIG-13)', () => {
+    it('should report a children key on a leaf and not copy it as a mark', () => {
         const result = convertTree([{ type: 'p', children: [{ text: 'hi', children: [{ text: 'x' }] }] }]);
 
         expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0, 0] }]);
         expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [{ text: 'hi' }] }]);
     });
 
-    it('should not let a legacy link key become a link mark (MIG-13)', () => {
+    it('should not let a legacy link key become a link mark', () => {
         const result = convertTree([
             { type: 'p', children: [{ text: 'Lorem', link: { href: 'javascript:alert(1)' } }] },
         ]);
@@ -464,7 +478,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [{ text: 'Lorem' }] }]);
     });
 
-    it('should drop a text style equal to its block and keep any other as an undeclared key (MIG-13)', () => {
+    it('should drop a text style equal to its block and keep any other as an undeclared key', () => {
         const result = convertTree([
             { type: 'heading1', children: [{ text: 'Same', textStyle: 'heading1' }] },
             { type: 'p', children: [{ text: 'Other', textStyle: 'heading1' }] },
@@ -477,7 +491,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should keep a block in a position it does not belong to whole (MIG-13)', () => {
+    it('should keep a block in a position it does not belong to whole', () => {
         const nested = { type: 'p', children: [{ text: 'Inner' }] };
         const result = convertTree([
             { type: 'p', children: [nested] },
@@ -497,7 +511,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should keep a block type inside a link whole and still link the text beside it (MIG-13)', () => {
+    it('should keep a block type inside a link whole and still link the text beside it', () => {
         const nested = { type: 'p', children: [{ text: 'Inner' }] };
         const result = convertTree([
             {
@@ -522,14 +536,14 @@ describe('convertLegacyRichText mapping', () => {
     it.each([
         { name: 'the legacy link element', element: { type: 'link', url: '/page', children: [{ text: 'Page' }] } },
         { name: 'the emoji element', element: { type: 'emoji', name: 'smile', children: [{ text: '' }] } },
-    ])('should keep $name whole as unknown content (MIG-13)', ({ element }) => {
+    ])('should keep $name whole as unknown content', ({ element }) => {
         const result = convertTree([{ type: 'p', children: [element] }]);
 
         expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
         expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [element] }]);
     });
 
-    it.each(['a', 'button'])('should keep a %s around a mention whole and review the mention (MIG-13)', (type) => {
+    it.each(['a', 'button'])('should keep a %s around a mention whole and review the mention', (type) => {
         const element = {
             type,
             url: '/page',
@@ -549,7 +563,7 @@ describe('convertLegacyRichText mapping', () => {
         { name: 'an empty leaf', type: 'a', children: [{ text: '' }] },
         { name: 'only line breaks', type: 'button', children: [{ text: '\n' }] },
         { name: 'no children', type: 'button', children: [] },
-    ])('should keep a link with $name whole and review it (MIG-13)', ({ type, children }) => {
+    ])('should keep a link with $name whole and review it', ({ type, children }) => {
         const element = { type, url: '/page', children };
         const result = convertTree([{ type: 'p', children: [element] }]);
 
@@ -557,7 +571,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [element] }]);
     });
 
-    it('should keep the second of two equal adjacent buttons whole and review it (MIG-13)', () => {
+    it('should keep the second of two equal adjacent buttons whole and review it', () => {
         const button = { type: 'button', url: '/page', buttonStyle: 'secondary', children: [{ text: 'Go' }] };
         const result = convertTree([{ type: 'p', children: [button, { text: '' }, button] }]);
 
@@ -573,7 +587,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should keep two adjacent buttons that differ, and merge equal adjacent text links (MIG-13)', () => {
+    it('should keep two adjacent buttons that differ, and merge equal adjacent text links', () => {
         const first = { type: 'button', url: '/page', buttonStyle: 'secondary', children: [{ text: 'One' }] };
         const second = { type: 'button', url: '/page', buttonStyle: 'primary', children: [{ text: 'Two' }] };
         const anchor = { type: 'a', url: '/other', children: [{ text: 'A' }] };
@@ -593,7 +607,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should keep a button whose text holds a line break whole and review it (MIG-13)', () => {
+    it('should keep a button whose text holds a line break whole and review it', () => {
         const element = { type: 'button', url: '/page', children: [{ text: 'One\nTwo' }] };
         const result = convertTree([{ type: 'p', children: [element] }]);
 
@@ -601,7 +615,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [element] }]);
     });
 
-    it('should read a break inside a text link as a break between linked text (MIG-13)', () => {
+    it('should read a break inside a text link as a break between linked text', () => {
         const result = convertTree([
             { type: 'p', children: [{ type: 'a', url: '/page', children: [{ text: 'One\nTwo' }] }] },
         ]);
@@ -619,7 +633,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should keep a link with an extra property whole and report each property (MIG-13)', () => {
+    it('should keep a link with an extra property whole and report each property', () => {
         const element = { type: 'a', url: '/page', rel: 'nofollow', title: 'Page', children: [{ text: 'Page' }] };
         const result = convertTree([{ type: 'p', children: [element] }]);
 
@@ -630,7 +644,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [element] }]);
     });
 
-    it('should read the href of a link without a chosen link from its url and target (MIG-13)', () => {
+    it('should read the href of a link without a chosen link from its url and target', () => {
         const result = convertTree([
             {
                 type: 'p',
@@ -663,7 +677,7 @@ describe('convertLegacyRichText mapping', () => {
         { flag: 0, openInNewTab: false, reviewed: true },
         { flag: '', openInNewTab: false, reviewed: true },
     ])(
-        'should read the chosen link flag $flag as new tab $openInNewTab and review it $reviewed (MIG-13)',
+        'should read the chosen link flag $flag as new tab $openInNewTab and review it $reviewed',
         ({ flag, openInNewTab, reviewed }) => {
             const result = convertTree([
                 {
@@ -695,7 +709,7 @@ describe('convertLegacyRichText mapping', () => {
         },
     );
 
-    it('should review an unknown chosen link flag and not a link conflict when both apply (MIG-13)', () => {
+    it('should review an unknown chosen link flag and not a link conflict when both apply', () => {
         const result = convertTree([
             {
                 type: 'p',
@@ -714,7 +728,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0, 0] }]);
     });
 
-    it('should report an unsafe chosen link address and not a link conflict when both apply (MIG-13)', () => {
+    it('should report an unsafe chosen link address and not a link conflict when both apply', () => {
         const result = convertTree([
             {
                 type: 'p',
@@ -732,7 +746,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(result.diagnostics).toEqual([{ code: 'link-unsafe', path: [0, 0] }]);
     });
 
-    it('should report a link conflict when the chosen link address is not a string and keep the url (MIG-13)', () => {
+    it('should report a link conflict when the chosen link address is not a string and keep the url', () => {
         const result = convertTree([
             {
                 type: 'p',
@@ -755,7 +769,7 @@ describe('convertLegacyRichText mapping', () => {
     });
 
     it.each(['x', 1, true])(
-        'should read the truthy chosen link %j that is not an object as the display does and review it (MIG-13)',
+        'should read the truthy chosen link %j that is not an object as the display does and review it',
         (chosenLink) => {
             const result = convertTree([
                 {
@@ -771,24 +785,21 @@ describe('convertLegacyRichText mapping', () => {
         },
     );
 
-    it.each([null, 0, '', false])(
-        'should ignore the falsy chosen link %j and read url and target (MIG-13)',
-        (chosenLink) => {
-            const result = convertTree([
-                {
-                    type: 'p',
-                    children: [{ type: 'a', url: '/a', target: '_blank', chosenLink, children: [{ text: 'Page' }] }],
-                },
-            ]);
+    it.each([null, 0, '', false])('should ignore the falsy chosen link %j and read url and target', (chosenLink) => {
+        const result = convertTree([
+            {
+                type: 'p',
+                children: [{ type: 'a', url: '/a', target: '_blank', chosenLink, children: [{ text: 'Page' }] }],
+            },
+        ]);
 
-            expect(result.outcome).toBe('exact');
-            expect(result.document?.blocks).toEqual([
-                { type: 'paragraph', children: [{ text: 'Page', link: { href: '/a', openInNewTab: true } }] },
-            ]);
-        },
-    );
+        expect(result.outcome).toBe('exact');
+        expect(result.document?.blocks).toEqual([
+            { type: 'paragraph', children: [{ text: 'Page', link: { href: '/a', openInNewTab: true } }] },
+        ]);
+    });
 
-    it('should fall back to the url when a chosen link has no search result link (MIG-13)', () => {
+    it('should fall back to the url when a chosen link has no search result link', () => {
         const result = convertTree([
             {
                 type: 'p',
@@ -808,14 +819,14 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it.each(['ul', 'ol'])('should keep an empty %s whole and review it (MIG-13)', (type) => {
+    it.each(['ul', 'ol'])('should keep an empty %s whole and review it', (type) => {
         const result = convertTree([{ type, breakAfterColumn: 'active', children: [] }]);
 
         expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0] }]);
         expect(result.document?.blocks).toEqual([{ type, breakAfterColumn: 'active', children: [] }]);
     });
 
-    it('should keep an empty list inside a list item whole and review it (MIG-13)', () => {
+    it('should keep an empty list inside a list item whole and review it', () => {
         const result = convertTree([
             { type: 'ul', children: [{ type: 'li', children: [{ type: 'ol', children: [] }] }] },
         ]);
@@ -829,7 +840,27 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should map a list item without children to a list item with an empty paragraph (MIG-13)', () => {
+    it('should keep an emoji between text leaves of a list item in one paragraph and review it', () => {
+        const emoji = { type: 'emoji', children: [{ text: '' }] };
+        const result = convertTree([
+            { type: 'ul', children: [{ type: 'li', children: [{ text: 'a' }, emoji, { text: 'b' }] }] },
+        ]);
+
+        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0, 1] }]);
+        expect(result.document?.blocks).toEqual([
+            {
+                type: 'bulletList',
+                children: [
+                    {
+                        type: 'listItem',
+                        children: [{ type: 'paragraph', children: [{ text: 'a' }, emoji, { text: 'b' }] }],
+                    },
+                ],
+            },
+        ]);
+    });
+
+    it('should map a list item without children to a list item with an empty paragraph', () => {
         const result = convertTree([{ type: 'ul', children: [{ type: 'li', children: [] }] }]);
 
         expect(result).toEqual({
@@ -847,14 +878,14 @@ describe('convertLegacyRichText mapping', () => {
         });
     });
 
-    it('should wrap a text leaf outside a text block in a paragraph and review it (MIG-13)', () => {
+    it('should wrap a text leaf outside a text block in a paragraph and review it', () => {
         const result = convertTree([{ text: 'Stray' }]);
 
         expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0] }]);
         expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [{ text: 'Stray' }] }]);
     });
 
-    it('should drop empty text leaves and keep the breaks between line parts (MIG-13)', () => {
+    it('should drop empty text leaves and keep the breaks between line parts', () => {
         const result = convertTree([{ type: 'p', children: [{ text: '' }, { text: 'a\n\nb\n' }] }]);
 
         expect(result.document?.blocks).toEqual([
@@ -865,7 +896,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should give every line part of a leaf its own copy of an unknown mark (MIG-13)', () => {
+    it('should give every line part of a leaf its own copy of an unknown mark', () => {
         const result = convertTree([{ type: 'p', children: [{ text: 'a\nb\nc', x: { nested: [1] } }] }]);
 
         expect(result.outcome).toBe('requires-review');
@@ -876,7 +907,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(readNested(marks[0])).not.toBe(readNested(marks[1]));
     });
 
-    it('should keep a tree of many unknown inline elements with extra keys under the copy limit (MIG-13)', () => {
+    it('should keep a tree of many unknown inline elements with extra keys under the copy limit', () => {
         const children = Array.from({ length: UNKNOWN_INLINE_COUNT }, (_, index) => ({
             type: 'emoji',
             first: index,
@@ -890,7 +921,7 @@ describe('convertLegacyRichText mapping', () => {
         expect(result.diagnostics).toHaveLength(UNKNOWN_INLINE_COUNT);
     });
 
-    it('should never merge text leaves with different marks or across a break (MIG-13)', () => {
+    it('should never merge text leaves with different marks or across a break', () => {
         const result = convertTree([
             { type: 'p', children: [{ text: 'a', bold: true }, { text: 'b' }, { text: 'c\nd' }] },
         ]);
@@ -904,7 +935,7 @@ describe('convertLegacyRichText mapping', () => {
     });
 
     it.each(['yes', null, 1, {}])(
-        'should report the mark value %j other than a boolean and not copy it under the declared key (MIG-13)',
+        'should report the mark value %j other than a boolean and not copy it under the declared key',
         (bold) => {
             const result = convertTree([{ type: 'p', children: [{ text: 'Lorem', bold }] }]);
 
@@ -913,7 +944,7 @@ describe('convertLegacyRichText mapping', () => {
         },
     );
 
-    it('should read a button target that is null as missing and open a new tab (MIG-13)', () => {
+    it('should read a button target that is null as missing and open a new tab', () => {
         const result = convertTree([
             {
                 type: 'p',
@@ -938,7 +969,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should read a button style that is null as missing and use primary without review (MIG-13)', () => {
+    it('should read a button style that is null as missing and use primary without review', () => {
         const result = convertTree([
             {
                 type: 'p',
@@ -957,7 +988,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should wrap a text leaf directly inside a list in a list item and review it (MIG-13)', () => {
+    it('should wrap a text leaf directly inside a list in a list item and review it', () => {
         const result = convertTree([{ type: 'ol', children: [{ text: 'Stray' }] }]);
 
         expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
@@ -969,16 +1000,53 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should keep a break column value other than active or inactive as an undeclared key (MIG-13)', () => {
-        const result = convertTree([{ type: 'p', breakAfterColumn: 'later', children: [{ text: 'Lorem' }] }]);
+    it.each(['inactive', 'later'])(
+        'should keep the break column value %j other than active as an undeclared key',
+        (breakAfterColumn) => {
+            const result = convertTree([{ type: 'p', breakAfterColumn, children: [{ text: 'Lorem' }] }]);
 
-        expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0] }]);
-        expect(JSON.stringify(result.document?.blocks)).toBe(
-            '[{"type":"paragraph","breakAfterColumn":"later","children":[{"text":"Lorem"}]}]',
-        );
+            expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0] }]);
+            expect(JSON.stringify(result.document?.blocks)).toBe(
+                JSON.stringify([{ type: 'paragraph', breakAfterColumn, children: [{ text: 'Lorem' }] }]),
+            );
+        },
+    );
+
+    it('should keep the break column value inactive on a list and a check item without a column break', () => {
+        const result = convertTree([
+            {
+                type: 'ul',
+                breakAfterColumn: 'inactive',
+                children: [{ type: 'li', children: [{ text: 'One' }] }],
+            },
+            { type: 'checkbox-item', breakAfterColumn: 'inactive', children: [{ text: 'Two' }] },
+        ]);
+
+        expect(result.outcome).toBe('requires-review');
+        expect(result.diagnostics).toEqual([
+            { code: 'unknown-property', path: [0] },
+            { code: 'unknown-property', path: [1] },
+        ]);
+        expect(result.document?.blocks).toEqual([
+            {
+                type: 'bulletList',
+                breakAfterColumn: 'inactive',
+                children: [{ type: 'listItem', children: [checkParagraph('One')] }],
+            },
+            {
+                type: 'checkList',
+                children: [
+                    {
+                        type: 'checkItem',
+                        breakAfterColumn: 'inactive',
+                        children: [checkParagraph('Two')],
+                    },
+                ],
+            },
+        ]);
     });
 
-    it('should keep a column break on a nested block as an undeclared key (MIG-13)', () => {
+    it('should keep a column break on a nested block as an undeclared key', () => {
         const result = convertTree([
             {
                 type: 'ul',
@@ -1005,7 +1073,7 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it('should end a check list at an item that breaks the column (MIG-13)', () => {
+    it('should end a check list at an item that breaks the column', () => {
         const result = convertTree([
             { type: 'checkbox-item', breakAfterColumn: 'active', children: [{ text: 'One' }] },
             { type: 'checkbox-item', children: [{ text: 'Two' }] },
@@ -1027,10 +1095,10 @@ describe('convertLegacyRichText mapping', () => {
 });
 
 describe('convertLegacyRichText alignment', () => {
-    it.todo('should write start and end back by the first strong character of the block (MIG-14)');
-    it.todo('should keep center and justify in either direction (MIG-14)');
+    it.todo('should write start and end back by the first strong character of the block');
+    it.todo('should keep center and justify in either direction');
 
-    it.each(['left', 'center', 'right', 'justify'])('should map the legacy alignment %s (MIG-14)', (align) => {
+    it.each(['left', 'center', 'right', 'justify'])('should map the legacy alignment %s', (align) => {
         const result = convertTree([{ type: 'p', align, children: [{ text: 'Lorem' }] }]);
 
         expect(result).toEqual({
@@ -1040,26 +1108,23 @@ describe('convertLegacyRichText alignment', () => {
         });
     });
 
-    it.each([1, null, {}, ['left']])(
-        'should report the alignment %j that is not a string and not copy it (MIG-14)',
-        (align) => {
-            const result = convertTree([
-                { type: 'p', align, children: [{ text: 'Lorem' }] },
-                { type: 'ul', children: [{ type: 'li', children: [{ type: 'lic', align, children: [] }] }] },
-                { type: 'checkbox-item', align, children: [{ text: 'Item' }] },
-            ]);
+    it.each([1, null, {}, ['left']])('should report the alignment %j that is not a string and not copy it', (align) => {
+        const result = convertTree([
+            { type: 'p', align, children: [{ text: 'Lorem' }] },
+            { type: 'ul', children: [{ type: 'li', children: [{ type: 'lic', align, children: [] }] }] },
+            { type: 'checkbox-item', align, children: [{ text: 'Item' }] },
+        ]);
 
-            expect(result.diagnostics).toEqual([
-                { code: 'unknown-property', path: [0] },
-                { code: 'unknown-property', path: [1, 0, 0] },
-                { code: 'unknown-property', path: [2] },
-            ]);
-            expect(JSON.stringify(result.document)).not.toContain('align');
-        },
-    );
+        expect(result.diagnostics).toEqual([
+            { code: 'unknown-property', path: [0] },
+            { code: 'unknown-property', path: [1, 0, 0] },
+            { code: 'unknown-property', path: [2] },
+        ]);
+        expect(JSON.stringify(result.document)).not.toContain('align');
+    });
 
     it.each(['start', 'end', 'Left', ''])(
-        'should keep the alignment %j outside the four unchanged and review it (MIG-14)',
+        'should keep the alignment %j outside the four unchanged and review it',
         (align) => {
             const result = convertTree([{ type: 'p', align, children: [{ text: 'Lorem' }] }]);
 
@@ -1073,136 +1138,117 @@ describe('convertLegacyRichText alignment', () => {
 });
 
 describe('convertLegacyRichText diagnostics', () => {
-    it.each(reviewFixtures)('should report the review code of the fixture $id (MIG-19)', (fixture) => {
+    it.each(reviewFixtures)('should report the review code of the fixture $id', (fixture) => {
         const result = convertLegacyRichText(fixture.legacy);
 
         expect(result.outcome).toBe('requires-review');
         expect(result.diagnostics).toEqual(fixture.expectedDiagnostics);
     });
 
-    it.each(refusedFixtures)(
-        'should report the code of the refused fixture $id without a document (MIG-20)',
-        (fixture) => {
-            const result = convertLegacyRichText(fixture.legacy);
+    it.each(refusedFixtures)('should report the code of the refused fixture $id without a document', (fixture) => {
+        const result = convertLegacyRichText(fixture.legacy);
 
-            expect(result.outcome).toBe(fixture.expectedOutcome);
-            expect(result.document).toBeNull();
-            expect(result.diagnostics).toEqual(fixture.expectedDiagnostics);
-        },
-    );
+        expect(result.outcome).toBe(fixture.expectedOutcome);
+        expect(result.document).toBeNull();
+        expect(result.diagnostics).toEqual(fixture.expectedDiagnostics);
+    });
 
-    it.each(treeFixtures)(
-        'should keep text, urls and ids of the fixture $id out of its diagnostics (MIG-22)',
-        (fixture) => {
-            const result = convertLegacyRichText(fixture.legacy);
-            const diagnostics = JSON.stringify(result.diagnostics);
-            const parsed: unknown = JSON.parse(fixture.legacy);
+    it.each(treeFixtures)('should keep text, urls and ids of the fixture $id out of its diagnostics', (fixture) => {
+        const result = convertLegacyRichText(fixture.legacy);
+        const diagnostics = JSON.stringify(result.diagnostics);
+        const parsed: unknown = JSON.parse(fixture.legacy);
 
-            for (const source of collectSourceStrings(parsed)) {
-                expect(diagnostics).not.toContain(source);
-            }
-        },
-    );
+        for (const source of collectSourceStrings(parsed)) {
+            expect(diagnostics).not.toContain(source);
+        }
+    });
 });
 
 describe('convertLegacyRichText check items', () => {
-    it('should nest check items by indent 1, 2, 3, 2, 1 (MIG-24)', () => {
-        const tree = INDENTED_CHECK_ITEM_LEVELS.map((level, index) => checkItem(level, `Item ${index}`));
+    it('should nest check items by the zero-based indent none, 1, 2, 1, none', () => {
+        const tree = INDENTED_CHECK_ITEM_INDENTS.map((indent, index) => checkItem(indent, `Item ${index}`));
         const result = convertTree(tree);
 
-        const paragraph = (index: number) => ({ type: 'paragraph', children: [{ text: `Item ${index}` }] });
         expect(result).toEqual({
             outcome: 'exact',
             document: {
                 version: 1,
                 blocks: [
-                    {
-                        type: 'checkList',
-                        children: [
-                            {
-                                type: 'checkItem',
-                                children: [
-                                    paragraph(0),
-                                    {
-                                        type: 'checkList',
-                                        children: [
-                                            {
-                                                type: 'checkItem',
-                                                children: [
-                                                    paragraph(1),
-                                                    {
-                                                        type: 'checkList',
-                                                        children: [{ type: 'checkItem', children: [paragraph(2)] }],
-                                                    },
-                                                ],
-                                            },
-                                            { type: 'checkItem', children: [paragraph(3)] },
-                                        ],
-                                    },
-                                ],
-                            },
-                            { type: 'checkItem', children: [paragraph(4)] },
-                        ],
-                    },
+                    checkListBlock([
+                        checkItemBlock('Item 0', [
+                            checkListBlock([
+                                checkItemBlock('Item 1', [checkListBlock([checkItemBlock('Item 2')])]),
+                                checkItemBlock('Item 3'),
+                            ]),
+                        ]),
+                        checkItemBlock('Item 4'),
+                    ]),
                 ],
             },
             diagnostics: [],
         });
     });
 
-    it('should nest an item more than one level deeper exactly one level and review the jump (MIG-24)', () => {
-        const result = convertTree([checkItem(1, 'One'), checkItem(4, 'Jumped'), checkItem(2, 'Back')]);
+    it.each([
+        {
+            name: 'none, 2, 2',
+            indents: [undefined, 2, 2],
+            jumps: [[1]],
+            expected: [CHECK_B_AND_C_UNDER_A],
+        },
+        {
+            name: '1, 3, 3',
+            indents: [1, 3, 3],
+            jumps: [[0], [1]],
+            expected: [CHECK_B_AND_C_UNDER_A],
+        },
+        {
+            name: 'none, 3, 1',
+            indents: [undefined, 3, 1],
+            jumps: [[1]],
+            expected: [CHECK_B_AND_C_UNDER_A],
+        },
+        {
+            name: '2, none',
+            indents: [2, undefined],
+            jumps: [[0]],
+            expected: [checkListBlock([checkItemBlock('A'), checkItemBlock('B')])],
+        },
+        {
+            name: '2, none, 1',
+            indents: [2, undefined, 1],
+            jumps: [[0]],
+            expected: [
+                checkListBlock([checkItemBlock('A'), checkItemBlock('B', [checkListBlock([checkItemBlock('C')])])]),
+            ],
+        },
+    ])('should nest the indents $name by their order and review each jump', ({ indents, jumps, expected }) => {
+        const tree = indents.map((indent, index) => checkItem(indent, CHECK_ITEM_NAMES[index]));
+        const result = convertTree(tree);
 
-        expect(result.diagnostics).toEqual([{ code: 'indent-jump', path: [1] }]);
-        expect(JSON.stringify(result.document)).toBe(
-            JSON.stringify({
-                version: 1,
-                blocks: [
-                    {
-                        type: 'checkList',
-                        children: [
-                            {
-                                type: 'checkItem',
-                                children: [
-                                    { type: 'paragraph', children: [{ text: 'One' }] },
-                                    {
-                                        type: 'checkList',
-                                        children: [
-                                            {
-                                                type: 'checkItem',
-                                                children: [{ type: 'paragraph', children: [{ text: 'Jumped' }] }],
-                                            },
-                                            {
-                                                type: 'checkItem',
-                                                children: [{ type: 'paragraph', children: [{ text: 'Back' }] }],
-                                            },
-                                        ],
-                                    },
-                                ],
-                            },
-                        ],
-                    },
-                ],
-            }),
-        );
+        expect(result.diagnostics).toEqual(jumps.map((path) => ({ code: 'indent-jump', path })));
+        expect(result.document?.blocks).toEqual(expected);
     });
 
-    it('should count a first item deeper than one as a jump (MIG-24)', () => {
+    it('should count a first item indented deeper than the base as a jump', () => {
         const result = convertTree([checkItem(3, 'Deep first')]);
 
         expect(result.diagnostics).toEqual([{ code: 'indent-jump', path: [0] }]);
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'checkList',
-                children: [
-                    { type: 'checkItem', children: [{ type: 'paragraph', children: [{ text: 'Deep first' }] }] },
-                ],
-            },
-        ]);
+        expect(result.document?.blocks).toEqual([checkListBlock([checkItemBlock('Deep first')])]);
     });
 
-    it.each([0, -1, 1.5, '2', null])(
-        'should read the indent %j as level one and keep it as an undeclared key (MIG-24)',
+    it('should read the indent 0 as the base level and not keep it', () => {
+        const result = convertTree([checkItem(0, 'Item')]);
+
+        expect(result).toEqual({
+            outcome: 'exact',
+            document: { version: 1, blocks: [checkListBlock([checkItemBlock('Item')])] },
+            diagnostics: [],
+        });
+    });
+
+    it.each([-1, 1.5, '2', null])(
+        'should read the indent %j as the base level and keep it as an undeclared key',
         (indent) => {
             const result = convertTree([{ type: 'checkbox-item', indent, children: [{ text: 'Item' }] }]);
 
@@ -1225,7 +1271,7 @@ describe('convertLegacyRichText check items', () => {
     );
 
     it.each(['maybe', null, 1])(
-        'should report the checked value %j other than a boolean and not copy it under the declared key (MIG-24)',
+        'should report the checked value %j other than a boolean and not copy it under the declared key',
         (checked) => {
             const result = convertTree([{ type: 'checkbox-item', checked, children: [{ text: 'Item' }] }]);
 
@@ -1234,11 +1280,11 @@ describe('convertLegacyRichText check items', () => {
         },
     );
 
-    it('should start a new check list after another block (MIG-24)', () => {
+    it('should start a new check list after another block', () => {
         const result = convertTree([
-            checkItem(1, 'One'),
+            checkItem(0, 'One'),
             { type: 'p', children: [{ text: 'Between' }] },
-            checkItem(1, 'Two'),
+            checkItem(0, 'Two'),
         ]);
 
         expect(result.document?.blocks.map((block) => block.type)).toEqual(['checkList', 'paragraph', 'checkList']);
@@ -1246,7 +1292,7 @@ describe('convertLegacyRichText check items', () => {
 });
 
 describe('convertLegacyRichText determinism', () => {
-    it.each(LEGACY_FIXTURES)('should give identical output for the fixture $id on every run (MIG-21)', (fixture) => {
+    it.each(LEGACY_FIXTURES)('should give identical output for the fixture $id on every run', (fixture) => {
         const first = JSON.stringify(convertLegacyRichText(fixture.legacy));
         const second = JSON.stringify(convertLegacyRichText(fixture.legacy));
 

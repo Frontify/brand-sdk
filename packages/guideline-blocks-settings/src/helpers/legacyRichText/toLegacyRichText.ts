@@ -35,7 +35,6 @@ import {
     LEGACY_COLOR_KEY,
     LEGACY_ID_KEY,
     LEGACY_INDENT_KEY,
-    LEGACY_INLINE_TYPES,
     LEGACY_LINK_TYPE,
     LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
     LEGACY_LIST_ITEM_TYPE,
@@ -43,11 +42,11 @@ import {
     LEGACY_NUMBERED_LIST_TYPE,
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
+    LEGACY_SAME_LINE_TYPES,
     LEGACY_TARGET_KEY,
     LEGACY_URL_KEY,
     LEGACY_VALUE_KEY,
     LINE_BREAK,
-    MIN_CHECK_LEVEL,
     TEXT_MARK_KEYS,
     isReservedType,
     isTextStyleName,
@@ -105,6 +104,7 @@ const DOCUMENT_VERSION = 1;
 const DIAGNOSTIC_KEY_SEPARATOR = ':';
 const PATH_SEPARATOR = '.';
 const SUPERSCRIPT_MARK = 'superscript';
+const MIN_CHECK_LEVEL = 1;
 // The reader refuses a node deeper than MAX_DEPTH, and below a list item the writer adds a paragraph, an inline element and its text.
 const LIST_ITEM_CONTENT_DEPTH = 3;
 
@@ -768,7 +768,7 @@ const wrapLinks = (items: InlineItem[]): LegacyNode[] => {
 };
 
 const isLegacyInline = (node: LegacyNode): boolean => {
-    return isLegacyElement(node) && LEGACY_INLINE_TYPES.includes(node.type);
+    return isLegacyElement(node) && LEGACY_SAME_LINE_TYPES.includes(node.type);
 };
 
 const createEmptyLeaf = (): LegacyText => ({ text: '' });

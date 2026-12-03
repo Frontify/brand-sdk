@@ -68,7 +68,10 @@ export type MentionLookup = ({ status: 'resolved' } & Pick<MentionInline, 'usern
 export type ResolveMention = (kind: MentionInline['kind'], id: string) => MentionLookup;
 
 export type ConvertLegacyRichTextOptions = {
-    /** Looks up a mention's display names. Unknown or absent: empty names and a mention-unresolved review. */
+    /**
+     * Looks up a mention's display names.
+     * Unknown or absent: an empty username, the legacy `value` as the name and a mention-unresolved review.
+     */
     resolveMention?: ResolveMention;
 };
 

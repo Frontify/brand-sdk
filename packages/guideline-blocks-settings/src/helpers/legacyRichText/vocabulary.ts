@@ -16,13 +16,19 @@ export const LEGACY_BULLET_LIST_TYPE = 'ul';
 export const LEGACY_NUMBERED_LIST_TYPE = 'ol';
 export const LEGACY_LINK_TYPE = 'a';
 /** A link stored under the element type `link` instead of `a`. */
-export const LEGACY_LINK_ELEMENT_TYPE = 'link';
-export const LEGACY_EMOJI_TYPE = 'emoji';
+const LEGACY_LINK_ELEMENT_TYPE = 'link';
+const LEGACY_EMOJI_TYPE = 'emoji';
 export const LEGACY_BUTTON_TYPE = 'button';
 export const LEGACY_MENTION_TYPE = 'mention';
 export const LEGACY_CHECKBOX_ITEM_TYPE = 'checkbox-item';
-/** The element types the legacy editors treat as inline, so Slate keeps a text node before, after and between them. */
-export const LEGACY_INLINE_TYPES = [LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_MENTION_TYPE];
+/** The element types the legacy editors render inside a line of text. */
+export const LEGACY_SAME_LINE_TYPES = [
+    LEGACY_LINK_TYPE,
+    LEGACY_BUTTON_TYPE,
+    LEGACY_MENTION_TYPE,
+    LEGACY_LINK_ELEMENT_TYPE,
+    LEGACY_EMOJI_TYPE,
+];
 
 export const LEGACY_ALIGN_KEY = 'align';
 export const LEGACY_URL_KEY = 'url';
@@ -39,7 +45,7 @@ export const LEGACY_COLOR_KEY = 'color';
 export const LEGACY_TEXT_STYLE_KEY = 'textStyle';
 
 export const LINE_BREAK = '\n';
-export const MIN_CHECK_LEVEL = 1;
+export const BASE_CHECK_INDENT = 0;
 
 export const TEXT_MARK_KEYS = [
     'bold',
@@ -101,12 +107,6 @@ export type ColumnBreakValue = 'active' | 'inactive';
 
 export const ACTIVE_COLUMN_BREAK: ColumnBreakValue = 'active';
 export const INACTIVE_COLUMN_BREAK: ColumnBreakValue = 'inactive';
-
-const COLUMN_BREAK_VALUES: readonly ColumnBreakValue[] = [ACTIVE_COLUMN_BREAK, INACTIVE_COLUMN_BREAK];
-
-export const isColumnBreakValue = (value: unknown): value is ColumnBreakValue => {
-    return COLUMN_BREAK_VALUES.some((candidate) => candidate === value);
-};
 
 export const isTextStyleName = (type: string): type is TextStyleName => {
     return Object.keys(TEXT_STYLE_NAMES).includes(type);
