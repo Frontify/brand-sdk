@@ -58,6 +58,15 @@ const nestedBulletList = (levels: number): StoredBlock => {
     return list;
 };
 
+const unknownChain = (length: number): StoredBlock => {
+    let node: StoredBlock = { type: 'x', children: [{ text: 'a' }] };
+    for (let level = 1; level < length; level++) {
+        node = { type: 'x', children: [node] };
+    }
+
+    return node;
+};
+
 const nestedCheckList = (levels: number): StoredBlock => {
     let list = checkList(checkItem('deepest'));
     for (let level = 1; level < levels; level++) {
@@ -1665,6 +1674,41 @@ describe('toLegacyRichText closest legacy forms', () => {
         { name: 'one level deeper', levels: MAX_DEPTH + 1, outcome: 'lossy', codes: ['lost-block'] },
     ])('should write a check list nested $name so that the reader accepts it', ({ levels, outcome, codes }) => {
         const result = toLegacy([nestedCheckList(levels)]);
+
+        expect(result.outcome).toBe(outcome);
+        expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);
+        expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
+    });
+});
+
+const DEEPEST_INLINE_CHAIN = MAX_DEPTH - 2;
+const DEEPEST_BLOCK_CHAIN_IN_LIST_ITEM = MAX_DEPTH - 3;
+
+describe('toLegacyRichText unknown content deep where it is written', () => {
+    it.each([
+        { name: 'fits exactly', length: DEEPEST_INLINE_CHAIN, outcome: 'exact', codes: [] },
+        { name: 'is one level too deep', length: DEEPEST_INLINE_CHAIN + 1, outcome: 'lossy', codes: ['lost-inline'] },
+    ])('should write an unknown inline chain that $name below a paragraph', ({ length, outcome, codes }) => {
+        const result = toLegacy([paragraph(unknownChain(length))]);
+
+        expect(result.outcome).toBe(outcome);
+        expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);
+        expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
+    });
+
+    it.each([
+        { name: 'fits exactly', length: DEEPEST_BLOCK_CHAIN_IN_LIST_ITEM, outcome: 'exact', codes: [] },
+        {
+            name: 'is one level too deep',
+            length: DEEPEST_BLOCK_CHAIN_IN_LIST_ITEM + 1,
+            outcome: 'lossy',
+            codes: ['lost-block'],
+        },
+    ])('should write an unknown block chain that $name inside a list item', ({ length, outcome, codes }) => {
+        const item: StoredBlock = { type: 'listItem', children: [unknownChain(length)] };
+        const list: StoredBlock = { type: 'bulletList', children: [item] };
+
+        const result = toLegacy([list]);
 
         expect(result.outcome).toBe(outcome);
         expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);

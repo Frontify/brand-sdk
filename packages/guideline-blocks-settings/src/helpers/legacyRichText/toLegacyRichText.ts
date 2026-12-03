@@ -78,6 +78,7 @@ type TextBlockSpec = { legacyType: string; declaredKeys: readonly string[] };
 type ListSpec = TextBlockSpec & { isNumbered: boolean };
 type CheckItemOptions = NestedOptions & { level: number; writes: CheckItemWrite[] };
 type TextFrame = { node: StoredNode; line: number | undefined };
+type DepthFrame = { node: LegacyNode; depth: number };
 
 type TextItem = {
     kind: 'text';
@@ -428,8 +429,32 @@ const keepWritableEntries = (
     return writable;
 };
 
+/** Counts the levels of a legacy node without recursion, the node itself being the first. */
+const readDepth = (root: LegacyNode): number => {
+    let deepest = 0;
+    const pending: DepthFrame[] = [{ node: root, depth: 1 }];
+
+    while (pending.length > 0) {
+        const frame = pending.pop();
+        if (frame === undefined) {
+            break;
+        }
+
+        const { node, depth } = frame;
+        deepest = Math.max(deepest, depth);
+
+        if (isLegacyElement(node)) {
+            for (const child of node.children) {
+                pending.push({ node: child, depth: depth + 1 });
+            }
+        }
+    }
+
+    return deepest;
+};
+
 /** Copies a node of a type the new format does not declare as stored, or returns null when legacy cannot hold it whole. */
-const writeWhole = (node: StoredNode): LegacyElement | null => {
+const writeWhole = (node: StoredNode, path: LegacyRichTextPath): LegacyElement | null => {
     const { type, children } = node;
     // A text key makes the legacy reader take the node for a leaf and drop its type and children.
     if (
@@ -449,6 +474,11 @@ const writeWhole = (node: StoredNode): LegacyElement | null => {
     Reflect.deleteProperty(element, 'children');
     for (const key of Object.keys(node)) {
         setOwn(element, key, copyValueUnbounded(node[key]));
+    }
+
+    // The reader measures depth from the document, so the node must fit below the place it is written at.
+    if (path.length - 1 + readDepth(element) > MAX_DEPTH) {
+        return null;
     }
 
     return element;
@@ -576,7 +606,7 @@ const readMentionItem = (mention: StoredNode, options: NestedOptions): InlineIte
 };
 
 const readUnknownInline = (node: StoredNode, options: NestedOptions): InlineItem => {
-    const whole = writeWhole(node);
+    const whole = writeWhole(node, options.path);
     if (whole === null) {
         return readLostInline(node, options);
     }
@@ -863,7 +893,7 @@ const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyEleme
 
 const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
     const { path, breakAfterColumn, context } = options;
-    const whole = writeWhole(block);
+    const whole = writeWhole(block, path);
     if (whole === null) {
         return writeClosestBlock(block, options);
     }
