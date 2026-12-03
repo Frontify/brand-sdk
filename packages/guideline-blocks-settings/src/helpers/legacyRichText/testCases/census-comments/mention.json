@@ -2,7 +2,7 @@
     "description": "round trip Mention",
     "kind": "normalised",
     "normalisation": "inline-edge-padding",
-    "mentions": "resolved",
+    "mentions": { "user-1": { "username": "Ada Lovelace", "name": "Ada Lovelace" } },
     "stored": [
         {
             "type": "p",

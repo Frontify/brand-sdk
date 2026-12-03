@@ -6,6 +6,7 @@ import {
     type ConvertLegacyRichTextResult,
     type LegacyRichTextDiagnostic,
     type LegacyRichTextTree,
+    type MentionLookup,
     type ToLegacyRichTextOptions,
     type ToLegacyRichTextResult,
 } from './types';
@@ -23,10 +24,10 @@ const AREAS = [
     'rollback-probe',
 ] as const;
 const CONVERT_OUTCOMES = ['exact', 'requires-review', 'unsupported', 'invalid'] as const;
+const EXACT_OUTCOMES = ['exact'] as const;
 const TO_LEGACY_OUTCOMES = ['exact', 'lossy'] as const;
 const CENSUS_KINDS = ['identity', 'normalised', 'approved-fallback'] as const;
 const NORMALISATIONS = ['inline-edge-padding', 'text-style-p-leaf-merge', 'text-style-block-leaf-drop'] as const;
-const MENTION_MODES = ['resolved'] as const;
 
 const CONVERT_KEYS = ['description', 'stored', 'outcome', 'document', 'diagnostics'];
 const TO_LEGACY_KEYS = ['description', 'stored', 'columns', 'outcome', 'legacy', 'diagnostics'];
@@ -45,6 +46,7 @@ type ConvertOutcome = ConvertLegacyRichTextResult['outcome'];
 type ToLegacyOutcome = ToLegacyRichTextResult['outcome'];
 type CaseDiagnostic = LegacyRichTextDiagnostic<string>;
 type StoredValue = string | null | LegacyRichTextTree;
+type CensusMention = Omit<Extract<MentionLookup, { status: 'resolved' }>, 'status'>;
 
 /** A stored legacy value and what `convertLegacyRichText` makes of it. */
 export type ConvertCase = {
@@ -70,11 +72,10 @@ export type ToLegacyCase = {
 type CensusCommon = {
     id: string;
     description: string;
-    /** Null for a row whose key is missing from the stored settings, so the host passes no value. */
-    stored: StoredValue;
-    /** When set, every mention resolves to a user, as the host does. */
-    mentions?: (typeof MENTION_MODES)[number];
-    outcome: ConvertOutcome;
+    /** Absent for a row whose settings key is missing, so the host passes no value. */
+    stored?: StoredValue;
+    /** What the host's mention lookup answers, by mention id. */
+    mentions?: Record<string, CensusMention>;
     document: unknown;
     diagnostics: CaseDiagnostic[];
     /** The legacy tree the document writes back exactly, or null when there is no document. */
@@ -82,9 +83,9 @@ type CensusCommon = {
 };
 
 type CensusTreatment =
-    | { kind: 'identity' }
-    | { kind: 'normalised'; normalisation: Normalisation }
-    | { kind: 'approved-fallback'; reason: string };
+    | { kind: 'identity'; outcome: 'exact' }
+    | { kind: 'normalised'; outcome: 'exact'; normalisation: Normalisation }
+    | { kind: 'approved-fallback'; outcome: ConvertOutcome; reason: string };
 
 export type CensusCase = CensusCommon & CensusTreatment;
 
@@ -158,6 +159,14 @@ const readStored = (id: string, record: CaseRecord): StoredValue => {
     return value;
 };
 
+const readCensusStored = (id: string, record: CaseRecord): StoredValue | undefined => {
+    if (!('stored' in record)) {
+        return undefined;
+    }
+
+    return readStored(id, record);
+};
+
 const readTree = (id: string, record: CaseRecord, key: string): LegacyRichTextTree => {
     const value = record[key];
     if (!isTree(value)) {
@@ -208,6 +217,33 @@ const readOneOf = <TValue extends string>(
     return value;
 };
 
+const isCensusMention = (value: unknown): value is CensusMention => {
+    return isRecord(value) && typeof value.username === 'string' && typeof value.name === 'string';
+};
+
+const readMentions = (id: string, record: CaseRecord): Record<string, CensusMention> | undefined => {
+    const value = record.mentions;
+    if (value === undefined) {
+        return undefined;
+    }
+
+    if (!isRecord(value)) {
+        return fail(id, '"mentions" must be an object of answers by mention id');
+    }
+
+    const mentions: Record<string, CensusMention> = {};
+
+    for (const [mentionId, answer] of Object.entries(value)) {
+        if (!isCensusMention(answer)) {
+            return fail(id, `"mentions" answer for ${mentionId} must have a text "username" and a text "name"`);
+        }
+
+        mentions[mentionId] = { username: answer.username, name: answer.name };
+    }
+
+    return mentions;
+};
+
 const readDocument = (id: string, record: CaseRecord, outcome: ConvertOutcome): unknown => {
     const value = record.document;
     const refused = outcome === 'unsupported' || outcome === 'invalid';
@@ -231,7 +267,7 @@ const readTextList = (id: string, record: CaseRecord, key: string): string[] => 
     return value;
 };
 
-const parseConvertCase = (id: string, record: CaseRecord): ConvertCase => {
+export const parseConvertCase = (id: string, record: CaseRecord): ConvertCase => {
     assertKnownKeys(id, record, CONVERT_KEYS);
     const outcome = readOneOf(id, record, 'outcome', CONVERT_OUTCOMES);
 
@@ -258,7 +294,7 @@ const readColumns = (id: string, record: CaseRecord): number | undefined => {
     return value;
 };
 
-const parseToLegacyCase = (id: string, record: CaseRecord): ToLegacyCase => {
+export const parseToLegacyCase = (id: string, record: CaseRecord): ToLegacyCase => {
     assertKnownKeys(id, record, TO_LEGACY_KEYS);
     if (!('stored' in record)) {
         return fail(id, '"stored" is missing');
@@ -275,8 +311,7 @@ const parseToLegacyCase = (id: string, record: CaseRecord): ToLegacyCase => {
     };
 };
 
-const parseCensusCommon = (id: string, record: CaseRecord): CensusCommon => {
-    const outcome = readOneOf(id, record, 'outcome', CONVERT_OUTCOMES);
+const parseCensusCommon = (id: string, record: CaseRecord, outcome: ConvertOutcome): CensusCommon => {
     const legacy = record.legacy;
     if (legacy !== null && !isTree(legacy)) {
         return fail(id, '"legacy" must be a list or null');
@@ -285,32 +320,46 @@ const parseCensusCommon = (id: string, record: CaseRecord): CensusCommon => {
     return {
         id,
         description: readText(id, record, 'description'),
-        stored: readStored(id, record),
-        mentions: readOptionalOneOf(id, record, 'mentions', MENTION_MODES),
-        outcome,
+        stored: readCensusStored(id, record),
+        mentions: readMentions(id, record),
         document: readDocument(id, record, outcome),
         diagnostics: readDiagnostics(id, record),
         legacy,
     };
 };
 
-const parseCensusCase = (id: string, record: CaseRecord): CensusCase => {
+export const parseCensusCase = (id: string, record: CaseRecord): CensusCase => {
     const kind = readOneOf(id, record, 'kind', CENSUS_KINDS);
 
     switch (kind) {
-        case 'identity':
+        case 'identity': {
             assertKnownKeys(id, record, CENSUS_KEYS);
-            return { ...parseCensusCommon(id, record), kind };
-        case 'normalised':
+            const outcome = readOneOf(id, record, 'outcome', EXACT_OUTCOMES);
+
+            return { ...parseCensusCommon(id, record, outcome), kind, outcome };
+        }
+        case 'normalised': {
             assertKnownKeys(id, record, NORMALISED_CENSUS_KEYS);
+            const outcome = readOneOf(id, record, 'outcome', EXACT_OUTCOMES);
+
             return {
-                ...parseCensusCommon(id, record),
+                ...parseCensusCommon(id, record, outcome),
                 kind,
+                outcome,
                 normalisation: readOneOf(id, record, 'normalisation', NORMALISATIONS),
             };
-        case 'approved-fallback':
+        }
+        case 'approved-fallback': {
             assertKnownKeys(id, record, APPROVED_FALLBACK_CENSUS_KEYS);
-            return { ...parseCensusCommon(id, record), kind, reason: readText(id, record, 'reason') };
+            const outcome = readOneOf(id, record, 'outcome', CONVERT_OUTCOMES);
+
+            return {
+                ...parseCensusCommon(id, record, outcome),
+                kind,
+                outcome,
+                reason: readText(id, record, 'reason'),
+            };
+        }
     }
 };
 

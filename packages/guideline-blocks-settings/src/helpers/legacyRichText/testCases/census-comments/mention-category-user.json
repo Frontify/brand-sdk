@@ -1,7 +1,7 @@
 {
     "description": "round trip Mention category user",
     "kind": "identity",
-    "mentions": "resolved",
+    "mentions": { "user-1": { "username": "Ada Lovelace", "name": "Ada Lovelace" } },
     "stored": [
         {
             "type": "p",

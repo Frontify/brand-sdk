@@ -7,36 +7,35 @@ import { type CensusCase, type Normalisation, readCensusCases, toStoredValue } f
 import { toLegacyRichText } from './toLegacyRichText';
 import { type ResolveMention } from './types';
 
-const MENTIONED_USER_NAME = 'Ada Lovelace';
 const JSON_UNICODE_ESCAPE = String.raw`\u`;
 const ESCAPED_TEXT_CASE_ID = 'census-theme/u-escape-in-json';
-
-const resolveEveryMention: ResolveMention = () => ({
-    status: 'resolved',
-    username: MENTIONED_USER_NAME,
-    name: MENTIONED_USER_NAME,
-});
 
 const COMMENTS_CASES = readCensusCases('census-comments');
 const THEME_CASES = readCensusCases('census-theme');
 const CENSUS_CASES = [...COMMENTS_CASES, ...THEME_CASES];
 
-const readStoredValue = (testCase: CensusCase): string | undefined => {
-    const stored = toStoredValue(testCase.stored);
-    if (stored === null) {
-        // A null row stands for a key missing from the settings, which the host passes as no value.
+const readStoredValue = (testCase: CensusCase): Parameters<typeof convertLegacyRichText>[0] => {
+    if (testCase.stored === undefined) {
         return undefined;
     }
 
-    return stored;
+    return toStoredValue(testCase.stored);
 };
 
 const readResolveMention = (testCase: CensusCase): ResolveMention | undefined => {
-    if (testCase.mentions === 'resolved') {
-        return resolveEveryMention;
+    const { mentions } = testCase;
+    if (mentions === undefined) {
+        return undefined;
     }
 
-    return undefined;
+    return (_kind, id) => {
+        const answer = mentions[id];
+        if (answer === undefined) {
+            return { status: 'unknown' };
+        }
+
+        return { status: 'resolved', username: answer.username, name: answer.name };
+    };
 };
 
 describe('legacy rich text round trips over the production census rows', () => {
