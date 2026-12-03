@@ -1,0 +1,21 @@
+{
+    "description": "round trip Italic",
+    "kind": "identity",
+    "stored": [
+        { "type": "p", "children": [{ "text": "Lorem " }, { "text": "ipsum", "italic": true }] }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "Lorem " }, { "text": "ipsum", "italic": true }]
+            }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [
+        { "type": "p", "children": [{ "text": "Lorem " }, { "text": "ipsum", "italic": true }] }
+    ]
+}

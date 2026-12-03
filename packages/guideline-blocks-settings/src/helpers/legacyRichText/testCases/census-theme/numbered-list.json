@@ -1,0 +1,58 @@
+{
+    "description": "round trip Numbered list",
+    "kind": "identity",
+    "stored": [
+        {
+            "type": "ol",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Lorem ipsum" }] }]
+                },
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Dolor sit amet" }] }]
+                }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "numberedList",
+                "children": [
+                    {
+                        "type": "listItem",
+                        "children": [
+                            { "type": "paragraph", "children": [{ "text": "Lorem ipsum" }] }
+                        ]
+                    },
+                    {
+                        "type": "listItem",
+                        "children": [
+                            { "type": "paragraph", "children": [{ "text": "Dolor sit amet" }] }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [
+        {
+            "type": "ol",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Lorem ipsum" }] }]
+                },
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Dolor sit amet" }] }]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,10 @@
+{
+    "description": "report the mark value null other than a boolean and not copy it under the declared key",
+    "stored": [{ "type": "p", "children": [{ "text": "Lorem", "bold": null }] }],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "text": "Lorem" }] }]
+    },
+    "diagnostics": [{ "code": "unknown-property", "path": [0, 0] }]
+}

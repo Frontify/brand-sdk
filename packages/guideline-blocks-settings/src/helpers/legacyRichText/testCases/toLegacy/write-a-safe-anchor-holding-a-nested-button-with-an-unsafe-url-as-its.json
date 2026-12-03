@@ -1,0 +1,38 @@
+{
+    "description": "write a safe anchor holding a nested button with an unsafe url as its text",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    {
+                        "type": "a",
+                        "url": "/page",
+                        "children": [
+                            { "text": "x" },
+                            { "type": "button", "url": "data:text/html,x", "children": [] }
+                        ]
+                    }
+                ]
+            },
+            {
+                "type": "a",
+                "url": "/page",
+                "children": [
+                    { "text": "x" },
+                    { "type": "button", "url": "data:text/html,x", "children": [] }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [
+        { "type": "p", "children": [{ "text": "x" }] },
+        { "type": "p", "children": [{ "text": "x" }] }
+    ],
+    "diagnostics": [
+        { "code": "lost-inline", "path": [0, 0] },
+        { "code": "lost-block", "path": [1] }
+    ]
+}

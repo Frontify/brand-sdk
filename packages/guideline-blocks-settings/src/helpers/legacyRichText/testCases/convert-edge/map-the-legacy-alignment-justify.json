@@ -1,0 +1,10 @@
+{
+    "description": "map the legacy alignment justify",
+    "stored": [{ "type": "p", "align": "justify", "children": [{ "text": "Lorem" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "align": "justify", "children": [{ "text": "Lorem" }] }]
+    },
+    "diagnostics": []
+}

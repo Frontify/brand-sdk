@@ -1,0 +1,52 @@
+{
+    "description": "flatten a check list depth first into checkbox items with indent, checked and align",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "children": [
+                            { "type": "paragraph", "children": [{ "text": "One" }] },
+                            {
+                                "type": "checkList",
+                                "children": [
+                                    {
+                                        "type": "checkItem",
+                                        "checked": true,
+                                        "children": [
+                                            {
+                                                "type": "paragraph",
+                                                "align": "right",
+                                                "children": [{ "text": "Two" }]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "checkItem",
+                        "children": [{ "type": "paragraph", "children": [{ "text": "Three" }] }]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        { "type": "checkbox-item", "children": [{ "text": "One" }] },
+        {
+            "type": "checkbox-item",
+            "align": "right",
+            "indent": 2,
+            "checked": true,
+            "children": [{ "text": "Two" }]
+        },
+        { "type": "checkbox-item", "children": [{ "text": "Three" }] }
+    ],
+    "diagnostics": []
+}

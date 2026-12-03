@@ -1,0 +1,9 @@
+{
+    "description": "an unknown block element",
+    "stored": [
+        { "type": "blockquote", "children": [{ "text": "Pasted quote", "textStyle": "p" }] }
+    ],
+    "convertOutcome": "requires-review",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}

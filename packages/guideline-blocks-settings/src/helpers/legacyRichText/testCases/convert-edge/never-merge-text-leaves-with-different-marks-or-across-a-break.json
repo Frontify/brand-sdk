@@ -1,0 +1,25 @@
+{
+    "description": "never merge text leaves with different marks or across a break",
+    "stored": [
+        {
+            "type": "p",
+            "children": [{ "text": "a", "bold": true }, { "text": "b" }, { "text": "c\nd" }]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    { "text": "a", "bold": true },
+                    { "text": "bc" },
+                    { "type": "break" },
+                    { "text": "d" }
+                ]
+            }
+        ]
+    },
+    "diagnostics": []
+}

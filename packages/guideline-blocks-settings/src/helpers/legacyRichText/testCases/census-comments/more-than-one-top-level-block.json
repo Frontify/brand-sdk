@@ -1,0 +1,21 @@
+{
+    "description": "round trip More than one top-level block",
+    "kind": "identity",
+    "stored": [
+        { "type": "p", "children": [{ "text": "Lorem ipsum" }] },
+        { "type": "p", "children": [{ "text": "Dolor sit amet" }] }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "children": [{ "text": "Lorem ipsum" }] },
+            { "type": "paragraph", "children": [{ "text": "Dolor sit amet" }] }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [
+        { "type": "p", "children": [{ "text": "Lorem ipsum" }] },
+        { "type": "p", "children": [{ "text": "Dolor sit amet" }] }
+    ]
+}

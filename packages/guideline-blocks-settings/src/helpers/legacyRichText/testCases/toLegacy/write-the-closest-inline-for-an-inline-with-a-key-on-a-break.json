@@ -1,0 +1,10 @@
+{
+    "description": "write the closest inline for an inline with a key on a break",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "type": "break", "extra": 1 }] }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "\n" }] }],
+    "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

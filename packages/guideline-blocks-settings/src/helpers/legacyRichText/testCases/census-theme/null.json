@@ -1,0 +1,10 @@
+{
+    "description": "round trip Null",
+    "kind": "approved-fallback",
+    "reason": "An empty value converts to the empty document.",
+    "stored": "null",
+    "outcome": "exact",
+    "document": { "version": 1, "blocks": [] },
+    "diagnostics": [],
+    "legacy": []
+}

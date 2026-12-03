@@ -1,0 +1,28 @@
+{
+    "description": "ignore the falsy chosen link \"\" and read url and target",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/a",
+                    "target": "_blank",
+                    "chosenLink": "",
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "Page", "link": { "href": "/a", "openInNewTab": true } }]
+            }
+        ]
+    },
+    "diagnostics": []
+}

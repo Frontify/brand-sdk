@@ -1,0 +1,22 @@
+{
+    "description": "write a mention in the legacy shape as the text of its name",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    {
+                        "type": "mention",
+                        "category": "group",
+                        "id": 7,
+                        "children": [{ "text": "" }]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

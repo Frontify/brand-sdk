@@ -1,0 +1,20 @@
+{
+    "description": "keep the legacy link element whole as unknown content",
+    "stored": [
+        {
+            "type": "p",
+            "children": [{ "type": "link", "url": "/page", "children": [{ "text": "Page" }] }]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "type": "link", "url": "/page", "children": [{ "text": "Page" }] }]
+            }
+        ]
+    },
+    "diagnostics": [{ "code": "unknown-element", "path": [0, 0] }]
+}

@@ -1,0 +1,57 @@
+{
+    "description": "round trip Button tertiary",
+    "kind": "identity",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "button",
+                    "url": "https://example.com/start",
+                    "target": "_blank",
+                    "buttonStyle": "tertiary",
+                    "children": [{ "text": "Start" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    { "text": "Hi " },
+                    {
+                        "text": "Start",
+                        "link": {
+                            "href": "https://example.com/start",
+                            "appearance": "tertiary",
+                            "openInNewTab": true
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "button",
+                    "url": "https://example.com/start",
+                    "target": "_blank",
+                    "buttonStyle": "tertiary",
+                    "children": [{ "text": "Start" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ]
+}

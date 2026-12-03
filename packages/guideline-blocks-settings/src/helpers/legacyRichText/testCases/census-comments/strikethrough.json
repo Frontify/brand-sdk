@@ -1,0 +1,27 @@
+{
+    "description": "round trip Strikethrough",
+    "kind": "identity",
+    "stored": [
+        {
+            "type": "p",
+            "children": [{ "text": "Lorem " }, { "text": "ipsum", "strikethrough": true }]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "Lorem " }, { "text": "ipsum", "strikethrough": true }]
+            }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [
+        {
+            "type": "p",
+            "children": [{ "text": "Lorem " }, { "text": "ipsum", "strikethrough": true }]
+        }
+    ]
+}

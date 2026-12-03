@@ -1,0 +1,20 @@
+{
+    "description": "write marks the new format does not declare back as leaf keys",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "Lorem", "highlight": "yellow", "textStyle": "heading9" }]
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [{ "text": "Lorem", "highlight": "yellow", "textStyle": "heading9" }]
+        }
+    ],
+    "diagnostics": []
+}

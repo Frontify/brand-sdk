@@ -1,0 +1,13 @@
+{
+    "description": "a paragraph with emoji characters",
+    "stored": [
+        {
+            "type": "p",
+            "align": "left",
+            "children": [{ "text": "Ship it 🎉 today 😀", "textStyle": "p" }]
+        }
+    ],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}

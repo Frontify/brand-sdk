@@ -1,0 +1,12 @@
+{
+    "description": "round trip Emoji character in text",
+    "kind": "identity",
+    "stored": [{ "type": "p", "children": [{ "text": "Lorem 😀 ipsum 🎉 dolor" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "text": "Lorem 😀 ipsum 🎉 dolor" }] }]
+    },
+    "diagnostics": [],
+    "legacy": [{ "type": "p", "children": [{ "text": "Lorem 😀 ipsum 🎉 dolor" }] }]
+}

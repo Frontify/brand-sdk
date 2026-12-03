@@ -1,0 +1,7 @@
+{
+    "description": "a left aligned paragraph",
+    "stored": [{ "type": "p", "align": "left", "children": [{ "text": "Lorem ipsum" }] }],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}

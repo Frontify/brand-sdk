@@ -1,0 +1,10 @@
+{
+    "description": "drop the keys of a column break of its own",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [] }, { "type": "columnBreak", "note": "x" }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-property", "path": [1] }]
+}

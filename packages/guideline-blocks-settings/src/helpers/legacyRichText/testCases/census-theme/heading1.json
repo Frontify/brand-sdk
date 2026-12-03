@@ -1,0 +1,14 @@
+{
+    "description": "round trip heading1",
+    "kind": "identity",
+    "stored": [{ "type": "heading1", "children": [{ "text": "Lorem ipsum" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            { "type": "textStyle", "style": "heading1", "children": [{ "text": "Lorem ipsum" }] }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [{ "type": "heading1", "children": [{ "text": "Lorem ipsum" }] }]
+}

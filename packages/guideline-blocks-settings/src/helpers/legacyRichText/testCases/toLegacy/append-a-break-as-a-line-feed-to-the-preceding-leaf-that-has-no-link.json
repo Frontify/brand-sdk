@@ -1,0 +1,15 @@
+{
+    "description": "append a break as a line feed to the preceding leaf that has no link and keep its marks",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "a", "bold": true }, { "type": "break" }, { "text": "b" }]
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [{ "type": "p", "children": [{ "text": "a\n", "bold": true }, { "text": "b" }] }],
+    "diagnostics": []
+}

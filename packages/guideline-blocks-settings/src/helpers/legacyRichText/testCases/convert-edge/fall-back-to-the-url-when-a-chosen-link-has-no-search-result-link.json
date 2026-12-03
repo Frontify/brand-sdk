@@ -1,0 +1,27 @@
+{
+    "description": "fall back to the url when a chosen link has no search result link",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/fallback",
+                    "chosenLink": { "searchResult": { "link": "" } },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "Page", "link": { "href": "/fallback" } }]
+            }
+        ]
+    },
+    "diagnostics": []
+}

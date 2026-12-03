@@ -1,0 +1,33 @@
+{
+    "description": "read a button target that is null as missing and open a new tab",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "button",
+                    "url": "/page",
+                    "target": null,
+                    "buttonStyle": "tertiary",
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    {
+                        "text": "Page",
+                        "link": { "href": "/page", "appearance": "tertiary", "openInNewTab": true }
+                    }
+                ]
+            }
+        ]
+    },
+    "diagnostics": []
+}

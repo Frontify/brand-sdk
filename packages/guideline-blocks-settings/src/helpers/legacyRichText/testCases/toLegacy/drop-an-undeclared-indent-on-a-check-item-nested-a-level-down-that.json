@@ -1,0 +1,35 @@
+{
+    "description": "drop an undeclared indent on a check item nested a level down that clashes with a key the writer sets",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "children": [
+                            { "type": "paragraph", "children": [{ "text": "One" }] },
+                            {
+                                "type": "checkList",
+                                "children": [
+                                    {
+                                        "type": "checkItem",
+                                        "indent": 5,
+                                        "children": [{ "type": "paragraph", "children": [] }]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [
+        { "type": "checkbox-item", "children": [{ "text": "One" }] },
+        { "type": "checkbox-item", "indent": 2, "children": [{ "text": "" }] }
+    ],
+    "diagnostics": [{ "code": "lost-property", "path": [0, 0, 1, 0] }]
+}

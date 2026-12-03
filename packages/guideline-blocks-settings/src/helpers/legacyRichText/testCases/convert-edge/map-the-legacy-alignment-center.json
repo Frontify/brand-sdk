@@ -1,0 +1,10 @@
+{
+    "description": "map the legacy alignment center",
+    "stored": [{ "type": "p", "align": "center", "children": [{ "text": "Lorem" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "align": "center", "children": [{ "text": "Lorem" }] }]
+    },
+    "diagnostics": []
+}

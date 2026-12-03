@@ -1,0 +1,15 @@
+{
+    "description": "drop an undeclared color beside a font colour that clashes with a key the writer sets",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "a", "fontColor": { "color": "#ff0000" }, "color": "blue" }]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "a", "color": "rgba(255, 0, 0, 1.00)" }] }],
+    "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

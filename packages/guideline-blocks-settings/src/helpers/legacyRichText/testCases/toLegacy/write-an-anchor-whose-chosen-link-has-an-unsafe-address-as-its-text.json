@@ -1,0 +1,34 @@
+{
+    "description": "write an anchor whose chosen link has an unsafe address as its text instead of a legacy link",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    {
+                        "type": "a",
+                        "url": "/page",
+                        "chosenLink": { "searchResult": { "link": "javascript:alert(1)" } },
+                        "children": []
+                    }
+                ]
+            },
+            {
+                "type": "a",
+                "url": "/page",
+                "chosenLink": { "searchResult": { "link": "javascript:alert(1)" } },
+                "children": []
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [
+        { "type": "p", "children": [{ "text": "" }] },
+        { "type": "p", "children": [{ "text": "" }] }
+    ],
+    "diagnostics": [
+        { "code": "lost-inline", "path": [0, 0] },
+        { "code": "lost-block", "path": [1] }
+    ]
+}

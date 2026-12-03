@@ -1,0 +1,13 @@
+{
+    "description": "round trip textStyle leaf quote",
+    "kind": "normalised",
+    "normalisation": "text-style-block-leaf-drop",
+    "stored": [{ "type": "quote", "children": [{ "text": "Lorem ipsum", "textStyle": "quote" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "quote", "children": [{ "text": "Lorem ipsum" }] }]
+    },
+    "diagnostics": [],
+    "legacy": [{ "type": "quote", "children": [{ "text": "Lorem ipsum" }] }]
+}

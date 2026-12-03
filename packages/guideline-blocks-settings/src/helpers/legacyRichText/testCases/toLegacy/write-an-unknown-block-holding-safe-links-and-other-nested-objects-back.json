@@ -1,0 +1,26 @@
+{
+    "description": "write an unknown block holding safe links and other nested objects back as stored",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "callout",
+                "children": [
+                    { "type": "a", "url": "https://example.com", "children": [{ "text": "x" }] }
+                ],
+                "meta": { "type": "note", "items": [1, { "type": "a", "url": "/page" }] }
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        {
+            "type": "callout",
+            "children": [
+                { "type": "a", "url": "https://example.com", "children": [{ "text": "x" }] }
+            ],
+            "meta": { "type": "note", "items": [1, { "type": "a", "url": "/page" }] }
+        }
+    ],
+    "diagnostics": []
+}

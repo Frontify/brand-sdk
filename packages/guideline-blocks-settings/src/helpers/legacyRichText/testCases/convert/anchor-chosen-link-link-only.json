@@ -1,0 +1,27 @@
+{
+    "description": "read the chosen link of an anchor without a url",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "target": "_blank",
+                    "chosenLink": { "searchResult": { "link": "/page" }, "openInNewTab": true },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "Page", "link": { "href": "/page", "openInNewTab": true } }]
+            }
+        ]
+    },
+    "diagnostics": []
+}

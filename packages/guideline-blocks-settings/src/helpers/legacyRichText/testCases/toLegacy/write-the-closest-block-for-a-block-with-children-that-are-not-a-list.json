@@ -1,0 +1,7 @@
+{
+    "description": "write the closest block for a block with children that are not a list",
+    "stored": { "version": 1, "blocks": [{ "type": "paragraph", "children": "text" }] },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-inline", "path": [0] }]
+}

@@ -1,0 +1,7 @@
+{
+    "description": "write the closest block for a block with a style that is not text",
+    "stored": { "version": 1, "blocks": [{ "type": "textStyle", "style": 1, "children": [] }] },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-block", "path": [0] }]
+}

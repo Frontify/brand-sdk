@@ -1,0 +1,33 @@
+{
+    "description": "convert a secondary button to a link with an appearance",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "button",
+                    "url": "https://example.com/start",
+                    "target": "_self",
+                    "buttonStyle": "secondary",
+                    "children": [{ "text": "Start" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    {
+                        "text": "Start",
+                        "link": { "href": "https://example.com/start", "appearance": "secondary" }
+                    }
+                ]
+            }
+        ]
+    },
+    "diagnostics": []
+}

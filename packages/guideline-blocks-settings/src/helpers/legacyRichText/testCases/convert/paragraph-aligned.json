@@ -1,0 +1,16 @@
+{
+    "description": "keep the alignment of a paragraph",
+    "stored": [{ "type": "p", "align": "center", "children": [{ "text": "Lorem ipsum dolor" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "align": "center",
+                "children": [{ "text": "Lorem ipsum dolor" }]
+            }
+        ]
+    },
+    "diagnostics": []
+}

@@ -1,0 +1,30 @@
+{
+    "description": "read a button style that is null as missing and use primary without review",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "button",
+                    "url": "/page",
+                    "target": "_self",
+                    "buttonStyle": null,
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    { "text": "Page", "link": { "href": "/page", "appearance": "primary" } }
+                ]
+            }
+        ]
+    },
+    "diagnostics": []
+}

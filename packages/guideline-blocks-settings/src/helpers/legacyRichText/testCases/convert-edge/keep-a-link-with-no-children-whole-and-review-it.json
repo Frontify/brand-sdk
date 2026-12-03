@@ -1,0 +1,15 @@
+{
+    "description": "keep a link with no children whole and review it",
+    "stored": [{ "type": "p", "children": [{ "type": "button", "url": "/page", "children": [] }] }],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "type": "button", "url": "/page", "children": [] }]
+            }
+        ]
+    },
+    "diagnostics": [{ "code": "unknown-element", "path": [0, 0] }]
+}

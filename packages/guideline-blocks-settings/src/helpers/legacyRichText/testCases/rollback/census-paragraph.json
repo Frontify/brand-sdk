@@ -1,0 +1,7 @@
+{
+    "description": "a plain paragraph",
+    "stored": [{ "type": "p", "children": [{ "text": "Lorem ipsum" }] }],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}

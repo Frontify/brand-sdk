@@ -1,0 +1,10 @@
+{
+    "description": "drop a column break that is first",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "columnBreak" }, { "type": "paragraph", "children": [] }]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-block", "path": [0] }]
+}

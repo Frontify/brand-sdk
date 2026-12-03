@@ -1,0 +1,21 @@
+{
+    "description": "write a check item checked as null unchecked",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "checked": null,
+                        "children": [{ "type": "paragraph", "children": [] }]
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "checkbox-item", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

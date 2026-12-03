@@ -1,0 +1,14 @@
+{
+    "description": "drop a column break that is after another column break",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "children": [] },
+            { "type": "columnBreak" },
+            { "type": "columnBreak" }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-block", "path": [2] }]
+}

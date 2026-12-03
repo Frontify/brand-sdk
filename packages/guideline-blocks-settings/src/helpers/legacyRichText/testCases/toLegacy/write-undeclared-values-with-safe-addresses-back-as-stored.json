@@ -1,0 +1,52 @@
+{
+    "description": "write undeclared values with safe addresses back as stored",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "extra": {
+                    "href": "https://example.com",
+                    "url": "/page",
+                    "empty": "",
+                    "chosenLink": { "searchResult": { "link": "/a" } }
+                },
+                "children": [
+                    {
+                        "text": "a",
+                        "other": {
+                            "href": "https://example.com",
+                            "url": "/page",
+                            "empty": "",
+                            "chosenLink": { "searchResult": { "link": "/a" } }
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        {
+            "type": "p",
+            "extra": {
+                "href": "https://example.com",
+                "url": "/page",
+                "empty": "",
+                "chosenLink": { "searchResult": { "link": "/a" } }
+            },
+            "children": [
+                {
+                    "text": "a",
+                    "other": {
+                        "href": "https://example.com",
+                        "url": "/page",
+                        "empty": "",
+                        "chosenLink": { "searchResult": { "link": "/a" } }
+                    }
+                }
+            ]
+        }
+    ],
+    "diagnostics": []
+}

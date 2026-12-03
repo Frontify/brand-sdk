@@ -1,0 +1,9 @@
+{
+    "description": "a paragraph in the body text style",
+    "stored": [
+        { "type": "p", "align": "left", "children": [{ "text": "Body text", "textStyle": "p" }] }
+    ],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}

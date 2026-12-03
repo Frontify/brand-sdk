@@ -1,0 +1,28 @@
+{
+    "description": "convert an anchor whose chosen link agrees with its url",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "target": "_blank",
+                    "chosenLink": { "searchResult": { "link": "/page" }, "openInNewTab": true },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "Page", "link": { "href": "/page", "openInNewTab": true } }]
+            }
+        ]
+    },
+    "diagnostics": []
+}

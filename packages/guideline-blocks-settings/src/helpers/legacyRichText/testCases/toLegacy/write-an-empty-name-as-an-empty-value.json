@@ -1,0 +1,30 @@
+{
+    "description": "write an empty name as an empty value",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "type": "mention", "id": "user-1", "username": "", "name": "" }]
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                {
+                    "type": "mention",
+                    "value": "",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ],
+    "diagnostics": []
+}

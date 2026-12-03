@@ -1,0 +1,47 @@
+{
+    "description": "put the column break on the last checkbox item of a check list",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "children": [
+                            { "type": "paragraph", "children": [{ "text": "One" }] },
+                            {
+                                "type": "checkList",
+                                "children": [
+                                    {
+                                        "type": "checkItem",
+                                        "children": [
+                                            {
+                                                "type": "paragraph",
+                                                "children": [{ "text": "Two" }]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            { "type": "columnBreak" },
+            { "type": "paragraph", "children": [{ "text": "Next" }] }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        { "type": "checkbox-item", "children": [{ "text": "One" }] },
+        {
+            "type": "checkbox-item",
+            "indent": 2,
+            "breakAfterColumn": "inactive",
+            "children": [{ "text": "Two" }]
+        },
+        { "type": "p", "children": [{ "text": "Next" }] }
+    ],
+    "diagnostics": []
+}

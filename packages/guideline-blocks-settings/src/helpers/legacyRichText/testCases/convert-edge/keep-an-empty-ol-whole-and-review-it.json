@@ -1,0 +1,10 @@
+{
+    "description": "keep an empty ol whole and review it",
+    "stored": [{ "type": "ol", "breakAfterColumn": "active", "children": [] }],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "ol", "breakAfterColumn": "active", "children": [] }]
+    },
+    "diagnostics": [{ "code": "unknown-element", "path": [0] }]
+}

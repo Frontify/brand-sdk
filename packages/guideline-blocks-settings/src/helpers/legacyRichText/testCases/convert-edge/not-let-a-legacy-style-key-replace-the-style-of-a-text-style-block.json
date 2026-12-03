@@ -1,0 +1,10 @@
+{
+    "description": "not let a legacy style key replace the style of a text style block",
+    "stored": [{ "type": "heading2", "style": "heading4", "children": [{ "text": "Lorem" }] }],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [{ "type": "textStyle", "style": "heading2", "children": [{ "text": "Lorem" }] }]
+    },
+    "diagnostics": [{ "code": "unknown-property", "path": [0] }]
+}

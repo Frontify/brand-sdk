@@ -1,0 +1,12 @@
+{
+    "description": "write a mention as a block as the closest legacy block holding its text, since the new format reads that type as its own",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            { "type": "mention", "id": "x", "category": "all", "children": [{ "text": "" }] }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-block", "path": [0] }]
+}

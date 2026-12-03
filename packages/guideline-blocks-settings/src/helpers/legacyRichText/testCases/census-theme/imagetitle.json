@@ -1,0 +1,23 @@
+{
+    "description": "round trip imageTitle",
+    "kind": "identity",
+    "stored": [
+        { "type": "imageTitle", "align": "center", "children": [{ "text": "Lorem ipsum" }] }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "textStyle",
+                "style": "imageTitle",
+                "align": "center",
+                "children": [{ "text": "Lorem ipsum" }]
+            }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [
+        { "type": "imageTitle", "align": "center", "children": [{ "text": "Lorem ipsum" }] }
+    ]
+}

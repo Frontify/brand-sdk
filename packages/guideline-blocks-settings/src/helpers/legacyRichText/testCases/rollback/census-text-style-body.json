@@ -1,0 +1,7 @@
+{
+    "description": "a paragraph whose run has the body text style",
+    "stored": [{ "type": "p", "children": [{ "text": "Lorem ipsum", "textStyle": "p" }] }],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}

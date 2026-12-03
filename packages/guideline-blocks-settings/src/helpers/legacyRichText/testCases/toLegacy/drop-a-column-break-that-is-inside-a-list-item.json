@@ -1,0 +1,22 @@
+{
+    "description": "drop a column break that is inside a list item",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "bulletList",
+                "children": [{ "type": "listItem", "children": [{ "type": "columnBreak" }] }]
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "" }] }] }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "lost-block", "path": [0, 0, 0] }]
+}

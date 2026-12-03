@@ -1,0 +1,7 @@
+{
+    "description": "refuse a leaf whose text is not a string",
+    "stored": [{ "type": "p", "children": [{ "text": 5 }] }],
+    "outcome": "invalid",
+    "document": null,
+    "diagnostics": [{ "code": "invalid-node", "path": [0, 0] }]
+}

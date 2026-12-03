@@ -1,0 +1,28 @@
+{
+    "description": "drop an unknown button style and review it",
+    "stored": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "button",
+                    "url": "https://example.com/more",
+                    "target": "_self",
+                    "buttonStyle": "ghost",
+                    "children": [{ "text": "More" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [{ "text": "More", "link": { "href": "https://example.com/more" } }]
+            }
+        ]
+    },
+    "diagnostics": [{ "code": "button-style-unknown", "path": [0, 0] }]
+}

@@ -1,0 +1,7 @@
+{
+    "description": "drop an alignment that is not a string on a quote",
+    "stored": { "version": 1, "blocks": [{ "type": "quote", "align": ["left"], "children": [] }] },
+    "outcome": "lossy",
+    "legacy": [{ "type": "quote", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-alignment", "path": [0] }]
+}

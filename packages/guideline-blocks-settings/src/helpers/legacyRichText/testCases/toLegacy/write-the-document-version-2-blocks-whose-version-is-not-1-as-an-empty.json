@@ -1,0 +1,7 @@
+{
+    "description": "write the document {\"version\":2,\"blocks\":[]} whose version is not 1 as an empty tree",
+    "stored": { "version": 2, "blocks": [] },
+    "outcome": "lossy",
+    "legacy": [],
+    "diagnostics": [{ "code": "lost-document", "path": [] }]
+}

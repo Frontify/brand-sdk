@@ -1,0 +1,10 @@
+{
+    "description": "round trip Plain text",
+    "kind": "approved-fallback",
+    "reason": "Plain text is not JSON, so it takes the html-value path.",
+    "stored": "Lorem ipsum dolor",
+    "outcome": "unsupported",
+    "document": null,
+    "diagnostics": [{ "code": "html-value", "path": [] }],
+    "legacy": null
+}

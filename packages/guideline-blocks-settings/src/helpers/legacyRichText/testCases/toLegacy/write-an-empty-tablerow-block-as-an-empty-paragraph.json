@@ -1,0 +1,7 @@
+{
+    "description": "write an empty tableRow block as an empty paragraph",
+    "stored": { "version": 1, "blocks": [{ "type": "tableRow", "children": [] }] },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-block", "path": [0] }]
+}

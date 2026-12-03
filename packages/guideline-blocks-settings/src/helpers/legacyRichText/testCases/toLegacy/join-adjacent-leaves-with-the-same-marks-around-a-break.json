@@ -1,0 +1,20 @@
+{
+    "description": "join adjacent leaves with the same marks around a break",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    { "text": "a" },
+                    { "type": "break" },
+                    { "type": "break" },
+                    { "text": "b" }
+                ]
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [{ "type": "p", "children": [{ "text": "a\n\nb" }] }],
+    "diagnostics": []
+}

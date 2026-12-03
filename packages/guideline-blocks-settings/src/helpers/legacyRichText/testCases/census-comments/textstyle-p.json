@@ -1,0 +1,24 @@
+{
+    "description": "round trip textStyle p",
+    "kind": "normalised",
+    "normalisation": "text-style-p-leaf-merge",
+    "stored": [
+        {
+            "type": "p",
+            "align": "left",
+            "children": [
+                { "text": "Lorem ", "textStyle": "p" },
+                { "text": "ipsum", "textStyle": "p" }
+            ]
+        }
+    ],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "align": "left", "children": [{ "text": "Lorem ipsum" }] }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [{ "type": "p", "align": "left", "children": [{ "text": "Lorem ipsum" }] }]
+}

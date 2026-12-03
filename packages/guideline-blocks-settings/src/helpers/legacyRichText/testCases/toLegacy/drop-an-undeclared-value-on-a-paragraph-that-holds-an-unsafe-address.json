@@ -1,0 +1,16 @@
+{
+    "description": "drop an undeclared value on a paragraph that holds an unsafe address",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "extra": { "type": "a", "url": "javascript:alert(1)" },
+                "children": []
+            }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "lost-property", "path": [0] }]
+}

@@ -1,0 +1,21 @@
+{
+    "description": "round trip Soft break",
+    "kind": "identity",
+    "stored": [{ "type": "p", "children": [{ "text": "First line\nSecond line" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "children": [
+                    { "text": "First line" },
+                    { "type": "break" },
+                    { "text": "Second line" }
+                ]
+            }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [{ "type": "p", "children": [{ "text": "First line\nSecond line" }] }]
+}

@@ -1,0 +1,10 @@
+{
+    "description": "round trip JSON scalar",
+    "kind": "approved-fallback",
+    "reason": "A bare JSON scalar is not a legacy tree.",
+    "stored": "42",
+    "outcome": "invalid",
+    "document": null,
+    "diagnostics": [{ "code": "invalid-value", "path": [] }],
+    "legacy": null
+}

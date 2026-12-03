@@ -1,0 +1,14 @@
+{
+    "description": "round trip align other than left",
+    "kind": "identity",
+    "stored": [{ "type": "p", "align": "center", "children": [{ "text": "Lorem ipsum" }] }],
+    "outcome": "exact",
+    "document": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "align": "center", "children": [{ "text": "Lorem ipsum" }] }
+        ]
+    },
+    "diagnostics": [],
+    "legacy": [{ "type": "p", "align": "center", "children": [{ "text": "Lorem ipsum" }] }]
+}

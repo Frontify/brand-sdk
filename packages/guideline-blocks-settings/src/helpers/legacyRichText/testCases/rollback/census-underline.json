@@ -1,0 +1,13 @@
+{
+    "description": "an underlined run",
+    "stored": [
+        {
+            "type": "p",
+            "align": "left",
+            "children": [{ "text": "Underlined", "textStyle": "p", "underline": true }]
+        }
+    ],
+    "convertOutcome": "exact",
+    "toLegacyOutcome": "exact",
+    "mentionedUserIds": []
+}
