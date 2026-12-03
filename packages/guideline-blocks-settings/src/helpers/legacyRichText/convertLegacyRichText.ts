@@ -7,7 +7,24 @@ import { inspectLegacyTree } from './inspectLegacyTree';
 import { readStoredValue } from './readStoredValue';
 import { type ConvertLegacyRichTextOptions, type ConvertLegacyRichTextResult, type LegacyRichTextPath } from './types';
 
+type RefusedResult = Extract<ConvertLegacyRichTextResult, { document: null }>;
+type Refusal = {
+    [TResult in RefusedResult as TResult['outcome']]: {
+        outcome: TResult['outcome'];
+        code: TResult['diagnostics'][number]['code'];
+    };
+}[RefusedResult['outcome']];
+
 const DOCUMENT_PATH: LegacyRichTextPath = [];
+
+const refuse = (refusal: Refusal, path: LegacyRichTextPath): RefusedResult => {
+    switch (refusal.outcome) {
+        case 'unsupported':
+            return { outcome: 'unsupported', document: null, diagnostics: [{ code: refusal.code, path }] };
+        case 'invalid':
+            return { outcome: 'invalid', document: null, diagnostics: [{ code: refusal.code, path }] };
+    }
+};
 
 /**
  * Converts a stored legacy rich text value to a document of the new format, or says why it cannot.
@@ -29,23 +46,11 @@ export const convertLegacyRichText = (
         case 'empty':
             return { outcome: 'exact', document: { version: 1, blocks: [] }, diagnostics: [] };
         case 'oversized':
-            return {
-                outcome: 'unsupported',
-                document: null,
-                diagnostics: [{ code: 'limit-exceeded', path: DOCUMENT_PATH }],
-            };
+            return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
         case 'html':
-            return {
-                outcome: 'unsupported',
-                document: null,
-                diagnostics: [{ code: 'html-value', path: DOCUMENT_PATH }],
-            };
+            return refuse({ outcome: 'unsupported', code: 'html-value' }, DOCUMENT_PATH);
         case 'invalid':
-            return {
-                outcome: 'invalid',
-                document: null,
-                diagnostics: [{ code: 'invalid-value', path: DOCUMENT_PATH }],
-            };
+            return refuse({ outcome: 'invalid', code: 'invalid-value' }, DOCUMENT_PATH);
         case 'legacyTree':
             break;
     }
@@ -53,36 +58,20 @@ export const convertLegacyRichText = (
     const inspection = inspectLegacyTree(stored.tree, 0);
     switch (inspection.status) {
         case 'limit-exceeded':
-            return {
-                outcome: 'unsupported',
-                document: null,
-                diagnostics: [{ code: 'limit-exceeded', path: DOCUMENT_PATH }],
-            };
+            return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
         case 'invalid-node':
-            return {
-                outcome: 'invalid',
-                document: null,
-                diagnostics: [{ code: 'invalid-node', path: inspection.path }],
-            };
+            return refuse({ outcome: 'invalid', code: 'invalid-node' }, inspection.path);
         case 'valid':
             break;
     }
 
     const mapping = fromLegacyTree(inspection.tree, { resolveMention: options.resolveMention });
     if (mapping.status === 'limit-exceeded') {
-        return {
-            outcome: 'unsupported',
-            document: null,
-            diagnostics: [{ code: 'limit-exceeded', path: DOCUMENT_PATH }],
-        };
+        return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
     }
 
     if (mapping.status === 'reserved-type') {
-        return {
-            outcome: 'unsupported',
-            document: null,
-            diagnostics: [{ code: 'reserved-type', path: mapping.path }],
-        };
+        return refuse({ outcome: 'unsupported', code: 'reserved-type' }, mapping.path);
     }
 
     const { blocks, diagnostics } = mapping;

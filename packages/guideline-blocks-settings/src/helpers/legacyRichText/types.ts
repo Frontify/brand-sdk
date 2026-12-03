@@ -3,7 +3,7 @@
 import { type RteBlock, type RteDocument, type parseHtml } from '@frontify/fondue/rich-text-editor';
 
 export type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
-export type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;
+type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;
 export type OfficialInline = ParagraphBlock['children'][number];
 export type RteText = Extract<OfficialInline, { text: string }>;
 export type MentionInline = Extract<OfficialInline, { type: 'mention' }>;

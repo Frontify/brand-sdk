@@ -13,24 +13,23 @@ const SCHEME_PATTERN = /^([^/?#:]*):/;
 const NETWORK_PATH_PATTERN = /^[/\\]{2,}([^/\\?#]*)/;
 const AUTHORITY_PATTERN = /^[^:]*:[/\\]*([^/\\?#]*)/;
 const CREDENTIALS_SEPARATOR = '@';
-const LAST_C0_CONTROL = 0x1f;
-const FIRST_C1_CONTROL = 0x80;
-const LAST_C1_CONTROL = 0x9f;
-
-type ButtonLinkValue = Extract<LinkValue, { appearance: unknown }>;
+// The lookbehind keeps a long run of spaces from being rescanned from every position inside it.
+const EDGE_SPACES_PATTERN = /^ +|(?<! ) +$/g;
+const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u0080-\u009F]/;
 
 /** What a link of the new format carries, in the shape both directions work with. */
 export type LinkParts = { href: string; openInNewTab: boolean; appearance: LinkAppearance | undefined };
 type LinkReading = { status: 'exact' | 'closest'; parts: LinkParts } | { status: 'unwritable' };
 
-const APPEARANCE_BY_BUTTON_STYLE: Record<LinkAppearance, LinkAppearance> = {
-    primary: 'primary',
-    secondary: 'secondary',
-    tertiary: 'tertiary',
+// Every button appearance the new format has; a release that adds one fails typecheck here.
+const BUTTON_STYLES: Record<LinkAppearance, true> = {
+    primary: true,
+    secondary: true,
+    tertiary: true,
 };
 
 const isButtonStyle = (value: string): value is LinkAppearance => {
-    return Object.keys(APPEARANCE_BY_BUTTON_STYLE).includes(value);
+    return Object.keys(BUTTON_STYLES).includes(value);
 };
 
 /** Reads a legacy `buttonStyle`, or undefined when it is not one of the three the new format has. */
@@ -39,23 +38,18 @@ export const readButtonAppearance = (value: unknown): LinkAppearance | undefined
         return undefined;
     }
 
-    return APPEARANCE_BY_BUTTON_STYLE[value];
+    return value;
 };
 
 /** Builds the new format's link value; it stores `openInNewTab` only when set. */
 export const createLinkValue = (parts: LinkParts): LinkValue => {
     const { href, openInNewTab, appearance } = parts;
 
-    if (appearance === undefined) {
-        const link: LinkValue = { href };
-        if (openInNewTab) {
-            link.openInNewTab = true;
-        }
-
-        return link;
+    let link: LinkValue = { href };
+    if (appearance !== undefined) {
+        link = { href, appearance };
     }
 
-    const link: ButtonLinkValue = { href, appearance };
     if (openInNewTab) {
         link.openInNewTab = true;
     }
@@ -77,32 +71,12 @@ export const writeTarget = (openInNewTab: boolean): string => {
     return SAME_TAB_TARGET;
 };
 
-const SPACE = 0x20;
-
 const trimSpaces = (href: string): string => {
-    let start = 0;
-    let end = href.length;
-
-    while (start < end && href.charCodeAt(start) === SPACE) {
-        start += 1;
-    }
-
-    while (end > start && href.charCodeAt(end - 1) === SPACE) {
-        end -= 1;
-    }
-
-    return href.slice(start, end);
+    return href.replace(EDGE_SPACES_PATTERN, '');
 };
 
 const hasControlCharacter = (href: string): boolean => {
-    for (let index = 0; index < href.length; index++) {
-        const code = href.charCodeAt(index);
-        if (code <= LAST_C0_CONTROL || (code >= FIRST_C1_CONTROL && code <= LAST_C1_CONTROL)) {
-            return true;
-        }
-    }
-
-    return false;
+    return CONTROL_CHARACTER_PATTERN.test(href);
 };
 
 const readScheme = (href: string): string | null => {
