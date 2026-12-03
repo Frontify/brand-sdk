@@ -106,6 +106,8 @@ const MISSING_KEY_REASON = 'A missing key has no stored value, so it converts to
 const OTHER_TEXT_STYLE_REASON = 'The leaf keeps its text style as an unknown property and is flagged for review.';
 const UNKNOWN_ELEMENT_REASON = 'The element is kept whole and is flagged for review.';
 const OTHER_ALIGN_REASON = 'The block keeps its alignment as an unknown property and is flagged for review.';
+const INACTIVE_BREAK_REASON =
+    'Only an active column break makes a column break block, so the block keeps the inactive one.';
 
 const PLAIN_TEXT_REASON = 'Plain text is not JSON, so it takes the html-value path.';
 const JSON_SCALAR_REASON = 'A bare JSON scalar is not a legacy tree.';
@@ -125,9 +127,18 @@ const OTHER_ALIGN_BLOCK = {
     align: SYNTHETIC_OTHER_ALIGN,
     children: [{ text: SAMPLE_TEXT }],
 };
+const INACTIVE_BREAK_BLOCK = {
+    type: DOCUMENT_PARAGRAPH_TYPE,
+    breakAfterColumn: INACTIVE_COLUMN_BREAK,
+    children: [{ text: SAMPLE_TEXT }],
+};
 const UNKNOWN_ELEMENT_DOCUMENT: OpenRichTextDocument = { version: 1, blocks: [UNKNOWN_ELEMENT_BLOCK] };
 const OTHER_TEXT_STYLE_DOCUMENT: OpenRichTextDocument = { version: 1, blocks: [OTHER_TEXT_STYLE_BLOCK] };
 const OTHER_ALIGN_DOCUMENT: OpenRichTextDocument = { version: 1, blocks: [OTHER_ALIGN_BLOCK] };
+const INACTIVE_BREAK_DOCUMENT: OpenRichTextDocument = {
+    version: 1,
+    blocks: [INACTIVE_BREAK_BLOCK, { type: DOCUMENT_PARAGRAPH_TYPE, children: [{ text: OTHER_SAMPLE_TEXT }] }],
+};
 
 const EMPTY_TEXT: LegacyText = { text: '' };
 
@@ -187,6 +198,10 @@ const OTHER_TEXT_STYLE_TREE: LegacyRichTextTree = [
 ];
 const UNKNOWN_ELEMENT_TREE: LegacyRichTextTree = [block(SYNTHETIC_UNKNOWN_ELEMENT_TYPE, { text: SAMPLE_TEXT })];
 const OTHER_ALIGN_TREE: LegacyRichTextTree = [alignedParagraph(SYNTHETIC_OTHER_ALIGN, { text: SAMPLE_TEXT })];
+const INACTIVE_BREAK_TREE: LegacyRichTextTree = [
+    { type: LEGACY_PARAGRAPH_TYPE, breakAfterColumn: INACTIVE_COLUMN_BREAK, children: [{ text: SAMPLE_TEXT }] },
+    paragraph({ text: OTHER_SAMPLE_TEXT }),
+];
 const EMPTY_TREE: LegacyRichTextTree = [];
 
 const IDENTITY: Expectation = { kind: 'identity' };
@@ -792,11 +807,15 @@ const CENSUS_ROWS: CensusRow[] = [
     {
         census: THEME_CENSUS,
         row: 'Column break breakAfterColumn',
-        stored: stringify([
-            { type: LEGACY_PARAGRAPH_TYPE, breakAfterColumn: INACTIVE_COLUMN_BREAK, children: [{ text: SAMPLE_TEXT }] },
-            paragraph({ text: OTHER_SAMPLE_TEXT }),
-        ]),
-        expected: IDENTITY,
+        stored: stringify(INACTIVE_BREAK_TREE),
+        expected: {
+            kind: 'approved-fallback',
+            outcome: 'requires-review',
+            diagnostics: [{ code: 'unknown-property', path: FIRST_BLOCK_PATH }],
+            document: INACTIVE_BREAK_DOCUMENT,
+            written: INACTIVE_BREAK_TREE,
+            reason: INACTIVE_BREAK_REASON,
+        },
     },
     {
         census: THEME_CENSUS,
@@ -1029,6 +1048,15 @@ describe('legacy rich text round trips over the production census rows', () => {
                 document: OTHER_ALIGN_DOCUMENT,
                 written: OTHER_ALIGN_TREE,
                 reason: OTHER_ALIGN_REASON,
+            },
+            {
+                census: THEME_CENSUS,
+                row: 'Column break breakAfterColumn',
+                outcome: 'requires-review',
+                diagnostics: [{ code: 'unknown-property', path: FIRST_BLOCK_PATH }],
+                document: INACTIVE_BREAK_DOCUMENT,
+                written: INACTIVE_BREAK_TREE,
+                reason: INACTIVE_BREAK_REASON,
             },
         ]);
     });

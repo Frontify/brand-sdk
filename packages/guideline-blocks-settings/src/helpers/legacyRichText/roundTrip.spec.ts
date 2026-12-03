@@ -46,6 +46,8 @@ const TEXT_STYLES = [
 ];
 const MAX_LIST_DEPTH = 2;
 const MAX_INDENT = 3;
+// Each generated tree has fewer than this many blocks, and every column break the reader reads is an active one.
+const COLUMNS_FOR_EVERY_BREAK = 5;
 const MAX_BYTE = 255;
 const HEX_COLOR_BYTES = 4;
 
@@ -298,26 +300,23 @@ const exactFixtures = LEGACY_FIXTURES.filter((fixture) => {
 });
 
 describe('legacy rich text round trips over the fixtures', () => {
-    it.each(exactFixtures)(
-        'should round trip the exact fixture $id from legacy to document and back (MIG-21)',
-        (fixture) => {
-            const converted = convert(fixture.legacy);
-            expect(converted.outcome).toBe('exact');
-            if (converted.outcome !== 'exact') {
-                return;
-            }
+    it.each(exactFixtures)('should round trip the exact fixture $id from legacy to document and back', (fixture) => {
+        const converted = convert(fixture.legacy);
+        expect(converted.outcome).toBe('exact');
+        if (converted.outcome !== 'exact') {
+            return;
+        }
 
-            const written = toLegacyRichText(converted.document);
-            expect(written.outcome).toBe('exact');
-            if (written.outcome !== 'exact') {
-                return;
-            }
+        const written = toLegacyRichText(converted.document);
+        expect(written.outcome).toBe('exact');
+        if (written.outcome !== 'exact') {
+            return;
+        }
 
-            expect(convert(JSON.stringify(written.value))).toEqual(converted);
-        },
-    );
+        expect(convert(JSON.stringify(written.value))).toEqual(converted);
+    });
 
-    it.each(exactFixtures)('should keep the legacy normal form of the exact fixture $id stable (MIG-26)', (fixture) => {
+    it.each(exactFixtures)('should keep the legacy normal form of the exact fixture $id stable', (fixture) => {
         const converted = convert(fixture.legacy);
         if (converted.outcome !== 'exact') {
             return;
@@ -338,7 +337,7 @@ describe('legacy rich text round trips over the fixtures', () => {
 });
 
 describe('legacy rich text round trips over a mention value', () => {
-    it('should write the resolved name as the value and read it back unchanged (MIG-13)', () => {
+    it('should write the resolved name as the value and read it back unchanged', () => {
         const resolveMention: ResolveMention = () => ({ status: 'resolved', username: '@ada', name: 'Ada' });
         const stored = JSON.stringify([
             {
@@ -367,7 +366,7 @@ describe('legacy rich text round trips over a mention value', () => {
 });
 
 describe('legacy rich text round trips over an unresolved mention value', () => {
-    it('should write the stored value of an unresolved mention back and read it again unchanged (Q6, MIG-13)', () => {
+    it('should write the stored value of an unresolved mention back and read it again unchanged', () => {
         const stored = JSON.stringify([
             {
                 type: 'p',
@@ -401,19 +400,20 @@ describe('legacy rich text round trips over an unresolved mention value', () => 
 describe('legacy rich text round trips over generated trees', () => {
     const seeds = Array.from({ length: SEED_COUNT }, (_, index) => index + 1);
 
-    it.each(seeds)('should convert the tree of seed %i the same way twice (MIG-21)', (seed) => {
+    it.each(seeds)('should convert the tree of seed %i the same way twice', (seed) => {
         const value = JSON.stringify(createTree(createRandom(seed)));
 
         expect(JSON.stringify(convert(value))).toBe(JSON.stringify(convert(value)));
     });
 
-    it.each(seeds)('should write the document of seed %i to legacy and read it back unchanged (MIG-26)', (seed) => {
+    it.each(seeds)('should write the document of seed %i to legacy and read it back unchanged', (seed) => {
         const converted = convert(JSON.stringify(createTree(createRandom(seed))));
         if (converted.outcome !== 'exact') {
             return;
         }
 
-        const written = toLegacyRichText(converted.document);
+        const options = { columns: COLUMNS_FOR_EVERY_BREAK };
+        const written = toLegacyRichText(converted.document, options);
         expect(written.outcome).toBe('exact');
         if (written.outcome !== 'exact') {
             return;
@@ -425,10 +425,10 @@ describe('legacy rich text round trips over generated trees', () => {
             return;
         }
 
-        expect(toLegacyRichText(reconverted.document)).toEqual(written);
+        expect(toLegacyRichText(reconverted.document, options)).toEqual(written);
     });
 
-    it('should generate enough exact trees for the round trips to mean something (MIG-26)', () => {
+    it('should generate enough exact trees for the round trips to mean something', () => {
         const exactCount = seeds.filter((seed) => {
             return convert(JSON.stringify(createTree(createRandom(seed)))).outcome === 'exact';
         }).length;

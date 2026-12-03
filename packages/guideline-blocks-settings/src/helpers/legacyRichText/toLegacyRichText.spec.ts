@@ -77,11 +77,11 @@ const nestedCheckList = (levels: number): StoredBlock => {
 };
 
 describe('toLegacyRichText blocks', () => {
-    it('should write an empty document as an empty tree (MIG-25)', () => {
+    it('should write an empty document as an empty tree', () => {
         expectExact([], []);
     });
 
-    it('should write a paragraph, a text style and a quote with their legacy types (MIG-25)', () => {
+    it('should write a paragraph, a text style and a quote with their legacy types', () => {
         expectExact(
             [
                 paragraph({ text: 'Lorem' }),
@@ -97,7 +97,7 @@ describe('toLegacyRichText blocks', () => {
     });
 
     it.each(['left', 'center', 'right', 'justify'])(
-        'should write the alignment %s through the reverse lookup (MIG-25)',
+        'should write the alignment %s through the reverse lookup',
         (align) => {
             expectExact(
                 [{ type: 'paragraph', align, children: [{ text: 'Lorem' }] }],
@@ -146,14 +146,26 @@ describe('toLegacyRichText blocks', () => {
         expectLossy(blocks, legacy, [{ code: 'lost-alignment', path }]);
     });
 
-    it('should write an alignment outside the table unchanged (MIG-25)', () => {
+    it.each([
+        { align: 'start', text: 'Lorem', side: 'left' },
+        { align: 'end', text: 'Lorem', side: 'right' },
+        { align: 'start', text: '\u05E9\u05DC\u05D5\u05DD', side: 'right' },
+        { align: 'end', text: '\u05E9\u05DC\u05D5\u05DD', side: 'left' },
+    ])('should write the alignment $align of the text $text as $side', ({ align, text, side }) => {
+        expectExact(
+            [{ type: 'paragraph', align, children: [{ text }] }],
+            [{ type: 'p', align: side, children: [{ text }] }],
+        );
+    });
+
+    it('should write an alignment outside the table unchanged', () => {
         expectExact(
             [{ type: 'paragraph', align: 'other', children: [{ text: 'Lorem' }] }],
             [{ type: 'p', align: 'other', children: [{ text: 'Lorem' }] }],
         );
     });
 
-    it('should write bullet and numbered lists with li and lic and nested lists after the paragraph (MIG-25)', () => {
+    it('should write bullet and numbered lists with li and lic and nested lists after the paragraph', () => {
         expectExact(
             [
                 {
@@ -194,7 +206,7 @@ describe('toLegacyRichText blocks', () => {
         );
     });
 
-    it('should flatten a check list depth first into checkbox items with indent, checked and align (MIG-25)', () => {
+    it('should flatten a check list depth first into checkbox items with indent, checked and align', () => {
         const nested = checkList({
             type: 'checkItem',
             checked: true,
@@ -205,13 +217,13 @@ describe('toLegacyRichText blocks', () => {
             [checkList(checkItem('One', nested, ...[]), checkItem('Three'))],
             [
                 { type: 'checkbox-item', children: [{ text: 'One' }] },
-                { type: 'checkbox-item', align: 'right', indent: 2, checked: true, children: [{ text: 'Two' }] },
+                { type: 'checkbox-item', align: 'right', indent: 1, checked: true, children: [{ text: 'Two' }] },
                 { type: 'checkbox-item', children: [{ text: 'Three' }] },
             ],
         );
     });
 
-    it('should write a deeper check item indent from its nesting level (MIG-25)', () => {
+    it('should write a deeper check item indent from its nesting level', () => {
         const deepest = checkList(checkItem('Three'));
         const middle = checkList(checkItem('Two', deepest));
 
@@ -219,13 +231,13 @@ describe('toLegacyRichText blocks', () => {
             [checkList(checkItem('One', middle))],
             [
                 { type: 'checkbox-item', children: [{ text: 'One' }] },
-                { type: 'checkbox-item', indent: 2, children: [{ text: 'Two' }] },
-                { type: 'checkbox-item', indent: 3, children: [{ text: 'Three' }] },
+                { type: 'checkbox-item', indent: 1, children: [{ text: 'Two' }] },
+                { type: 'checkbox-item', indent: 2, children: [{ text: 'Three' }] },
             ],
         );
     });
 
-    it('should write two check lists apart when another block sits between them (MIG-25)', () => {
+    it('should write two check lists apart when another block sits between them', () => {
         expectExact(
             [checkList(checkItem('One')), paragraph({ text: 'Between' }), checkList(checkItem('Two'))],
             [
@@ -253,7 +265,7 @@ describe('toLegacyRichText column breaks', () => {
         { columns: 1, values: ['inactive', 'inactive', 'inactive'] },
         { columns: 2, values: ['active', 'inactive', 'inactive'] },
         { columns: 3, values: ['active', 'active', 'inactive'] },
-    ])('should write the column breaks for columns $columns as $values (MIG-25)', ({ columns, values }) => {
+    ])('should write the column breaks for columns $columns as $values', ({ columns, values }) => {
         expectExact(
             blocks,
             [
@@ -266,7 +278,7 @@ describe('toLegacyRichText column breaks', () => {
         );
     });
 
-    it('should put the column break on the last checkbox item of a check list (MIG-25)', () => {
+    it('should put the column break on the last checkbox item of a check list', () => {
         expectExact(
             [
                 checkList(checkItem('One', checkList(checkItem('Two')))),
@@ -275,13 +287,13 @@ describe('toLegacyRichText column breaks', () => {
             ],
             [
                 { type: 'checkbox-item', children: [{ text: 'One' }] },
-                { type: 'checkbox-item', indent: 2, breakAfterColumn: 'inactive', children: [{ text: 'Two' }] },
+                { type: 'checkbox-item', indent: 1, breakAfterColumn: 'inactive', children: [{ text: 'Two' }] },
                 { type: 'p', children: [{ text: 'Next' }] },
             ],
         );
     });
 
-    it('should allow two check lists next to each other when a column break separates them (MIG-25)', () => {
+    it('should allow two check lists next to each other when a column break separates them', () => {
         expectExact(
             [checkList(checkItem('One')), { type: 'columnBreak' }, checkList(checkItem('Two'))],
             [
@@ -291,7 +303,7 @@ describe('toLegacyRichText column breaks', () => {
         );
     });
 
-    it('should write a column break after a list as a property of the list (MIG-25)', () => {
+    it('should write a column break after a list as a property of the list', () => {
         expectExact(
             [
                 { type: 'bulletList', children: [{ type: 'listItem', children: [paragraph({ text: 'One' })] }] },
@@ -309,7 +321,7 @@ describe('toLegacyRichText column breaks', () => {
 });
 
 describe('toLegacyRichText inline content', () => {
-    it('should write marks as true in a fixed order, the colour as rgba and no text style (MIG-25)', () => {
+    it('should write marks as true in a fixed order, the colour as rgba and no text style', () => {
         const result = toLegacy([
             paragraph({
                 text: 'Lorem',
@@ -341,14 +353,14 @@ describe('toLegacyRichText inline content', () => {
         ]);
     });
 
-    it('should write marks the new format does not declare back as leaf keys (MIG-25)', () => {
+    it('should write marks the new format does not declare back as leaf keys', () => {
         expectExact(
             [paragraph({ text: 'Lorem', highlight: 'yellow', textStyle: 'heading9' })],
             [{ type: 'p', children: [{ text: 'Lorem', highlight: 'yellow', textStyle: 'heading9' }] }],
         );
     });
 
-    it('should wrap consecutive leaves with the same link in one anchor with a target (MIG-25)', () => {
+    it('should wrap consecutive leaves with the same link in one anchor with a target', () => {
         const link = { href: 'https://example.com/a', openInNewTab: true };
 
         expectExact(
@@ -380,7 +392,7 @@ describe('toLegacyRichText inline content', () => {
         );
     });
 
-    it('should write a link with an appearance as a button with its style (MIG-25)', () => {
+    it('should write a link with an appearance as a button with its style', () => {
         expectExact(
             [paragraph({ text: 'Go', link: { href: '/go', appearance: 'tertiary', openInNewTab: true } })],
             [
@@ -402,7 +414,7 @@ describe('toLegacyRichText inline content', () => {
         );
     });
 
-    it('should end a link run at a mention and keep the mention outside the link (MIG-25)', () => {
+    it('should end a link run at a mention and keep the mention outside the link', () => {
         const link = { href: '/page' };
 
         expectExact(
@@ -430,14 +442,14 @@ describe('toLegacyRichText inline content', () => {
         );
     });
 
-    it('should append a break as a line feed to the preceding leaf that has no link and keep its marks (MIG-25)', () => {
+    it('should append a break as a line feed to the preceding leaf that has no link and keep its marks', () => {
         expectExact(
             [paragraph({ text: 'a', bold: true }, { type: 'break' }, { text: 'b' })],
             [{ type: 'p', children: [{ text: 'a\n', bold: true }, { text: 'b' }] }],
         );
     });
 
-    it('should write a break after a linked leaf as a mark-less leaf outside the link (MIG-25)', () => {
+    it('should write a break after a linked leaf as a mark-less leaf outside the link', () => {
         expectExact(
             [
                 paragraph(
@@ -469,7 +481,7 @@ describe('toLegacyRichText inline content', () => {
         );
     });
 
-    it('should write a break at the start of a block or after a mention as a mark-less leaf (MIG-25)', () => {
+    it('should write a break at the start of a block or after a mention as a mark-less leaf', () => {
         expectExact(
             [
                 paragraph({ type: 'break' }, { text: 'a', bold: true }),
@@ -489,14 +501,14 @@ describe('toLegacyRichText inline content', () => {
         );
     });
 
-    it('should join adjacent leaves with the same marks around a break (MIG-25)', () => {
+    it('should join adjacent leaves with the same marks around a break', () => {
         expectExact(
             [paragraph({ text: 'a' }, { type: 'break' }, { type: 'break' }, { text: 'b' })],
             [{ type: 'p', children: [{ text: 'a\n\nb' }] }],
         );
     });
 
-    it('should drop empty leaves and give an element without children an empty leaf (MIG-25)', () => {
+    it('should drop empty leaves and give an element without children an empty leaf', () => {
         expectExact(
             [paragraph({ text: '' }), paragraph(), paragraph({ text: 'a' }, { text: '' })],
             [
@@ -542,7 +554,7 @@ describe('toLegacyRichText inline content', () => {
         { kind: 'group', category: 'group' },
         { kind: 'all', category: 'all' },
     ])(
-        'should write a mention of kind $kind with the category $category and its name as value (MIG-13)',
+        'should write a mention of kind $kind with the category $category and its name as value',
         ({ kind, category }) => {
             expectExact(
                 [paragraph({ type: 'mention', id: 'user-1', username: '@one', name: 'One', kind })],
@@ -560,7 +572,7 @@ describe('toLegacyRichText inline content', () => {
         },
     );
 
-    it('should write the name of a mention as its value ahead of category and id (MIG-13)', () => {
+    it('should write the name of a mention as its value ahead of category and id', () => {
         const mention = {
             type: 'mention',
             value: 'Ada Lovelace',
@@ -580,7 +592,7 @@ describe('toLegacyRichText inline content', () => {
         );
     });
 
-    it('should write an empty name as an empty value (MIG-13)', () => {
+    it('should write an empty name as an empty value', () => {
         expectExact(
             [paragraph({ type: 'mention', id: 'user-1', username: '', name: '' })],
             [
@@ -596,7 +608,7 @@ describe('toLegacyRichText inline content', () => {
         );
     });
 
-    it('should write an empty leaf before an inline element that starts a block (MIG-26)', () => {
+    it('should write an empty leaf before an inline element that starts a block', () => {
         expectExact(
             [paragraph({ text: 'a', link: { href: '/page' } }, { text: ' b' })],
             [
@@ -612,7 +624,7 @@ describe('toLegacyRichText inline content', () => {
         );
     });
 
-    it('should write an empty leaf after an inline element that ends a block (MIG-26)', () => {
+    it('should write an empty leaf after an inline element that ends a block', () => {
         expectExact(
             [paragraph({ text: 'a ' }, { type: 'mention', id: 'user-1', username: '@one', name: 'One' })],
             [
@@ -628,7 +640,7 @@ describe('toLegacyRichText inline content', () => {
         );
     });
 
-    it('should write an empty leaf between two adjacent inline elements (MIG-26)', () => {
+    it('should write an empty leaf between two adjacent inline elements', () => {
         expectExact(
             [
                 paragraph(
@@ -686,25 +698,20 @@ describe('toLegacyRichText inline content', () => {
             blocks: [checkList({ type: 'checkItem', children: [paragraph(...linkedRun)] })],
             legacy: [{ type: 'checkbox-item', children: paddedLinkedRun }],
         },
-    ])('should write empty leaves around the links that start and end $name (MIG-26)', ({ blocks, legacy }) => {
+    ])('should write empty leaves around the links that start and end $name', ({ blocks, legacy }) => {
         expectExact(blocks, legacy);
     });
 });
 
 describe('toLegacyRichText content kept as stored', () => {
-    it('should write unknown blocks and unknown inlines back whole in their stored key order (MIG-25)', () => {
+    it('should write unknown blocks and unknown inlines back whole in their stored key order', () => {
         const unknownBlock = { type: 'emoji', name: 'smile', children: [{ text: '' }] };
         const unknownInline = { type: 'link', url: '/page', children: [{ text: 'Page' }] };
         const result = toLegacy([unknownBlock, paragraph(unknownInline)]);
+        const written = [unknownBlock, { type: 'p', children: [{ text: '' }, unknownInline, { text: '' }] }];
 
-        expect(result).toEqual({
-            outcome: 'exact',
-            value: [unknownBlock, { type: 'p', children: [unknownInline] }],
-            diagnostics: [],
-        });
-        expect(JSON.stringify(result.value)).toBe(
-            JSON.stringify([unknownBlock, { type: 'p', children: [unknownInline] }]),
-        );
+        expect(result).toEqual({ outcome: 'exact', value: written, diagnostics: [] });
+        expect(JSON.stringify(result.value)).toBe(JSON.stringify(written));
     });
 
     it.each([
@@ -785,7 +792,7 @@ describe('toLegacyRichText content kept as stored', () => {
         );
     });
 
-    it('should write a nested legacy-shaped node whole back as stored (MIG-25)', () => {
+    it('should write a nested legacy-shaped node whole back as stored', () => {
         const node = { type: 'foo', children: [{ type: 'bar', children: [{ text: 'x' }, { text: '' }] }] };
 
         expectExact([node, paragraph(node)], [node, { type: 'p', children: [node] }]);
@@ -806,7 +813,41 @@ describe('toLegacyRichText content kept as stored', () => {
         });
     });
 
-    it('should write undeclared keys of known blocks back after the declared keys and before children (MIG-25)', () => {
+    it('should write a whole unknown block with a stored column break back exact', () => {
+        const node = { type: 'emoji', breakAfterColumn: 'active', children: [] };
+
+        expectExact([node], [node]);
+    });
+
+    it('should write the column break that follows a whole unknown block over its stored one', () => {
+        expectExact(
+            [{ type: 'emoji', breakAfterColumn: 'active', children: [] }, { type: 'columnBreak' }],
+            [{ type: 'emoji', breakAfterColumn: 'inactive', children: [] }],
+        );
+    });
+
+    it('should write an inactive column break stored on a paragraph back exact when no column break follows', () => {
+        expectExact(
+            [{ type: 'paragraph', breakAfterColumn: 'inactive', children: [] }],
+            [{ type: 'p', breakAfterColumn: 'inactive', children: [{ text: '' }] }],
+        );
+    });
+
+    it('should write an empty list that convert keeps with its active column break back exact', () => {
+        const legacy = [
+            { type: 'ul', breakAfterColumn: 'active', children: [] },
+            { type: 'p', children: [{ text: 'Ipsum' }] },
+        ];
+        const converted = convertLegacyRichText(JSON.stringify(legacy));
+
+        expect(toLegacyRichText(converted.document ?? { version: 1, blocks: [] }, { columns: 2 })).toEqual({
+            outcome: 'exact',
+            value: legacy,
+            diagnostics: [],
+        });
+    });
+
+    it('should write undeclared keys of known blocks back after the declared keys and before children', () => {
         const result = toLegacy([{ type: 'paragraph', lineHeight: 2, align: 'center', children: [{ text: 'a' }] }]);
 
         expect(JSON.stringify(result.value)).toBe(
@@ -814,7 +855,7 @@ describe('toLegacyRichText content kept as stored', () => {
         );
     });
 
-    it('should keep a __proto__ key of a block as plain data (MIG-25)', () => {
+    it('should keep a __proto__ key of a block as plain data', () => {
         const block: StoredBlock = { type: 'paragraph' };
         Object.defineProperty(block, '__proto__', { value: { polluted: true }, enumerable: true });
         block.children = [{ text: 'a' }];
@@ -1227,7 +1268,7 @@ describe('toLegacyRichText closest legacy forms', () => {
         );
     });
 
-    it('should write a list item with an empty paragraph as a list item with an empty paragraph leaf (MIG-25)', () => {
+    it('should write a list item with an empty paragraph as a list item with an empty paragraph leaf', () => {
         expectExact(
             [{ type: 'bulletList', children: [{ type: 'listItem', children: [paragraph()] }] }],
             [{ type: 'ul', children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: '' }] }] }] }],
@@ -1424,7 +1465,7 @@ describe('toLegacyRichText closest legacy forms', () => {
         }
     });
 
-    it('should write undeclared values with safe addresses back as stored (MIG-25)', () => {
+    it('should write undeclared values with safe addresses back as stored', () => {
         const extra = {
             href: 'https://example.com',
             url: '/page',
@@ -1438,7 +1479,7 @@ describe('toLegacyRichText closest legacy forms', () => {
         );
     });
 
-    it('should write an unknown block holding safe links and other nested objects back as stored (MIG-25)', () => {
+    it('should write an unknown block holding safe links and other nested objects back as stored', () => {
         const node = {
             type: 'callout',
             children: [{ type: 'a', url: 'https://example.com', children: [{ text: 'x' }] }],
@@ -1448,7 +1489,7 @@ describe('toLegacyRichText closest legacy forms', () => {
         expectExact([node], [node]);
     });
 
-    it('should write a whole anchor with safe addresses back as stored (MIG-25)', () => {
+    it('should write a whole anchor with safe addresses back as stored', () => {
         const node = {
             type: 'a',
             url: '/page',
@@ -1482,7 +1523,7 @@ describe('toLegacyRichText closest legacy forms', () => {
             blocks: [checkList(checkItem('One', checkList({ type: 'checkItem', indent: 5, children: [paragraph()] })))],
             legacy: [
                 { type: 'checkbox-item', children: [{ text: 'One' }] },
-                { type: 'checkbox-item', indent: 2, children: [{ text: '' }] },
+                { type: 'checkbox-item', indent: 1, children: [{ text: '' }] },
             ],
             path: [0, 0, 1, 0],
         },
@@ -1490,18 +1531,6 @@ describe('toLegacyRichText closest legacy forms', () => {
             name: 'an undeclared breakAfterColumn on a block followed by a column break',
             blocks: [{ type: 'paragraph', breakAfterColumn: 'active', children: [] }, { type: 'columnBreak' }],
             legacy: [{ type: 'p', breakAfterColumn: 'inactive', children: [{ text: '' }] }],
-            path: [0],
-        },
-        {
-            name: 'an undeclared breakAfterColumn on an unknown block followed by a column break',
-            blocks: [{ type: 'emoji', breakAfterColumn: 'active', children: [] }, { type: 'columnBreak' }],
-            legacy: [{ type: 'emoji', children: [], breakAfterColumn: 'inactive' }],
-            path: [0],
-        },
-        {
-            name: 'an undeclared breakAfterColumn on an unknown block with no column break after it',
-            blocks: [{ type: 'emoji', breakAfterColumn: 'active', children: [] }],
-            legacy: [{ type: 'emoji', children: [] }],
             path: [0],
         },
         {
@@ -1579,7 +1608,7 @@ describe('toLegacyRichText closest legacy forms', () => {
         );
     });
 
-    it('should still write the undeclared keys of the check item itself (MIG-25)', () => {
+    it('should still write the undeclared keys of the check item itself', () => {
         expectExact(
             [checkList({ type: 'checkItem', note: 'y', children: [paragraph()] })],
             [{ type: 'checkbox-item', note: 'y', children: [{ text: '' }] }],
@@ -1597,7 +1626,7 @@ describe('toLegacyRichText closest legacy forms', () => {
         );
     });
 
-    it('should still write undeclared keys the legacy editor gives no meaning on that node (MIG-25)', () => {
+    it('should still write undeclared keys the legacy editor gives no meaning on that node', () => {
         expectExact(
             [
                 {
@@ -1696,6 +1725,17 @@ describe('toLegacyRichText unknown content deep where it is written', () => {
         expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
     });
 
+    it('should write an unknown inline chain that fits at the legacy depth of a check item nested deeper than a list allows', () => {
+        const deepest = checkList({
+            type: 'checkItem',
+            children: [paragraph(unknownChain(DEEPEST_INLINE_CHAIN))],
+        });
+        const result = toLegacy([checkList(checkItem('a', checkList(checkItem('b', deepest))))]);
+
+        expect(result.outcome).toBe('exact');
+        expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
+    });
+
     it.each([
         { name: 'fits exactly', length: DEEPEST_BLOCK_CHAIN_IN_LIST_ITEM, outcome: 'exact', codes: [] },
         {
@@ -1720,7 +1760,7 @@ describe('toLegacyRichText links', () => {
     it.each([
         { openInNewTab: true, target: '_blank' },
         { openInNewTab: undefined, target: '_self' },
-    ])('should write the target $target for openInNewTab $openInNewTab (MIG-25)', ({ openInNewTab, target }) => {
+    ])('should write the target $target for openInNewTab $openInNewTab', ({ openInNewTab, target }) => {
         expectExact(
             [paragraph({ text: 'a', link: { href: '/page', openInNewTab } })],
             [
@@ -1736,7 +1776,7 @@ describe('toLegacyRichText links', () => {
         );
     });
 
-    it('should keep a same-tab button same-tab through a round trip (MIG-60)', () => {
+    it('should keep a same-tab button same-tab through a round trip', () => {
         const legacy = JSON.stringify([
             {
                 type: 'p',
@@ -1762,7 +1802,7 @@ describe('toLegacyRichText links', () => {
         expect(written).toEqual({ outcome: 'exact', value: expected, diagnostics: [] });
     });
 
-    it('should write a button without a target as a new-tab button (MIG-60)', () => {
+    it('should write a button without a target as a new-tab button', () => {
         const converted = convertLegacyRichText(
             JSON.stringify([{ type: 'p', children: [{ type: 'button', url: '/page', children: [{ text: 'Go' }] }] }]),
         );
@@ -1788,7 +1828,7 @@ describe('toLegacyRichText links', () => {
 });
 
 describe('toLegacyRichText determinism', () => {
-    it('should give identical output for the same document on every run (MIG-26)', () => {
+    it('should give identical output for the same document on every run', () => {
         const document = {
             version: 1 as const,
             blocks: [paragraph({ text: 'a', bold: true }, { type: 'break' }, { text: 'b' })],
