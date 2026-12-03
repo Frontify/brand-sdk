@@ -18,8 +18,10 @@ const isLegacyNode = (value: unknown): value is LegacyNode => {
 /**
  * Walks the raw tree without recursion, in document order. It stops at the first limit exceeded
  * or the first node that is not a text leaf or an element.
+ *
+ * @param startDepth - The levels above the tree that count toward the depth limit; 0 for a whole document.
  */
-export const inspectLegacyTree = (tree: unknown[]): TreeInspection => {
+export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInspection => {
     if (tree.length > MAX_NODES) {
         return { status: 'limit-exceeded' };
     }
@@ -39,7 +41,7 @@ export const inspectLegacyTree = (tree: unknown[]): TreeInspection => {
         }
 
         const { value, path } = next;
-        if (path.length > MAX_DEPTH) {
+        if (path.length + startDepth > MAX_DEPTH) {
             return { status: 'limit-exceeded' };
         }
 

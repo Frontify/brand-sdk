@@ -2,9 +2,16 @@
 
 import { TinyColor } from '@ctrl/tinycolor';
 
-const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/;
-const RGB_COLOR_PATTERN = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/;
-const RGBA_COLOR_PATTERN = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d+(?:\.\d+)?|\.\d+)\s*\)$/;
+type ColorFormat = { pattern: RegExp; hasAlpha: boolean };
+
+const COLOR_FORMATS: ColorFormat[] = [
+    { pattern: /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/, hasAlpha: false },
+    { pattern: /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/, hasAlpha: false },
+    {
+        pattern: /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d+(?:\.\d+)?|\.\d+)\s*\)$/,
+        hasAlpha: true,
+    },
+];
 const MAX_COLOR_LENGTH = 64;
 const MAX_CHANNEL = 255;
 const MAX_ALPHA = 1;
@@ -15,26 +22,28 @@ const SHORT_ALPHA_DECIMALS = 2;
 const LONG_ALPHA_DECIMALS = 3;
 const MAX_ALPHA_BYTE = 255;
 
-const hasValidChannels = (match: RegExpExecArray): boolean => {
+const matchesFormat = (input: string, format: ColorFormat): boolean => {
+    const match = format.pattern.exec(input);
+    if (match === null) {
+        return false;
+    }
+
     for (let group = FIRST_CHANNEL_GROUP; group <= LAST_CHANNEL_GROUP; group++) {
-        if (Number(match[group]) > MAX_CHANNEL) {
+        const channel = match[group];
+        if (channel !== undefined && Number(channel) > MAX_CHANNEL) {
             return false;
         }
+    }
+
+    if (format.hasAlpha) {
+        return Number(match[ALPHA_GROUP]) <= MAX_ALPHA;
     }
 
     return true;
 };
 
-const isRgbColor = (input: string): boolean => {
-    const match = RGB_COLOR_PATTERN.exec(input);
-
-    return match !== null && hasValidChannels(match);
-};
-
-const isRgbaColor = (input: string): boolean => {
-    const match = RGBA_COLOR_PATTERN.exec(input);
-
-    return match !== null && hasValidChannels(match) && Number(match[ALPHA_GROUP]) <= MAX_ALPHA;
+const isColor = (input: string): boolean => {
+    return COLOR_FORMATS.some((format) => matchesFormat(input, format));
 };
 
 // Only these spellings are colours; the library alone also reads names, percentages, clamped values and trailing text.
@@ -44,7 +53,7 @@ const readColor = (value: unknown): TinyColor | null => {
     }
 
     const input = value.trim().toLowerCase();
-    if (!HEX_COLOR_PATTERN.test(input) && !isRgbColor(input) && !isRgbaColor(input)) {
+    if (!isColor(input)) {
         return null;
     }
 

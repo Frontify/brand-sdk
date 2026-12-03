@@ -4,26 +4,14 @@ import { exceedsDocumentBytes } from './limits';
 
 const EMPTY_STORED_VALUES = ['', 'null', '<br />'];
 
-export type StoredValue =
+type StoredValue =
     | { kind: 'empty' }
     | { kind: 'oversized' }
     | { kind: 'legacyTree'; tree: unknown[] }
     | { kind: 'html' }
     | { kind: 'invalid' };
 
-export type ParsedStoredValue = Exclude<StoredValue, { kind: 'oversized' }>;
-
-const readParsedValue = (parsed: unknown): ParsedStoredValue => {
-    if (parsed === null) {
-        return { kind: 'empty' };
-    }
-
-    if (Array.isArray(parsed)) {
-        return { kind: 'legacyTree', tree: parsed };
-    }
-
-    return { kind: 'invalid' };
-};
+type ParsedStoredValue = Exclude<StoredValue, { kind: 'oversized' }>;
 
 /** Parses the stored string at any size. */
 export const parseStoredValue = (value: string | null | undefined): ParsedStoredValue => {
@@ -42,7 +30,15 @@ export const parseStoredValue = (value: string | null | undefined): ParsedStored
         throw error;
     }
 
-    return readParsedValue(parsed);
+    if (parsed === null) {
+        return { kind: 'empty' };
+    }
+
+    if (Array.isArray(parsed)) {
+        return { kind: 'legacyTree', tree: parsed };
+    }
+
+    return { kind: 'invalid' };
 };
 
 /** Parses the stored string once, so the rest of the converter only switches on the kind. */
