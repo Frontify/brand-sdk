@@ -164,8 +164,9 @@ export const isSafeHref = (href: unknown): href is string => {
 };
 
 /**
- * Reads a stored link value back into its parts. A safe link with an undeclared key, an `openInNewTab` other than
- * true or an unknown appearance reads as the closest link: a same-tab link without that key or appearance.
+ * Reads a stored link value back into its parts. A safe link with an unknown part reads as the closest link, which
+ * drops only that part: an undeclared key is left out, an `openInNewTab` other than true opens in the same tab and an
+ * unknown appearance makes a plain link. A known tab and appearance stay.
  */
 export const readLinkValue = (value: unknown): LinkReading => {
     if (typeof value !== 'object' || value === null) {

@@ -22,7 +22,10 @@ export const createCopyBudget = (limit: number): CopyBudget => {
     return { remaining: limit };
 };
 
-/** Copies a value that is already bounded by the size of its input, so the copy needs no limit. */
+/**
+ * Copies a tree of plain data, such as a parsed document, so the copy is bounded by the size of that tree.
+ * It does not guard against shared or cyclic references.
+ */
 export const copyValueUnbounded = (value: unknown): unknown => {
     return copyValue(value, createCopyBudget(Number.POSITIVE_INFINITY));
 };

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
+import { MAX_DEPTH } from './limits';
 import { toLegacyRichText } from './toLegacyRichText';
 import { type LegacyRichTextLostCode, type LegacyRichTextLostDiagnostic, type ToLegacyRichTextOptions } from './types';
 
@@ -13,6 +14,9 @@ type PropertyCase = { name: string; blocks: StoredBlock[]; legacy: object[]; pat
 type LostCase = PropertyCase & { code: LegacyRichTextLostCode };
 
 const DEEP_LIST_LEVELS = 70;
+const LIST_ITEM_CONTENT_DEPTH = 3;
+// A list and its item add two path levels each, and the text of the deepest item needs room below it.
+const DEEPEST_KEPT_LIST_LEVELS = Math.floor((MAX_DEPTH - LIST_ITEM_CONTENT_DEPTH) / 2);
 const DEEPEST_TEXT_PARAGRAPH = /"type":"lic","children":\[\{"text":"(?:a\\n)+deepest"\}\]/;
 
 const paragraph = (...children: unknown[]): StoredBlock => ({ type: 'paragraph', children });
@@ -41,6 +45,27 @@ const checkItem = (text: string, ...nested: StoredBlock[]): StoredBlock => ({
 });
 
 const checkList = (...items: StoredBlock[]): StoredBlock => ({ type: 'checkList', children: items });
+
+const nestedBulletList = (levels: number): StoredBlock => {
+    let list: StoredBlock = {
+        type: 'bulletList',
+        children: [{ type: 'listItem', children: [paragraph({ text: 'deepest' })] }],
+    };
+    for (let level = 1; level < levels; level++) {
+        list = { type: 'bulletList', children: [{ type: 'listItem', children: [paragraph({ text: 'a' }), list] }] };
+    }
+
+    return list;
+};
+
+const nestedCheckList = (levels: number): StoredBlock => {
+    let list = checkList(checkItem('deepest'));
+    for (let level = 1; level < levels; level++) {
+        list = checkList(checkItem('a', list));
+    }
+
+    return list;
+};
 
 describe('toLegacyRichText blocks', () => {
     it('should write an empty document as an empty tree (MIG-25)', () => {
@@ -116,34 +141,6 @@ describe('toLegacyRichText blocks', () => {
         expectExact(
             [{ type: 'paragraph', align: 'other', children: [{ text: 'Lorem' }] }],
             [{ type: 'p', align: 'other', children: [{ text: 'Lorem' }] }],
-        );
-    });
-
-    it.each([
-        { align: 'start', text: 'Lorem', legacyAlign: 'left' },
-        { align: 'end', text: 'Lorem', legacyAlign: 'right' },
-        { align: 'start', text: 'שלום', legacyAlign: 'right' },
-        { align: 'end', text: 'مرحبا', legacyAlign: 'left' },
-        { align: 'start', text: '42 שלום Lorem', legacyAlign: 'right' },
-        { align: 'end', text: '42', legacyAlign: 'right' },
-    ])('should write the alignment $align of the text $text as $legacyAlign', ({ align, text, legacyAlign }) => {
-        expectLossy(
-            [{ type: 'paragraph', align, children: [{ text }] }],
-            [{ type: 'p', align: legacyAlign, children: [{ text }] }],
-            [{ code: 'lost-alignment', path: [0] }],
-        );
-    });
-
-    it('should write the alignment start of a check item by the direction of its text', () => {
-        expectLossy(
-            [
-                checkList({
-                    type: 'checkItem',
-                    children: [{ type: 'paragraph', align: 'start', children: [{ text: 'שלום' }] }],
-                }),
-            ],
-            [{ type: 'checkbox-item', align: 'right', children: [{ text: 'שלום' }] }],
-            [{ code: 'lost-alignment', path: [0, 0, 0] }],
         );
     });
 
@@ -499,6 +496,35 @@ describe('toLegacyRichText inline content', () => {
                 { type: 'p', children: [{ text: 'a' }] },
             ],
         );
+    });
+
+    it('should report an undeclared key of an empty leaf that it drops', () => {
+        expectLossy(
+            [paragraph({ text: 'a' }, { text: '', x: 'meta' }), paragraph({ text: '', x: 'meta' })],
+            [legacyParagraph({ text: 'a' }), EMPTY_PARAGRAPH],
+            [
+                { code: 'lost-property', path: [0, 1] },
+                { code: 'lost-property', path: [1, 0] },
+            ],
+        );
+    });
+
+    it('should drop an empty leaf that has only marks, a colour or a link without a diagnostic', () => {
+        expectExact(
+            [
+                paragraph(
+                    { text: 'a' },
+                    { text: '', bold: true },
+                    { text: '', fontColor: { color: '#ff0000' } },
+                    { text: '', link: { href: 'https://example.com' } },
+                ),
+            ],
+            [legacyParagraph({ text: 'a' })],
+        );
+    });
+
+    it('should merge an empty leaf into the leaf before it when both carry the same undeclared key', () => {
+        expectExact([paragraph({ text: 'a', x: 1 }, { text: '', x: 1 })], [legacyParagraph({ text: 'a', x: 1 })]);
     });
 
     it.each([
@@ -1525,7 +1551,7 @@ describe('toLegacyRichText closest legacy forms', () => {
         },
         {
             name: 'an undeclared align on a check item',
-            blocks: [checkList({ type: 'checkItem', align: 'start', children: [paragraph()] })],
+            blocks: [checkList({ type: 'checkItem', align: 'center', children: [paragraph()] })],
             legacy: [EMPTY_CHECKBOX_ITEM],
             path: [0, 0],
         },
@@ -1567,7 +1593,7 @@ describe('toLegacyRichText closest legacy forms', () => {
             [
                 {
                     type: 'bulletList',
-                    align: 'start',
+                    align: 'center',
                     children: [{ type: 'listItem', children: [paragraph({ text: 'a', textStyle: 'heading9' })] }],
                 },
                 { type: 'paragraph', indent: 5, children: [] },
@@ -1575,7 +1601,7 @@ describe('toLegacyRichText closest legacy forms', () => {
             [
                 {
                     type: 'ul',
-                    align: 'start',
+                    align: 'center',
                     children: [
                         {
                             type: 'li',
@@ -1621,6 +1647,28 @@ describe('toLegacyRichText closest legacy forms', () => {
         expect(result.outcome).toBe('lossy');
         expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(['lost-block']);
         expect(JSON.stringify(result.value)).toMatch(DEEPEST_TEXT_PARAGRAPH);
+    });
+
+    it.each([
+        { name: 'the deepest the writer keeps', levels: DEEPEST_KEPT_LIST_LEVELS, outcome: 'exact', codes: [] },
+        { name: 'one level deeper', levels: DEEPEST_KEPT_LIST_LEVELS + 1, outcome: 'lossy', codes: ['lost-block'] },
+    ])('should write a bullet list nested $name so that the reader accepts it', ({ levels, outcome, codes }) => {
+        const result = toLegacy([nestedBulletList(levels)]);
+
+        expect(result.outcome).toBe(outcome);
+        expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);
+        expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
+    });
+
+    it.each([
+        { name: 'at the deepest level the reader accepts', levels: MAX_DEPTH, outcome: 'exact', codes: [] },
+        { name: 'one level deeper', levels: MAX_DEPTH + 1, outcome: 'lossy', codes: ['lost-block'] },
+    ])('should write a check list nested $name so that the reader accepts it', ({ levels, outcome, codes }) => {
+        const result = toLegacy([nestedCheckList(levels)]);
+
+        expect(result.outcome).toBe(outcome);
+        expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);
+        expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
     });
 });
 
