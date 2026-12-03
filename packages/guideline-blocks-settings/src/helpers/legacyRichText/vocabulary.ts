@@ -103,7 +103,10 @@ const KIND_BY_LEGACY_CATEGORY: Record<LegacyMentionCategory, MentionInline['kind
     all: 'all',
 };
 
-export const ACTIVE_COLUMN_BREAK = 'active';
+export type ColumnBreakValue = 'active' | 'inactive';
+
+export const ACTIVE_COLUMN_BREAK: ColumnBreakValue = 'active';
+export const INACTIVE_COLUMN_BREAK: ColumnBreakValue = 'inactive';
 
 export const isTextStyleName = (type: string): type is TextStyleName => {
     return Object.keys(TEXT_STYLE_NAMES).includes(type);
@@ -131,4 +134,20 @@ export const readMentionKind = (category: unknown): MentionKindReading => {
     }
 
     return { status: 'known', kind: KIND_BY_LEGACY_CATEGORY[category] };
+};
+
+/** Writes the legacy mention `category` of a new-format kind, or undefined when the table has none for it. */
+export const writeMentionCategory = (kind: unknown): LegacyMentionCategory | undefined => {
+    for (const category of Object.keys(KIND_BY_LEGACY_CATEGORY)) {
+        if (isLegacyMentionCategory(category) && KIND_BY_LEGACY_CATEGORY[category] === kind) {
+            return category;
+        }
+    }
+
+    // The new format also allows the kind to name a person explicitly, which is the category of the same name.
+    if (typeof kind === 'string' && isLegacyMentionCategory(kind)) {
+        return kind;
+    }
+
+    return undefined;
 };

@@ -51,10 +51,18 @@ export type LegacyRichTextReviewCode =
     | 'unknown-property';
 export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value' | 'reserved-type';
 export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
+export type LegacyRichTextLostCode =
+    | 'lost-document'
+    | 'lost-block'
+    | 'lost-inline'
+    | 'lost-mark'
+    | 'lost-property'
+    | 'lost-alignment';
 
 /** A finding about the input. It holds a code and a path only, never content from the source. */
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
+export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextLostCode>;
 
 export type MentionLookup = ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>) | { status: 'unknown' };
 export type ResolveMention = (kind: MentionInline['kind'], id: string) => MentionLookup;
@@ -80,6 +88,23 @@ export type ConvertLegacyRichTextResult =
           diagnostics: LegacyRichTextDiagnostic<LegacyRichTextUnsupportedCode>[];
       }
     | { outcome: 'invalid'; document: null; diagnostics: LegacyRichTextDiagnostic<LegacyRichTextInvalidCode>[] };
+
+export type ToLegacyRichTextOptions = {
+    /**
+     * Column count of the legacy editor; the first `columns - 1` column breaks are active and any later one is lost.
+     * A host that lays text out in columns must pass its column count.
+     * @default 1
+     */
+    columns?: number;
+};
+
+export type ToLegacyRichTextResult =
+    | { outcome: 'exact'; value: LegacyRichTextTree; diagnostics: [] }
+    | {
+          outcome: 'lossy';
+          value: LegacyRichTextTree;
+          diagnostics: [LegacyRichTextLostDiagnostic, ...LegacyRichTextLostDiagnostic[]];
+      };
 
 export type MentionText = (...parameters: Parameters<ResolveMention>) => string;
 

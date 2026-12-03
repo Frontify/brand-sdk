@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isSafeHref } from './link';
-import { type ConvertLegacyRichTextResult } from './types';
+import { toLegacyRichText } from './toLegacyRichText';
+import { type ConvertLegacyRichTextResult, type ToLegacyRichTextResult } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const OVER_LIMIT_MEBIBYTES = 6;
@@ -53,8 +54,28 @@ type ScalingResult = {
     ratio: number;
 };
 
+type WriteScalingOptions = {
+    createDocument: (size: number) => Parameters<typeof toLegacyRichText>[0];
+    size: number;
+};
+
+type WriteScalingResult = {
+    small: ToLegacyRichTextResult;
+    large: ToLegacyRichTextResult;
+    ratio: number;
+};
+
 const createNestedValue = (depth: number): string => {
     return `[${NESTED_OPEN.repeat(depth)}${LEAF}${NESTED_CLOSE.repeat(depth)}]`;
+};
+
+const createNestedArray = (depth: number): unknown[] => {
+    let nested: unknown[] = [];
+    for (let level = 0; level < depth; level++) {
+        nested = [nested];
+    }
+
+    return nested;
 };
 
 const createCheckItems = (levels: number): string => {
@@ -119,6 +140,36 @@ const measureScaling = ({ createValue, size }: ScalingOptions): ScalingResult =>
 
     const small = measureFastest(smallValue);
     const large = measureFastest(largeValue);
+
+    return {
+        small: small.result,
+        large: large.result,
+        ratio: large.cpuMilliseconds / Math.max(small.cpuMilliseconds, MIN_MEASURED_MILLISECONDS),
+    };
+};
+
+/** Writes the document RUNS_PER_SIZE times and keeps the fastest run, so the first run only warms up the JIT. */
+const measureFastestWrite = (
+    document: Parameters<typeof toLegacyRichText>[0],
+): CpuMeasurement<ToLegacyRichTextResult> => {
+    let fastest = measureCpu(() => toLegacyRichText(document));
+
+    for (let run = 1; run < RUNS_PER_SIZE; run++) {
+        const current = measureCpu(() => toLegacyRichText(document));
+        if (current.cpuMilliseconds < fastest.cpuMilliseconds) {
+            fastest = current;
+        }
+    }
+
+    return fastest;
+};
+
+const measureWriteScaling = ({ createDocument, size }: WriteScalingOptions): WriteScalingResult => {
+    const smallDocument = createDocument(size);
+    const largeDocument = createDocument(size * SCALE_FACTOR);
+
+    const small = measureFastestWrite(smallDocument);
+    const large = measureFastestWrite(largeDocument);
 
     return {
         small: small.result,
@@ -462,6 +513,76 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
     it('should still convert check items nested as deep as the limit', () => {
         expect(convertLegacyRichText(createCheckItems(MAX_CHECK_LEVEL)).outcome).toBe('exact');
     });
+});
+
+describe('toLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
+    it('should compare deeply nested undeclared marks of adjacent leaves without recursing in linear time', () => {
+        const { small, large, ratio } = measureWriteScaling({
+            createDocument: (depth) => ({
+                version: 1,
+                blocks: [
+                    {
+                        type: 'paragraph',
+                        children: [
+                            { text: 'a', x: createNestedArray(depth) },
+                            { text: 'b', x: createNestedArray(depth) },
+                        ],
+                    },
+                ],
+            }),
+            size: MARK_NESTING,
+        });
+
+        expect(small.outcome).toBe('exact');
+        expect(large.outcome).toBe('exact');
+        expect(large.value[0].children).toHaveLength(1);
+        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
+    });
+
+    it('should not write a long unparsable font colour, without backtracking, in linear time', () => {
+        const { small, large, ratio } = measureWriteScaling({
+            createDocument: (digits) => ({
+                version: 1,
+                blocks: [
+                    {
+                        type: 'paragraph',
+                        children: [{ text: 'a', fontColor: { color: `rgba(0,0,0,${'1'.repeat(digits)}x` } }],
+                    },
+                ],
+            }),
+            size: COLOR_DIGITS,
+        });
+
+        expect(small.outcome).toBe('lossy');
+        expect(large.outcome).toBe('lossy');
+        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
+    });
+
+    it('should not write a link whose href fails the safety check', () => {
+        const result = toLegacyRichText({
+            version: 1,
+            blocks: [{ type: 'paragraph', children: [{ text: 'Click', link: { href: 'javascript:alert(1)' } }] }],
+        });
+
+        expect(result).toEqual({
+            outcome: 'lossy',
+            value: [{ type: 'p', children: [{ text: 'Click' }] }],
+            diagnostics: [{ code: 'lost-mark', path: [0, 0] }],
+        });
+    });
+
+    it.each([null, 42, 'text', true, {}, { version: 1 }, { version: 1, blocks: 'text' }])(
+        'should refuse the document %j that is not an object with blocks without throwing',
+        (document) => {
+            const result: unknown = Reflect.apply(toLegacyRichText, undefined, [document]);
+
+            expect(result).toEqual({
+                outcome: 'lossy',
+                value: [],
+                diagnostics: [{ code: 'lost-document', path: [] }],
+            });
+        },
+    );
 });
 
 describe('isSafeHref with hostile input', () => {
