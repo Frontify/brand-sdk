@@ -1,5 +1,6 @@
 {
     "description": "read a lone line break tag as an empty document",
     "legacy": "<br />",
-    "document": []
+    "document": [],
+    "plainText": ""
 }

@@ -2,5 +2,6 @@
     "description": "read an empty string as an empty document, and write an empty document as an empty tree",
     "legacy": "",
     "document": [],
+    "plainText": "",
     "written": []
 }

@@ -1,0 +1,6 @@
+{
+    "description": "write the stored document null that is not a document as an empty tree",
+    "storedDocument": null,
+    "written": [],
+    "writeDiagnostics": [{ "code": "lost-document", "path": [] }]
+}

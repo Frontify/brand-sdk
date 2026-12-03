@@ -1,0 +1,57 @@
+{
+    "description": "read rgb, rgba and hex colours as a lowercase hex font colour",
+    "legacy": [
+        { "type": "p", "children": [{ "text": "Lorem", "color": "rgb(255, 0, 0)" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "rgba(255, 0, 0, 1)" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "rgba(255, 0, 0, 0.5)" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "#F00" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "#FF0000" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "#FF000080" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "#ff0000ff" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "rgba(255,0,0,.5)" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": " RGB( 1 , 2 , 3 ) " }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "rgba(255, 0, 0, 0)" }] }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff0000" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff0000" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff000080" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff0000" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff0000" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff000080" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff0000" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff000080" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#010203" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff000000" } }]
+        }
+    ]
+}

@@ -1,0 +1,40 @@
+{
+    "description": "read the children of a mention without a known category or a readable id like any inline element",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "mention",
+                    "category": "team",
+                    "id": 7,
+                    "children": [{ "text": "Child" }]
+                }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [{ "type": "mention", "id": 7, "children": [{ "text": "Child" }] }]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "mention", "category": "user", "children": [{ "text": "Child" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "mention",
+                    "category": "user",
+                    "id": { "nested": true },
+                    "children": [{ "text": "Child" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "unsupported",
+    "diagnostics": [{ "code": "reserved-type", "path": [0, 0] }],
+    "plainText": "Child\nChild\nChild\nChild"
+}

@@ -22,10 +22,6 @@ const toLegacy = (blocks: StoredBlock[]) => {
     return toLegacyRichText({ version: 1, blocks });
 };
 
-const expectExact = (blocks: StoredBlock[], expected: unknown): void => {
-    expect(toLegacy(blocks)).toEqual({ outcome: 'exact', value: expected, diagnostics: [] });
-};
-
 const checkItem = (text: string, ...nested: StoredBlock[]): StoredBlock => ({
     type: 'checkItem',
     children: [paragraph({ text }), ...nested],
@@ -96,30 +92,6 @@ describe('toLegacyRichText inline content', () => {
         ]);
     });
 
-    it.each([
-        { kind: undefined, category: 'user' },
-        { kind: 'user', category: 'user' },
-        { kind: 'group', category: 'group' },
-        { kind: 'all', category: 'all' },
-    ])(
-        'should write a mention of kind $kind with the category $category and its name as value',
-        ({ kind, category }) => {
-            expectExact(
-                [paragraph({ type: 'mention', id: 'user-1', username: '@one', name: 'One', kind })],
-                [
-                    {
-                        type: 'p',
-                        children: [
-                            { text: '' },
-                            { type: 'mention', value: 'One', category, id: 'user-1', children: [{ text: '' }] },
-                            { text: '' },
-                        ],
-                    },
-                ],
-            );
-        },
-    );
-
     it('should write the name of a mention as its value ahead of category and id', () => {
         const mention = {
             type: 'mention',
@@ -150,35 +122,6 @@ describe('toLegacyRichText content kept as stored', () => {
 
         expect(result).toEqual({ outcome: 'exact', value: written, diagnostics: [] });
         expect(JSON.stringify(result.value)).toBe(JSON.stringify(written));
-    });
-
-    it('should write an unknown legacy block that convert keeps whole back verbatim and exact', () => {
-        const legacy = [
-            { type: 'callout', note: 'kept', children: [{ text: 'Lorem', bold: true }] },
-            { type: 'p', children: [{ text: 'Ipsum' }] },
-        ];
-        const converted = convertLegacyRichText(JSON.stringify(legacy));
-
-        expect(converted.outcome).toBe('requires-review');
-        expect(toLegacyRichText(converted.document ?? { version: 1, blocks: [] })).toEqual({
-            outcome: 'exact',
-            value: legacy,
-            diagnostics: [],
-        });
-    });
-
-    it('should write an empty list that convert keeps with its active column break back exact', () => {
-        const legacy = [
-            { type: 'ul', breakAfterColumn: 'active', children: [] },
-            { type: 'p', children: [{ text: 'Ipsum' }] },
-        ];
-        const converted = convertLegacyRichText(JSON.stringify(legacy));
-
-        expect(toLegacyRichText(converted.document ?? { version: 1, blocks: [] }, { columns: 2 })).toEqual({
-            outcome: 'exact',
-            value: legacy,
-            diagnostics: [],
-        });
     });
 
     it('should write undeclared keys of known blocks back after the declared keys and before children', () => {
@@ -293,77 +236,6 @@ describe('toLegacyRichText unknown content deep where it is written', () => {
         expect(result.outcome).toBe(outcome);
         expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);
         expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
-    });
-});
-
-describe('toLegacyRichText links', () => {
-    it.each([
-        { openInNewTab: true, target: '_blank' },
-        { openInNewTab: undefined, target: '_self' },
-    ])('should write the target $target for openInNewTab $openInNewTab', ({ openInNewTab, target }) => {
-        expectExact(
-            [paragraph({ text: 'a', link: { href: '/page', openInNewTab } })],
-            [
-                {
-                    type: 'p',
-                    children: [
-                        { text: '' },
-                        { type: 'a', url: '/page', target, children: [{ text: 'a' }] },
-                        { text: '' },
-                    ],
-                },
-            ],
-        );
-    });
-
-    it('should keep a same-tab button same-tab through a round trip', () => {
-        const legacy = JSON.stringify([
-            {
-                type: 'p',
-                children: [
-                    { text: '' },
-                    {
-                        type: 'button',
-                        url: '/page',
-                        target: '_self',
-                        buttonStyle: 'secondary',
-                        children: [{ text: 'Go' }],
-                    },
-                    { text: '' },
-                ],
-            },
-        ]);
-        const converted = convertLegacyRichText(legacy);
-
-        expect(converted.outcome).toBe('exact');
-        const written = toLegacyRichText(converted.document ?? { version: 1, blocks: [] });
-
-        const expected: unknown = JSON.parse(legacy);
-        expect(written).toEqual({ outcome: 'exact', value: expected, diagnostics: [] });
-    });
-
-    it('should write a button without a target as a new-tab button', () => {
-        const converted = convertLegacyRichText(
-            JSON.stringify([{ type: 'p', children: [{ type: 'button', url: '/page', children: [{ text: 'Go' }] }] }]),
-        );
-        const written = toLegacyRichText(converted.document ?? { version: 1, blocks: [] });
-
-        expect(written.value).toEqual([
-            {
-                type: 'p',
-                children: [
-                    { text: '' },
-                    {
-                        type: 'button',
-                        url: '/page',
-                        target: '_blank',
-                        buttonStyle: 'primary',
-                        children: [{ text: 'Go' }],
-                    },
-                    { text: '' },
-                ],
-            },
-        ]);
     });
 });
 

@@ -1,0 +1,57 @@
+{
+    "description": "read the lines of a nested list in order without a line for the list item",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        { "type": "lic", "children": [{ "text": "one" }] },
+                        {
+                            "type": "ul",
+                            "children": [
+                                {
+                                    "type": "li",
+                                    "children": [
+                                        { "type": "lic", "children": [{ "text": "nested" }] }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "two" }] }] }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [
+                        { "type": "paragraph", "children": [{ "text": "one" }] },
+                        {
+                            "type": "bulletList",
+                            "children": [
+                                {
+                                    "type": "listItem",
+                                    "children": [
+                                        { "type": "paragraph", "children": [{ "text": "nested" }] }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "listItem",
+                    "children": [{ "type": "paragraph", "children": [{ "text": "two" }] }]
+                }
+            ]
+        }
+    ],
+    "plainText": "one\nnested\ntwo"
+}

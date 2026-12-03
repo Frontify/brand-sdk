@@ -1,5 +1,5 @@
 {
-    "description": "default a button to the primary appearance in a new tab",
+    "description": "default a button to the primary appearance in a new tab, and write it back with both",
     "legacy": [
         {
             "type": "p",
@@ -24,6 +24,22 @@
                         "openInNewTab": true
                     }
                 }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                {
+                    "type": "button",
+                    "url": "https://example.com/go",
+                    "target": "_blank",
+                    "buttonStyle": "primary",
+                    "children": [{ "text": "Go" }]
+                },
+                { "text": "" }
             ]
         }
     ]

@@ -1,0 +1,7 @@
+{
+    "description": "refuse a JSON string that is not a list",
+    "legacy": "\"Lorem\"",
+    "outcome": "invalid",
+    "diagnostics": [{ "code": "invalid-value", "path": [] }],
+    "plainText": null
+}

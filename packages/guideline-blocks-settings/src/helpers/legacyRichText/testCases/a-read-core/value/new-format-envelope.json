@@ -2,5 +2,6 @@
     "description": "refuse the JSON value {\"version\":1,\"blocks\":[]} that is not a list",
     "legacy": "{\"version\":1,\"blocks\":[]}",
     "outcome": "invalid",
-    "diagnostics": [{ "code": "invalid-value", "path": [] }]
+    "diagnostics": [{ "code": "invalid-value", "path": [] }],
+    "plainText": null
 }

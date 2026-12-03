@@ -1,0 +1,6 @@
+{
+    "description": "read an empty list as an empty document",
+    "legacy": [],
+    "document": [],
+    "plainText": ""
+}

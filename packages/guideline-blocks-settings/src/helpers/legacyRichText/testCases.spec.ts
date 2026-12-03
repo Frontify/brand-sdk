@@ -14,10 +14,14 @@ import {
     toStoredValue,
     writeSideOf,
 } from './testCases';
+import { toLegacyPlainText } from './toLegacyPlainText';
 import { toLegacyRichText } from './toLegacyRichText';
-import { type ResolveMention } from './types';
+import { type MentionText, type ResolveMention } from './types';
 
 const ROW_TAGS = ['a-read-core', 'b-read-inline', 'c-write'] as const;
+const PERSON_KIND = 'person';
+
+const mentionText: MentionText = (kind, id) => `${kind ?? PERSON_KIND}:${id}`;
 
 const readResolveMention = (read: ReadSide): ResolveMention | undefined => {
     const { mentions } = read;
@@ -39,6 +43,10 @@ const expectReadSide = (read: ReadSide): void => {
     const result = convertLegacyRichText(toStoredValue(read.input), { resolveMention: readResolveMention(read) });
 
     expect(result).toStrictEqual({ outcome: read.outcome, document: read.document, diagnostics: read.diagnostics });
+
+    if (read.plainText !== undefined) {
+        expect(toLegacyPlainText(toStoredValue(read.input), { mentionText })).toStrictEqual(read.plainText);
+    }
 };
 
 const expectWriteSide = (write: WriteSide): void => {
@@ -124,6 +132,10 @@ describe('test case row reader', () => {
         );
     });
 
+    it('should reject a plain text that is neither a string nor null', () => {
+        expect(() => parseRow(ROW_ID, { ...READ_RECORD, plainText: 1 })).toThrow('"plainText" must be a string');
+    });
+
     it('should reject a mentions answer without a name', () => {
         const record = { ...READ_RECORD, mentions: { 'user-1': { username: 'lorem' } } };
 
@@ -150,6 +162,7 @@ describe('test case row reader', () => {
                 outcome: 'exact',
                 document: { version: 1, blocks: LOREM_BLOCKS },
                 diagnostics: [],
+                plainText: undefined,
             },
             write: {
                 storedDocument: { version: 1, blocks: LOREM_BLOCKS },

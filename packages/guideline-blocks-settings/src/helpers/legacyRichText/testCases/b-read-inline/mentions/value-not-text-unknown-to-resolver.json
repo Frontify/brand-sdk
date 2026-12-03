@@ -1,0 +1,29 @@
+{
+    "description": "leave the name empty when an unresolved mention has a value that is not text",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "mention",
+                    "value": 5,
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                }
+            ]
+        }
+    ],
+    "mentions": {},
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "type": "mention", "id": "user-1", "username": "", "name": "" }]
+        }
+    ],
+    "diagnostics": [
+        { "code": "unknown-property", "path": [0, 0] },
+        { "code": "mention-unresolved", "path": [0, 0] }
+    ]
+}

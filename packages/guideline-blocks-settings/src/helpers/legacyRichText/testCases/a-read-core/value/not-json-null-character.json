@@ -1,0 +1,6 @@
+{
+    "description": "refuse the string \"\\u0000\" that is not JSON as an html value",
+    "legacy": "\u0000",
+    "outcome": "unsupported",
+    "diagnostics": [{ "code": "html-value", "path": [] }]
+}

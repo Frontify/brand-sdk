@@ -1,0 +1,14 @@
+{
+    "description": "read an unknown element type as a block",
+    "legacy": [
+        { "type": "p", "children": [{ "text": "Lorem" }] },
+        { "type": "callout", "children": [{ "text": "ipsum" }] }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        { "type": "paragraph", "children": [{ "text": "Lorem" }] },
+        { "type": "callout", "children": [{ "text": "ipsum" }] }
+    ],
+    "diagnostics": [{ "code": "unknown-element", "path": [1] }],
+    "plainText": "Lorem\nipsum"
+}

@@ -1,0 +1,13 @@
+{
+    "description": "read one line from the text leaves of a paragraph",
+    "legacy": [
+        { "type": "p", "children": [{ "text": "Lorem " }, { "text": "ipsum", "bold": true }] }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem " }, { "text": "ipsum", "bold": true }]
+        }
+    ],
+    "plainText": "Lorem ipsum"
+}

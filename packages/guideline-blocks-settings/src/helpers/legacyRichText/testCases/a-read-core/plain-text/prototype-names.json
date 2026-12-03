@@ -1,0 +1,10 @@
+{
+    "description": "read prototype property names as plain names",
+    "legacy": [
+        { "type": "__proto__", "children": [{ "text": "a" }] },
+        { "type": "mention", "category": "__proto__", "id": 1, "children": [{ "text": "b" }] }
+    ],
+    "outcome": "unsupported",
+    "diagnostics": [{ "code": "reserved-type", "path": [1] }],
+    "plainText": "a\nb"
+}

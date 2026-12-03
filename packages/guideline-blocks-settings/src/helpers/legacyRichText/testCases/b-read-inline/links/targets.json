@@ -1,0 +1,91 @@
+{
+    "description": "read the targets _blank and _new as a new tab and every other target as the same tab",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "target": "_blank",
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "/page", "target": "_new", "children": [{ "text": "Page" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "/page", "target": "_self", "children": [{ "text": "Page" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "/page", "target": "_top", "children": [{ "text": "Page" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "target": "_parent",
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "/page", "target": "frame", "children": [{ "text": "Page" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "/page", "target": "", "children": [{ "text": "Page" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": "/page", "children": [{ "text": "Page" }] }]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "/page", "target": null, "children": [{ "text": "Page" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "/page", "target": 1, "children": [{ "text": "Page" }] }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Page", "link": { "href": "/page", "openInNewTab": true } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Page", "link": { "href": "/page", "openInNewTab": true } }]
+        },
+        { "type": "paragraph", "children": [{ "text": "Page", "link": { "href": "/page" } }] },
+        { "type": "paragraph", "children": [{ "text": "Page", "link": { "href": "/page" } }] },
+        { "type": "paragraph", "children": [{ "text": "Page", "link": { "href": "/page" } }] },
+        { "type": "paragraph", "children": [{ "text": "Page", "link": { "href": "/page" } }] },
+        { "type": "paragraph", "children": [{ "text": "Page", "link": { "href": "/page" } }] },
+        { "type": "paragraph", "children": [{ "text": "Page", "link": { "href": "/page" } }] },
+        { "type": "paragraph", "children": [{ "text": "Page", "link": { "href": "/page" } }] },
+        { "type": "paragraph", "children": [{ "text": "Page", "link": { "href": "/page" } }] }
+    ]
+}

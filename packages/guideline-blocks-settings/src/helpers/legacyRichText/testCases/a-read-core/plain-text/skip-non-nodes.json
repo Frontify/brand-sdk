@@ -1,0 +1,24 @@
+{
+    "description": "skip nodes that are neither a text nor an element",
+    "legacy": [
+        null,
+        42,
+        "Lorem",
+        [{ "text": "nested array" }],
+        { "type": "p", "children": "ipsum" },
+        { "type": "p" },
+        { "text": 7 },
+        {
+            "type": "p",
+            "children": [
+                { "text": "kept" },
+                null,
+                true,
+                { "type": 7, "children": [{ "text": "skipped" }] }
+            ]
+        }
+    ],
+    "outcome": "invalid",
+    "diagnostics": [{ "code": "invalid-node", "path": [0] }],
+    "plainText": "kept"
+}

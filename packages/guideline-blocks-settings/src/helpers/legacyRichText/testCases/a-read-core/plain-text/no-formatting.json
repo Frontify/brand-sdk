@@ -1,0 +1,43 @@
+{
+    "description": "read no marks, list markers, alignment or link urls",
+    "legacy": [
+        {
+            "type": "p",
+            "align": "center",
+            "children": [{ "text": "Lorem", "bold": true, "color": "#ff0000" }]
+        },
+        {
+            "type": "ol",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "item" }] }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "https://example.com", "children": [{ "text": "link" }] }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "align": "center",
+            "children": [{ "text": "Lorem", "bold": true, "fontColor": { "color": "#ff0000" } }]
+        },
+        {
+            "type": "numberedList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [{ "type": "paragraph", "children": [{ "text": "item" }] }]
+                }
+            ]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "link", "link": { "href": "https://example.com" } }]
+        }
+    ],
+    "plainText": "Lorem\nitem\nlink"
+}

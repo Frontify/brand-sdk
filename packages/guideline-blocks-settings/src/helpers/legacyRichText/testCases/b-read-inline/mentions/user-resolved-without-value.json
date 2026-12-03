@@ -1,0 +1,23 @@
+{
+    "description": "accept a resolved mention without a value",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "mention",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                }
+            ]
+        }
+    ],
+    "mentions": { "user-1": { "username": "@ada", "name": "Ada" } },
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "type": "mention", "id": "user-1", "username": "@ada", "name": "Ada" }]
+        }
+    ]
+}

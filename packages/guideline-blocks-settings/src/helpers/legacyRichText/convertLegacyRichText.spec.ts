@@ -57,37 +57,14 @@ const readTextLeafMarks = (block: unknown, key: string): unknown[] => {
 const readNested = (mark: unknown): unknown => Reflect.get(Object(mark), 'nested');
 
 const treeFixtures = LEGACY_FIXTURES.filter((fixture) => fixture.legacy.startsWith('['));
-const reviewFixtures = LEGACY_FIXTURES.filter((fixture) => fixture.expectedOutcome === 'requires-review');
-const refusedFixtures = LEGACY_FIXTURES.filter(
-    (fixture) => fixture.expectedOutcome === 'unsupported' || fixture.expectedOutcome === 'invalid',
-);
 
 describe('convertLegacyRichText fixtures', () => {
-    it.each([
-        { name: 'tree', fixtures: treeFixtures },
-        { name: 'review', fixtures: reviewFixtures },
-        { name: 'refused', fixtures: refusedFixtures },
-    ])('should find the $name fixtures', ({ fixtures }) => {
-        expect(fixtures.length).toBeGreaterThan(0);
+    it('should find the tree fixtures', () => {
+        expect(treeFixtures.length).toBeGreaterThan(0);
     });
 });
 
 describe('convertLegacyRichText stored values', () => {
-    it.each([
-        { name: 'undefined', value: undefined },
-        { name: 'null', value: null },
-        { name: 'an empty string', value: '' },
-        { name: 'the string null', value: 'null' },
-        { name: 'a lone line break tag', value: '<br />' },
-        { name: 'an empty list', value: '[]' },
-    ])('should read $name as an empty document', ({ value }) => {
-        expect(convertLegacyRichText(value)).toEqual({
-            outcome: 'exact',
-            document: { version: 1, blocks: [] },
-            diagnostics: [],
-        });
-    });
-
     it('should refuse a value over the byte limit before reading it', () => {
         const value = 'a'.repeat(MAX_DOCUMENT_MEBIBYTES * BYTES_PER_MEBIBYTE + 1);
 
@@ -103,7 +80,6 @@ describe('convertLegacyRichText stored values', () => {
 
         expect(convertLegacyRichText(value).outcome).toBe('unsupported');
     });
-
     it.todo('should return a value that is already a new-format document unchanged');
     it.todo('should validate the converted document against the plugins the editor can hold');
     it.todo('should keep a new-format document byte for byte');
@@ -152,169 +128,6 @@ describe('convertLegacyRichText mapping', () => {
             },
             diagnostics: [],
         });
-    });
-
-    it('should accept the stored value of a mention without reporting it or copying it', () => {
-        const resolveMention: ResolveMention = (): MentionLookup => {
-            return { status: 'resolved', username: '@ada', name: 'Ada' };
-        };
-
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [
-                        {
-                            type: 'mention',
-                            value: 'Old Label',
-                            category: 'user',
-                            id: 'user-1',
-                            children: [{ text: '' }],
-                        },
-                    ],
-                },
-            ],
-            resolveMention,
-        );
-
-        expect(result).toEqual({
-            outcome: 'exact',
-            document: {
-                version: 1,
-                blocks: [
-                    { type: 'paragraph', children: [{ type: 'mention', id: 'user-1', username: '@ada', name: 'Ada' }] },
-                ],
-            },
-            diagnostics: [],
-        });
-        expect(JSON.stringify(result.document)).not.toContain('Old Label');
-    });
-
-    it.each([{ value: { a: 1 } }, { value: 5 }, { value: null }, { value: ['x'] }])(
-        'should report a mention value of $value that is not text',
-        ({ value }) => {
-            const resolveMention: ResolveMention = (): MentionLookup => {
-                return { status: 'resolved', username: '@ada', name: 'Ada' };
-            };
-
-            const result = convertTree(
-                [
-                    {
-                        type: 'p',
-                        children: [
-                            { type: 'mention', value, category: 'user', id: 'user-1', children: [{ text: '' }] },
-                        ],
-                    },
-                ],
-                resolveMention,
-            );
-
-            expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0, 0] }]);
-        },
-    );
-
-    it('should accept a mention without a value', () => {
-        const resolveMention: ResolveMention = (): MentionLookup => {
-            return { status: 'resolved', username: '@ada', name: 'Ada' };
-        };
-
-        const result = convertTree(
-            [{ type: 'p', children: [{ type: 'mention', category: 'user', id: 'user-1', children: [{ text: '' }] }] }],
-            resolveMention,
-        );
-
-        expect(result.outcome).toBe('exact');
-        expect(result.diagnostics).toEqual([]);
-    });
-
-    it('should review a mention the resolver does not know', () => {
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [{ type: 'mention', category: 'group', id: 'group-9', children: [{ text: '' }] }],
-                },
-            ],
-            () => ({ status: 'unknown' }),
-        );
-
-        expect(result.diagnostics).toEqual([{ code: 'mention-unresolved', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'paragraph',
-                children: [{ type: 'mention', id: 'group-9', username: '', name: '', kind: 'group' }],
-            },
-        ]);
-    });
-
-    it('should use the stored value as the name when the resolver does not know the mention', () => {
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [
-                        {
-                            type: 'mention',
-                            value: 'Old Label',
-                            category: 'user',
-                            id: 'user-1',
-                            children: [{ text: '' }],
-                        },
-                    ],
-                },
-            ],
-            () => ({ status: 'unknown' }),
-        );
-
-        expect(result.diagnostics).toEqual([{ code: 'mention-unresolved', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([
-            { type: 'paragraph', children: [{ type: 'mention', id: 'user-1', username: '', name: 'Old Label' }] },
-        ]);
-    });
-
-    it('should keep the resolver names over the stored value for a resolved mention', () => {
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [
-                        {
-                            type: 'mention',
-                            value: 'Old Label',
-                            category: 'user',
-                            id: 'user-1',
-                            children: [{ text: '' }],
-                        },
-                    ],
-                },
-            ],
-            () => ({ status: 'resolved', username: '@ada', name: 'Ada' }),
-        );
-
-        expect(result.diagnostics).toEqual([]);
-        expect(result.document?.blocks).toEqual([
-            { type: 'paragraph', children: [{ type: 'mention', id: 'user-1', username: '@ada', name: 'Ada' }] },
-        ]);
-    });
-
-    it('should leave the name empty when an unresolved mention has a value that is not text', () => {
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [{ type: 'mention', value: 5, category: 'user', id: 'user-1', children: [{ text: '' }] }],
-                },
-            ],
-            () => ({ status: 'unknown' }),
-        );
-
-        expect(result.diagnostics).toEqual([
-            { code: 'unknown-property', path: [0, 0] },
-            { code: 'mention-unresolved', path: [0, 0] },
-        ]);
-        expect(result.document?.blocks).toEqual([
-            { type: 'paragraph', children: [{ type: 'mention', id: 'user-1', username: '', name: '' }] },
-        ]);
     });
 
     it('should keep a block with an extra property whole as an undeclared key', () => {
@@ -383,21 +196,6 @@ describe('convertLegacyRichText alignment', () => {
 });
 
 describe('convertLegacyRichText diagnostics', () => {
-    it.each(reviewFixtures)('should report the review code of the fixture $id', (fixture) => {
-        const result = convertLegacyRichText(fixture.legacy);
-
-        expect(result.outcome).toBe('requires-review');
-        expect(result.diagnostics).toEqual(fixture.expectedDiagnostics);
-    });
-
-    it.each(refusedFixtures)('should report the code of the refused fixture $id without a document', (fixture) => {
-        const result = convertLegacyRichText(fixture.legacy);
-
-        expect(result.outcome).toBe(fixture.expectedOutcome);
-        expect(result.document).toBeNull();
-        expect(result.diagnostics).toEqual(fixture.expectedDiagnostics);
-    });
-
     it.each(treeFixtures)('should keep text, urls and ids of the fixture $id out of its diagnostics', (fixture) => {
         const result = convertLegacyRichText(fixture.legacy);
         const diagnostics = JSON.stringify(result.diagnostics);
@@ -406,6 +204,36 @@ describe('convertLegacyRichText diagnostics', () => {
         for (const source of collectSourceStrings(parsed)) {
             expect(diagnostics).not.toContain(source);
         }
+    });
+});
+
+describe('convertLegacyRichText prototype keys', () => {
+    it.each(['__proto__', 'constructor', 'prototype', 'toString'])(
+        'should keep the key %s as plain data and leave prototypes untouched',
+        (key) => {
+            const value = `[{"type":"p","${key}":{"polluted":true},"children":[{"text":"Lorem","${key}":{"polluted":true}}]}]`;
+            const result = convertLegacyRichText(value);
+            const block = result.document?.blocks[0];
+
+            expect(result.outcome).toBe('requires-review');
+            expect(result.diagnostics).toEqual([
+                { code: 'unknown-property', path: [0] },
+                { code: 'unknown-property', path: [0, 0] },
+            ]);
+            expect(block).toBeDefined();
+            expect(Object.getPrototypeOf(block)).toBe(Object.prototype);
+            expect(Object.keys(block ?? {})).toContain(key);
+            expect(Reflect.get({}, 'polluted')).toBeUndefined();
+        },
+    );
+
+    it('should keep a __proto__ key inside an unknown element as plain data', () => {
+        const value = '[{"type":"emoji","__proto__":{"polluted":true},"children":[{"text":""}]}]';
+        const block = convertLegacyRichText(value).document?.blocks[0];
+
+        expect(Object.getPrototypeOf(block)).toBe(Object.prototype);
+        expect(Object.keys(block ?? {})).toEqual(['type', '__proto__', 'children']);
+        expect(Reflect.get({}, 'polluted')).toBeUndefined();
     });
 });
 

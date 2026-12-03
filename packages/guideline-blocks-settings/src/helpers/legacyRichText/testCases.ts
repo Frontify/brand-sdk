@@ -7,6 +7,7 @@ import {
     type LegacyRichTextDiagnostic,
     type LegacyRichTextTree,
     type MentionLookup,
+    type ToLegacyPlainTextResult,
     type ToLegacyRichTextOptions,
     type ToLegacyRichTextResult,
 } from './types';
@@ -34,13 +35,14 @@ const ROW_KEYS = [
     'outcome',
     'document',
     'diagnostics',
+    'plainText',
     'storedDocument',
     'columns',
     'written',
     'writeDiagnostics',
 ];
 const WRITE_ONLY_KEYS = ['storedDocument', 'columns', 'writeDiagnostics'];
-const READ_ONLY_KEYS = ['mentions', 'outcome', 'diagnostics'];
+const READ_ONLY_KEYS = ['mentions', 'outcome', 'diagnostics', 'plainText'];
 const MENTION_ANSWER_KEYS = ['username', 'name'];
 const CENSUS_ENTRY_KEYS = ['feature', 'row', 'treatment'];
 const NORMALISED_ENTRY_KEYS = [...CENSUS_ENTRY_KEYS, 'normalisation'];
@@ -71,6 +73,8 @@ export type ReadSide = {
     /** The whole document, or null when the outcome refuses the value. */
     document: unknown;
     diagnostics: CaseDiagnostic[];
+    /** What `toLegacyPlainText` reads from the stored value. Absent means the row does not check it. */
+    plainText?: ToLegacyPlainTextResult;
 };
 
 /** A stored document and what `toLegacyRichText` makes of it. The stored document is any JSON, on purpose. */
@@ -288,6 +292,24 @@ const readDocument = (id: string, record: CaseRecord, outcome: ConvertOutcome): 
     return wrapBlocks(readTree(id, record, 'document'));
 };
 
+/** A row writes the text as a string and no legacy tree as null. */
+const readPlainText = (id: string, record: CaseRecord): ToLegacyPlainTextResult | undefined => {
+    const value = record.plainText;
+    if (value === undefined) {
+        return undefined;
+    }
+
+    if (value === null) {
+        return { status: 'no-legacy-tree' };
+    }
+
+    if (typeof value !== 'string') {
+        return fail(id, '"plainText" must be a string, or null for no legacy tree');
+    }
+
+    return { status: 'text', text: value };
+};
+
 const readReadSide = (id: string, record: CaseRecord): ReadSide => {
     const outcome = readOutcome(id, record);
 
@@ -297,6 +319,7 @@ const readReadSide = (id: string, record: CaseRecord): ReadSide => {
         outcome,
         document: readDocument(id, record, outcome),
         diagnostics: readOptionalDiagnostics(id, record, 'diagnostics'),
+        plainText: readPlainText(id, record),
     };
 };
 

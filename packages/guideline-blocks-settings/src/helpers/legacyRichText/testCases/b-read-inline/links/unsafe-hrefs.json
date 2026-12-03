@@ -1,0 +1,258 @@
+{
+    "description": "drop every unsafe link address and review it",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "javascript:alert(1)", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "JavaScript:alert(1)", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": " javascript:alert(1)", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "java\tscript:alert(1)", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "java\nscript:alert(1)", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "data:text/html,lorem", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "vbscript:msgbox(1)", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "file:///etc/passwd", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "https://example.com/\u0007bell",
+                    "children": [{ "text": "Link" }]
+                }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "https://example.com/\u0085next",
+                    "children": [{ "text": "Link" }]
+                }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "children": [{ "text": "Link" }]
+                }
+            ]
+        },
+        { "type": "p", "children": [{ "type": "a", "url": "", "children": [{ "text": "Link" }] }] },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": " //user:pw@h", "children": [{ "text": "Link" }] }]
+        },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": " \\\\u@h", "children": [{ "text": "Link" }] }]
+        },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": " javascript:x", "children": [{ "text": "Link" }] }]
+        },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": "//user@h/x ", "children": [{ "text": "Link" }] }]
+        },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": " \t", "children": [{ "text": "Link" }] }]
+        },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": "   ", "children": [{ "text": "Link" }] }]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "//user:pw@evil.example/", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "\\\\user@evil.example", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": "/\\u@h", "children": [{ "text": "Link" }] }]
+        },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": "///u@h", "children": [{ "text": "Link" }] }]
+        },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": "\\/u@h", "children": [{ "text": "Link" }] }]
+        },
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "https://user:secret@example.com",
+                    "children": [{ "text": "Link" }]
+                }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "http://user@example.com", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "https://:secret@example.com",
+                    "children": [{ "text": "Link" }]
+                }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "https:user@example.com", "children": [{ "text": "Link" }] }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "https:/\\user@example.com",
+                    "children": [{ "text": "Link" }]
+                }
+            ]
+        },
+        { "type": "p", "children": [{ "type": "a", "children": [{ "text": "Link" }] }] },
+        {
+            "type": "p",
+            "children": [{ "type": "a", "url": null, "children": [{ "text": "Link" }] }]
+        },
+        { "type": "p", "children": [{ "type": "a", "url": 1, "children": [{ "text": "Link" }] }] },
+        { "type": "p", "children": [{ "type": "a", "url": {}, "children": [{ "text": "Link" }] }] },
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": ["https://example.com"], "children": [{ "text": "Link" }] }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] },
+        { "type": "paragraph", "children": [{ "text": "Link" }] }
+    ],
+    "diagnostics": [
+        { "code": "link-unsafe", "path": [0, 0] },
+        { "code": "link-unsafe", "path": [1, 0] },
+        { "code": "link-unsafe", "path": [2, 0] },
+        { "code": "link-unsafe", "path": [3, 0] },
+        { "code": "link-unsafe", "path": [4, 0] },
+        { "code": "link-unsafe", "path": [5, 0] },
+        { "code": "link-unsafe", "path": [6, 0] },
+        { "code": "link-unsafe", "path": [7, 0] },
+        { "code": "link-unsafe", "path": [8, 0] },
+        { "code": "link-unsafe", "path": [9, 0] },
+        { "code": "link-unsafe", "path": [10, 0] },
+        { "code": "link-unsafe", "path": [11, 0] },
+        { "code": "link-unsafe", "path": [12, 0] },
+        { "code": "link-unsafe", "path": [13, 0] },
+        { "code": "link-unsafe", "path": [14, 0] },
+        { "code": "link-unsafe", "path": [15, 0] },
+        { "code": "link-unsafe", "path": [16, 0] },
+        { "code": "link-unsafe", "path": [17, 0] },
+        { "code": "link-unsafe", "path": [18, 0] },
+        { "code": "link-unsafe", "path": [19, 0] },
+        { "code": "link-unsafe", "path": [20, 0] },
+        { "code": "link-unsafe", "path": [21, 0] },
+        { "code": "link-unsafe", "path": [22, 0] },
+        { "code": "link-unsafe", "path": [23, 0] },
+        { "code": "link-unsafe", "path": [24, 0] },
+        { "code": "link-unsafe", "path": [25, 0] },
+        { "code": "link-unsafe", "path": [26, 0] },
+        { "code": "link-unsafe", "path": [27, 0] },
+        { "code": "link-unsafe", "path": [28, 0] },
+        { "code": "link-unsafe", "path": [29, 0] },
+        { "code": "link-unsafe", "path": [30, 0] },
+        { "code": "link-unsafe", "path": [31, 0] },
+        { "code": "link-unsafe", "path": [32, 0] }
+    ]
+}

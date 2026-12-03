@@ -1,0 +1,11 @@
+{
+    "description": "not write a link whose address is unsafe",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Click", "link": { "href": "javascript:alert(1)" } }]
+        }
+    ],
+    "written": [{ "type": "p", "children": [{ "text": "Click" }] }],
+    "writeDiagnostics": [{ "code": "lost-mark", "path": [0, 0] }]
+}

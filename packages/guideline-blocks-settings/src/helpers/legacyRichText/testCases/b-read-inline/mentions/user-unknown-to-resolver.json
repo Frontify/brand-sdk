@@ -1,0 +1,26 @@
+{
+    "description": "use the stored value as the name when the resolver does not know the mention",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "mention",
+                    "value": "Old Label",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                }
+            ]
+        }
+    ],
+    "mentions": {},
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "type": "mention", "id": "user-1", "username": "", "name": "Old Label" }]
+        }
+    ],
+    "diagnostics": [{ "code": "mention-unresolved", "path": [0, 0] }]
+}

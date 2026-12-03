@@ -1,0 +1,6 @@
+{
+    "description": "refuse text that is null as an invalid node at its path",
+    "legacy": [{ "type": "p", "children": [{ "text": null }] }],
+    "outcome": "invalid",
+    "diagnostics": [{ "code": "invalid-node", "path": [0, 0] }]
+}

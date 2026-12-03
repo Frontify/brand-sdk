@@ -1,0 +1,41 @@
+{
+    "description": "convert a same-tab button and write it back unchanged",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                {
+                    "type": "button",
+                    "url": "/page",
+                    "target": "_self",
+                    "buttonStyle": "secondary",
+                    "children": [{ "text": "Go" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Go", "link": { "href": "/page", "appearance": "secondary" } }]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                {
+                    "type": "button",
+                    "url": "/page",
+                    "target": "_self",
+                    "buttonStyle": "secondary",
+                    "children": [{ "text": "Go" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ]
+}

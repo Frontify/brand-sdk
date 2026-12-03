@@ -1,0 +1,6 @@
+{
+    "description": "refuse the string \"<\" that is not JSON as an html value",
+    "legacy": "<",
+    "outcome": "unsupported",
+    "diagnostics": [{ "code": "html-value", "path": [] }]
+}

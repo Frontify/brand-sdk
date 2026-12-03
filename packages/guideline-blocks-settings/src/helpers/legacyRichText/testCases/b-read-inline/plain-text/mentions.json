@@ -1,0 +1,74 @@
+{
+    "description": "read a person, group and all mention through the mention text",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "mention",
+                    "category": "user",
+                    "id": 7,
+                    "value": "Ignored",
+                    "children": [{ "text": "Child" }]
+                }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "mention",
+                    "category": "group",
+                    "id": 7,
+                    "value": "Ignored",
+                    "children": [{ "text": "Child" }]
+                }
+            ]
+        },
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "mention",
+                    "category": "all",
+                    "id": 7,
+                    "value": "Ignored",
+                    "children": [{ "text": "Child" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "Hi " },
+                { "type": "mention", "id": "7", "username": "", "name": "Ignored" }
+            ]
+        },
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "Hi " },
+                { "type": "mention", "id": "7", "username": "", "name": "Ignored", "kind": "group" }
+            ]
+        },
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "Hi " },
+                { "type": "mention", "id": "7", "username": "", "name": "Ignored", "kind": "all" }
+            ]
+        }
+    ],
+    "diagnostics": [
+        { "code": "mention-unresolved", "path": [0, 1] },
+        { "code": "mention-unresolved", "path": [1, 1] },
+        { "code": "mention-unresolved", "path": [2, 1] }
+    ],
+    "plainText": "Hi person:7\nHi group:7\nHi all:7"
+}

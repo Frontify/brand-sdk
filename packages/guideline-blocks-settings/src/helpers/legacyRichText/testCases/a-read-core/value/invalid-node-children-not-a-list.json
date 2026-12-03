@@ -1,0 +1,6 @@
+{
+    "description": "refuse an element whose children are not a list as an invalid node at its path",
+    "legacy": [{ "type": "p", "children": {} }],
+    "outcome": "invalid",
+    "diagnostics": [{ "code": "invalid-node", "path": [0] }]
+}

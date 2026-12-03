@@ -1,0 +1,6 @@
+{
+    "description": "refuse a string as an invalid node at its path",
+    "legacy": ["Lorem"],
+    "outcome": "invalid",
+    "diagnostics": [{ "code": "invalid-node", "path": [0] }]
+}

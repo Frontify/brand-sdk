@@ -1,0 +1,42 @@
+{
+    "description": "not write a font colour that cannot be read",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "not a colour" } }]
+        },
+        { "type": "paragraph", "children": [{ "text": "Lorem", "fontColor": { "color": "" } }] },
+        { "type": "paragraph", "children": [{ "text": "Lorem", "fontColor": { "color": "#12" } }] },
+        { "type": "paragraph", "children": [{ "text": "Lorem", "fontColor": { "color": "fff" } }] },
+        { "type": "paragraph", "children": [{ "text": "Lorem", "fontColor": { "color": "bad" } }] },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "face" } }]
+        },
+        { "type": "paragraph", "children": [{ "text": "Lorem", "fontColor": { "color": "red" } }] },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "rgba(1,2,3,50%)" } }]
+        }
+    ],
+    "written": [
+        { "type": "p", "children": [{ "text": "Lorem" }] },
+        { "type": "p", "children": [{ "text": "Lorem" }] },
+        { "type": "p", "children": [{ "text": "Lorem" }] },
+        { "type": "p", "children": [{ "text": "Lorem" }] },
+        { "type": "p", "children": [{ "text": "Lorem" }] },
+        { "type": "p", "children": [{ "text": "Lorem" }] },
+        { "type": "p", "children": [{ "text": "Lorem" }] },
+        { "type": "p", "children": [{ "text": "Lorem" }] }
+    ],
+    "writeDiagnostics": [
+        { "code": "lost-mark", "path": [0, 0] },
+        { "code": "lost-mark", "path": [1, 0] },
+        { "code": "lost-mark", "path": [2, 0] },
+        { "code": "lost-mark", "path": [3, 0] },
+        { "code": "lost-mark", "path": [4, 0] },
+        { "code": "lost-mark", "path": [5, 0] },
+        { "code": "lost-mark", "path": [6, 0] },
+        { "code": "lost-mark", "path": [7, 0] }
+    ]
+}

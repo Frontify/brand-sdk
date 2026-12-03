@@ -1,0 +1,27 @@
+{
+    "description": "write a hex font colour as rgba with two decimals of alpha",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff0000" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#ff000080" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#0a141e" } }]
+        },
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "fontColor": { "color": "#11223300" } }]
+        }
+    ],
+    "written": [
+        { "type": "p", "children": [{ "text": "Lorem", "color": "rgba(255, 0, 0, 1.00)" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "rgba(255, 0, 0, 0.50)" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "rgba(10, 20, 30, 1.00)" }] },
+        { "type": "p", "children": [{ "text": "Lorem", "color": "rgba(17, 34, 51, 0.00)" }] }
+    ]
+}

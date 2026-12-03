@@ -1,0 +1,24 @@
+{
+    "description": "take the names of a resolved mention over its stored value without reporting or copying the value",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "mention",
+                    "value": "Old Label",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                }
+            ]
+        }
+    ],
+    "mentions": { "user-1": { "username": "@ada", "name": "Ada" } },
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "type": "mention", "id": "user-1", "username": "@ada", "name": "Ada" }]
+        }
+    ]
+}

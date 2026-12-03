@@ -1,0 +1,6 @@
+{
+    "description": "refuse a later bad node as an invalid node at its path",
+    "legacy": [{ "text": "a" }, { "text": "b" }, { "text": {} }],
+    "outcome": "invalid",
+    "diagnostics": [{ "code": "invalid-node", "path": [2] }]
+}
