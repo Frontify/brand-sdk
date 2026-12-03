@@ -151,18 +151,10 @@ describe('toLegacyRichText blocks', () => {
         expectLossy(blocks, legacy, [{ code: 'lost-alignment', path }]);
     });
 
-    it.each([
-        { align: 'start', text: 'Lorem', side: 'left' },
-        { align: 'end', text: 'Lorem', side: 'right' },
-        { align: 'start', text: '\u05E9\u05DC\u05D5\u05DD', side: 'right' },
-        { align: 'end', text: '\u05E9\u05DC\u05D5\u05DD', side: 'left' },
-        { align: 'start', text: '\u200FLorem', side: 'right' },
-        { align: 'start', text: '\u{10900}', side: 'right' },
-        { align: 'start', text: '\u216B \u05E9\u05DC\u05D5\u05DD', side: 'left' },
-    ])('should write the alignment $align of the text $text as $side', ({ align, text, side }) => {
+    it.each(['start', 'end'])('should write the alignment %s unchanged', (align) => {
         expectExact(
-            [{ type: 'paragraph', align, children: [{ text }] }],
-            [{ type: 'p', align: side, children: [{ text }] }],
+            [{ type: 'paragraph', align, children: [{ text: 'Lorem' }] }],
+            [{ type: 'p', align, children: [{ text: 'Lorem' }] }],
         );
     });
 

@@ -126,7 +126,7 @@ save(JSON.stringify(written.value));
 
 `toLegacyRichText` writes a mention's `name` as its legacy `value`, the label legacy readers show.
 
-The alignments `start` and `end` are written as the side they show on for the block's first strong character, so they stay exact.
+An alignment is written unchanged, `start` and `end` included.
 
 Each diagnostic is a `{ code, path }`. There is at most one diagnostic per code and path, so one path can have several codes. The path holds child indexes from `blocks`.
 
