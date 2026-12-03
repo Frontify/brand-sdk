@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isSafeHref } from './link';
-import { toLegacyRichText } from './toLegacyRichText';
 import { type ConvertLegacyRichTextResult } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
@@ -32,15 +31,6 @@ const CHECK_LEVELS_FAR_OVER_LIMIT = 50_000;
 
 const createNestedValue = (depth: number): string => {
     return `[${NESTED_OPEN.repeat(depth)}${LEAF}${NESTED_CLOSE.repeat(depth)}]`;
-};
-
-const createNestedArray = (depth: number): unknown[] => {
-    let nested: unknown[] = [];
-    for (let level = 0; level < depth; level++) {
-        nested = [nested];
-    }
-
-    return nested;
 };
 
 const createCheckItems = (levels: number): string => {
@@ -384,71 +374,6 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
 
     it('should still convert check items nested as deep as the limit (MIG-27)', () => {
         expect(convertTimed(createCheckItems(MAX_CHECK_LEVEL)).result.outcome).toBe('exact');
-    });
-});
-
-describe('toLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
-    it('should compare deeply nested undeclared marks of adjacent leaves without recursing (MIG-27)', () => {
-        const result = toLegacyRichText({
-            version: 1,
-            blocks: [
-                {
-                    type: 'paragraph',
-                    children: [
-                        { text: 'a', x: createNestedArray(MARK_NESTING) },
-                        { text: 'b', x: createNestedArray(MARK_NESTING) },
-                    ],
-                },
-            ],
-        });
-
-        expect(result.outcome).toBe('exact');
-        expect(result.value?.[0].children).toHaveLength(1);
-    });
-
-    it('should not write a font colour with a hundred thousand digits, without backtracking (MIG-27)', () => {
-        const color = `rgba(0,0,0,${'1'.repeat(COLOR_DIGITS)}x`;
-        const { result, cpuMilliseconds } = measureCpu(() => {
-            return toLegacyRichText({
-                version: 1,
-                blocks: [{ type: 'paragraph', children: [{ text: 'a', fontColor: { color } }] }],
-            });
-        });
-
-        expect(result.outcome).toBe('not-reversible');
-        expect(cpuMilliseconds).toBeLessThan(MAX_CPU_MILLISECONDS);
-    });
-
-    it('should not write a link whose href fails the safety check (MIG-27)', () => {
-        const result = toLegacyRichText({
-            version: 1,
-            blocks: [{ type: 'paragraph', children: [{ text: 'Click', link: { href: 'javascript:alert(1)' } }] }],
-        });
-
-        expect(result).toEqual({
-            outcome: 'not-reversible',
-            value: null,
-            diagnostics: [{ code: 'no-legacy-form', path: [0, 0] }],
-        });
-    });
-
-    it.each([
-        null,
-        42,
-        'text',
-        true,
-        {},
-        { version: 1 },
-        { version: 1, blocks: 'text' },
-        { version: 1, blocks: [null] },
-    ])('should refuse the document %j that is not an object with blocks without throwing (MIG-27)', (document) => {
-        const result: unknown = Reflect.apply(toLegacyRichText, undefined, [document]);
-
-        expect(result).toEqual({
-            outcome: 'not-reversible',
-            value: null,
-            diagnostics: [{ code: 'no-legacy-form', path: [] }],
-        });
     });
 });
 

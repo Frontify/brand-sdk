@@ -66,33 +66,26 @@ import '@frontify/guideline-blocks-settings/styles';
 
 ## Converting legacy rich text
 
-The legacy rich text editor stores its value as Slate JSON. `convertLegacyRichText` turns a stored value into a document of the new rich text editor (`@frontify/fondue/rich-text-editor`). `toLegacyRichText` turns a document back into a legacy Slate tree. Both functions are pure: they never throw, and the same input always gives the same result.
+The legacy rich text editor stores its value as Slate JSON. `convertLegacyRichText` turns a stored value into a document of the new rich text editor (`@frontify/fondue/rich-text-editor`). The function is pure: it never throws, and the same input always gives the same result.
 
 ```ts
-import { convertLegacyRichText, toLegacyRichText } from '@frontify/guideline-blocks-settings';
+import { convertLegacyRichText } from '@frontify/guideline-blocks-settings';
 
 const converted = convertLegacyRichText(storedValue, { resolveMention });
-
-if (converted.outcome === 'exact') {
-    const reverted = toLegacyRichText(converted.document, { columns: 2 });
-}
 ```
 
-`resolveMention(kind, id)` returns the names a mention shows: `{ status: 'resolved', username, name }`, or `{ status: 'unknown' }`. `kind` is empty for a person, or `'group'` or `'all'`. Without a resolver, every mention is unresolved. An unresolved mention keeps its legacy `value` as its name, with an empty username. `toLegacyRichText` writes a mention's `name` as its legacy `value`, the label legacy readers show.
-
-`columns` is the column count of the legacy editor. The first `columns - 1` column breaks are active, the others inactive. The default is `1`.
+`resolveMention(kind, id)` returns the names a mention shows: `{ status: 'resolved', username, name }`, or `{ status: 'unknown' }`. `kind` is empty for a person, or `'group'` or `'all'`. Without a resolver, every mention is unresolved. An unresolved mention keeps its legacy `value` as its name, with an empty username.
 
 ### Outcomes
 
-| Outcome           | Returned by             | Document or value | Meaning                                                    |
-| ----------------- | ----------------------- | ----------------- | ---------------------------------------------------------- |
-| `exact`           | both                    | yes               | Nothing was lost or guessed.                               |
-| `requires-review` | `convertLegacyRichText` | yes               | The document keeps everything, but a person must check it. |
-| `unsupported`     | `convertLegacyRichText` | `null`            | The value is not converted here.                           |
-| `invalid`         | `convertLegacyRichText` | `null`            | The value is not a legacy value.                           |
-| `not-reversible`  | `toLegacyRichText`      | `null`            | Part of the document has no legacy form.                   |
+| Outcome           | Document | Meaning                                                    |
+| ----------------- | -------- | ---------------------------------------------------------- |
+| `exact`           | yes      | Nothing was lost or guessed.                               |
+| `requires-review` | yes      | The document keeps everything, but a person must check it. |
+| `unsupported`     | `null`   | The value is not converted here.                           |
+| `invalid`         | `null`   | The value is not a legacy value.                           |
 
-Each result has `diagnostics`: a list of `{ code, path }`. The path holds child indexes, from the root array for a legacy value or from `blocks` for a document. A diagnostic never holds text, URLs or ids from the value.
+Each result has `diagnostics`: a list of `{ code, path }`. The path holds child indexes, from the root array of the legacy value. A diagnostic never holds text, URLs or ids from the value.
 
 ### Diagnostic codes
 
@@ -112,7 +105,6 @@ Each result has `diagnostics`: a list of `{ code, path }`. The path holds child 
 | `limit-exceeded`       | `unsupported`     | The value is over 5 MiB, 50,000 nodes, 64 levels deep or 1,000,000 characters in one text. |
 | `invalid-value`        | `invalid`         | The value is JSON, but not an array.                                                |
 | `invalid-node`         | `invalid`         | A node in the array is not a text or an element.                                    |
-| `no-legacy-form`       | `not-reversible`  | The legacy format cannot hold this part of the document.                            |
 
 ## Reading legacy rich text as plain text
 

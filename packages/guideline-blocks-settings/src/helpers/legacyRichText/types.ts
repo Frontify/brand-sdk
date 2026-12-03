@@ -4,11 +4,9 @@ import { type RteBlock, type RteDocument, type parseHtml } from '@frontify/fondu
 
 export type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
 export type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;
-export type QuoteBlock = Extract<RteBlock, { type: 'quote' }>;
 export type OfficialInline = ParagraphBlock['children'][number];
 export type RteText = Extract<OfficialInline, { text: string }>;
 export type MentionInline = Extract<OfficialInline, { type: 'mention' }>;
-export type MentionKind = NonNullable<MentionInline['kind']>;
 export type LinkValue = NonNullable<RteText['link']>;
 export type LinkAppearance = Extract<LinkValue, { appearance: unknown }>['appearance'];
 export type Alignment = NonNullable<ParagraphBlock['align']>;
@@ -18,10 +16,10 @@ type CheckListBlock = Extract<RteBlock, { type: 'checkList' }>;
 type TableBlock = Extract<RteBlock, { type: 'table' }>;
 type TableRowBlock = TableBlock['children'][number];
 
-/** Every block type of the new format: the top-level ones and the ones nested in lists and tables. */
 /** Every inline type of the new format that is not a text run. */
 export type NewFormatInlineType = Extract<OfficialInline, { type: string }>['type'];
 
+/** Every block type of the new format: the top-level ones and the ones nested in lists and tables. */
 export type NewFormatBlockType =
     | RteBlock['type']
     | ListBlock['children'][number]['type']
@@ -53,7 +51,6 @@ export type LegacyRichTextReviewCode =
     | 'unknown-property';
 export type LegacyRichTextUnsupportedCode = 'limit-exceeded' | 'html-value' | 'reserved-type';
 export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
-export type LegacyRichTextNotReversibleCode = 'no-legacy-form';
 
 /** A finding about the input. It holds a code and a path only, never content from the source. */
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
@@ -80,22 +77,6 @@ export type ConvertLegacyRichTextResult =
           diagnostics: LegacyRichTextDiagnostic<LegacyRichTextUnsupportedCode>[];
       }
     | { outcome: 'invalid'; document: null; diagnostics: LegacyRichTextDiagnostic<LegacyRichTextInvalidCode>[] };
-
-export type ToLegacyRichTextOptions = {
-    /**
-     * Column count of the legacy editor; the first `columns - 1` column breaks are active.
-     * @default 1
-     */
-    columns?: number;
-};
-
-export type ToLegacyRichTextResult =
-    | { outcome: 'exact'; value: LegacyRichTextTree; diagnostics: [] }
-    | {
-          outcome: 'not-reversible';
-          value: null;
-          diagnostics: LegacyRichTextDiagnostic<LegacyRichTextNotReversibleCode>[];
-      };
 
 export type MentionText = (...parameters: Parameters<ResolveMention>) => string;
 

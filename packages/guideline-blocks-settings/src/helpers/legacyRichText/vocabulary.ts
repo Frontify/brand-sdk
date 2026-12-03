@@ -97,10 +97,10 @@ const KIND_BY_LEGACY_CATEGORY: Record<LegacyMentionCategory, MentionInline['kind
     all: 'all',
 };
 
-export type ColumnBreakValue = 'active' | 'inactive';
+type ColumnBreakValue = 'active' | 'inactive';
 
-export const ACTIVE_COLUMN_BREAK: ColumnBreakValue = 'active';
-export const INACTIVE_COLUMN_BREAK: ColumnBreakValue = 'inactive';
+const ACTIVE_COLUMN_BREAK: ColumnBreakValue = 'active';
+const INACTIVE_COLUMN_BREAK: ColumnBreakValue = 'inactive';
 
 const COLUMN_BREAK_VALUES: readonly ColumnBreakValue[] = [ACTIVE_COLUMN_BREAK, INACTIVE_COLUMN_BREAK];
 
@@ -112,13 +112,13 @@ export const isTextStyleName = (type: string): type is TextStyleName => {
     return Object.keys(TEXT_STYLE_NAMES).includes(type);
 };
 
+const isNewFormatBlockType = (type: string): boolean => {
+    return Object.keys(NEW_FORMAT_BLOCK_TYPES).includes(type);
+};
+
 /** A type the new format declares, so a node of it kept whole would be read as a real node of that type. */
 export const isReservedType = (type: string): boolean => {
     return isNewFormatBlockType(type) || Object.keys(NEW_FORMAT_INLINE_TYPES).includes(type);
-};
-
-export const isNewFormatBlockType = (type: string): boolean => {
-    return Object.keys(NEW_FORMAT_BLOCK_TYPES).includes(type);
 };
 
 const isLegacyMentionCategory = (value: string): value is LegacyMentionCategory => {
@@ -132,20 +132,4 @@ export const readMentionKind = (category: unknown): MentionKindReading => {
     }
 
     return { status: 'known', kind: KIND_BY_LEGACY_CATEGORY[category] };
-};
-
-/** Writes the legacy mention `category` of a new-format kind, or undefined when the table has none for it. */
-export const writeMentionCategory = (kind: unknown): LegacyMentionCategory | undefined => {
-    for (const category of Object.keys(KIND_BY_LEGACY_CATEGORY)) {
-        if (isLegacyMentionCategory(category) && KIND_BY_LEGACY_CATEGORY[category] === kind) {
-            return category;
-        }
-    }
-
-    // The new format also allows the kind to name a person explicitly, which is the category of the same name.
-    if (typeof kind === 'string' && isLegacyMentionCategory(kind)) {
-        return kind;
-    }
-
-    return undefined;
 };
