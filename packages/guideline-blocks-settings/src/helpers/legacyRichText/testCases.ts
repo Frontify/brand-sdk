@@ -74,7 +74,7 @@ type CensusCommon = {
     description: string;
     /** Absent for a row whose settings key is missing, so the host passes no value. */
     stored?: StoredValue;
-    /** What the host's mention lookup answers, by mention id. */
+    /** What the host's mention lookup answers, by mention id; an id not listed is unknown. Absent means no lookup. */
     mentions?: Record<string, CensusMention>;
     document: unknown;
     diagnostics: CaseDiagnostic[];
