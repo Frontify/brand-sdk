@@ -819,11 +819,14 @@ describe('convertLegacyRichText mapping', () => {
         ]);
     });
 
-    it.each(['ul', 'ol'])('should keep an empty %s whole and review it', (type) => {
+    it.each(['ul', 'ol'])('should keep an empty %s whole, review it and keep its column break', (type) => {
         const result = convertTree([{ type, breakAfterColumn: 'active', children: [] }]);
 
         expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0] }]);
-        expect(result.document?.blocks).toEqual([{ type, breakAfterColumn: 'active', children: [] }]);
+        expect(result.document?.blocks).toEqual([
+            { type, breakAfterColumn: 'active', children: [] },
+            { type: 'columnBreak' },
+        ]);
     });
 
     it('should keep an empty list inside a list item whole and review it', () => {
