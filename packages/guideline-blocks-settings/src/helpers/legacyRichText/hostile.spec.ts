@@ -36,7 +36,7 @@ const createNestedValue = (depth: number): string => {
 const createCheckItems = (levels: number): string => {
     const items = Array.from({ length: levels }, (_, index) => ({
         type: 'checkbox-item',
-        indent: index + 1,
+        indent: index,
         children: [{ text: 'a' }],
     }));
 

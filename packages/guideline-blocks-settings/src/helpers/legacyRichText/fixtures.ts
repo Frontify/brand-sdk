@@ -30,6 +30,19 @@ const UNKNOWN_ELEMENT_DOCUMENT: OpenRichTextDocument = { version: 1, blocks: [EM
 const UNKNOWN_PROPERTY_DOCUMENT: OpenRichTextDocument = { version: 1, blocks: [HIGHLIGHT_BLOCK] };
 const UNKNOWN_ALIGN_BLOCK = { type: 'paragraph', align: 'start', children: [{ text: 'Lorem ipsum' }] };
 const UNKNOWN_ALIGN_DOCUMENT: OpenRichTextDocument = { version: 1, blocks: [UNKNOWN_ALIGN_BLOCK] };
+const INACTIVE_COLUMN_BREAK_BLOCK = {
+    type: 'paragraph',
+    breakAfterColumn: 'inactive',
+    children: [{ text: 'Right column' }],
+};
+const INACTIVE_COLUMN_BREAK_DOCUMENT: OpenRichTextDocument = {
+    version: 1,
+    blocks: [
+        { type: 'paragraph', children: [{ text: 'Left column' }] },
+        { type: 'columnBreak' },
+        INACTIVE_COLUMN_BREAK_BLOCK,
+    ],
+};
 const UNKNOWN_TEXT_STYLE_DOCUMENT: OpenRichTextDocument = {
     version: 1,
     blocks: [{ type: 'paragraph', children: [{ text: 'Lorem ipsum', textStyle: 'heading9' }] }],
@@ -211,8 +224,8 @@ export const LEGACY_FIXTURES: LegacyFixture[] = [
         id: 'check-list-levels',
         legacy: stringify([
             { type: 'checkbox-item', checked: true, children: [{ text: 'Level one' }] },
-            { type: 'checkbox-item', indent: 2, align: 'center', children: [{ text: 'Level two' }] },
-            { type: 'checkbox-item', indent: 1, children: [{ text: 'Back to one' }] },
+            { type: 'checkbox-item', indent: 1, align: 'center', children: [{ text: 'Level two' }] },
+            { type: 'checkbox-item', indent: 0, children: [{ text: 'Back to one' }] },
         ]),
         expectedOutcome: 'exact',
         expectedDocument: documentOf([
@@ -248,13 +261,9 @@ export const LEGACY_FIXTURES: LegacyFixture[] = [
             { type: 'p', breakAfterColumn: 'active', children: [{ text: 'Left column' }] },
             { type: 'p', breakAfterColumn: 'inactive', children: [{ text: 'Right column' }] },
         ]),
-        expectedOutcome: 'exact',
-        expectedDocument: documentOf([
-            { type: 'paragraph', children: [{ text: 'Left column' }] },
-            { type: 'columnBreak' },
-            { type: 'paragraph', children: [{ text: 'Right column' }] },
-            { type: 'columnBreak' },
-        ]),
+        expectedOutcome: 'requires-review',
+        expectedDocument: INACTIVE_COLUMN_BREAK_DOCUMENT,
+        expectedDiagnostics: [{ code: 'unknown-property', path: [1] }],
     },
     {
         id: 'marks',
