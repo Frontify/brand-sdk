@@ -1,0 +1,19 @@
+{
+    "description": "report an undeclared key of an empty leaf that it drops",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            { "type": "paragraph", "children": [{ "text": "a" }, { "text": "", "x": "meta" }] },
+            { "type": "paragraph", "children": [{ "text": "", "x": "meta" }] }
+        ]
+    },
+    "outcome": "lossy",
+    "legacy": [
+        { "type": "p", "children": [{ "text": "a" }] },
+        { "type": "p", "children": [{ "text": "" }] }
+    ],
+    "diagnostics": [
+        { "code": "lost-property", "path": [0, 1] },
+        { "code": "lost-property", "path": [1, 0] }
+    ]
+}

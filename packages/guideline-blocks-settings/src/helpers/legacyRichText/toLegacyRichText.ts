@@ -1,11 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { isLogicalAlign, writeAlignment, writeLogicalAlign } from './alignment';
+import { writeAlignment } from './alignment';
 import { toLegacyColor } from './color';
 import { copyValueUnbounded, isDeepEqual, setOwn } from './copyValue';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { isLegacyElement } from './legacyNode';
-import { MAX_BLOCK_NESTING_DEPTH } from './limits';
+import { MAX_DEPTH } from './limits';
 import { type LinkParts, isSafeHref, readLinkValue, readSearchResultLink, writeButtonStyle, writeTarget } from './link';
 import {
     type LegacyElement,
@@ -78,8 +78,15 @@ type TextBlockSpec = { legacyType: string; declaredKeys: readonly string[] };
 type ListSpec = TextBlockSpec & { isNumbered: boolean };
 type CheckItemOptions = NestedOptions & { level: number; writes: CheckItemWrite[] };
 type TextFrame = { node: StoredNode; line: number | undefined };
+type DepthFrame = { node: LegacyNode; depth: number };
 
-type TextItem = { kind: 'text'; text: string; marks: PropertyEntry[]; link: LinkParts | undefined };
+type TextItem = {
+    kind: 'text';
+    text: string;
+    marks: PropertyEntry[];
+    link: LinkParts | undefined;
+    path: LegacyRichTextPath;
+};
 type NodeItem = { kind: 'node'; node: LegacyNode };
 type InlineItem = TextItem | NodeItem;
 type CheckItemWrite = {
@@ -98,6 +105,8 @@ const DOCUMENT_VERSION = 1;
 const DIAGNOSTIC_KEY_SEPARATOR = ':';
 const PATH_SEPARATOR = '.';
 const SUPERSCRIPT_MARK = 'superscript';
+// The reader refuses a node deeper than MAX_DEPTH, and below a list item the writer adds a paragraph, an inline element and its text.
+const LIST_ITEM_CONTENT_DEPTH = 3;
 
 const PARAGRAPH_KEYS = ['type', 'children', 'align'];
 const TEXT_STYLE_KEYS = [...PARAGRAPH_KEYS, 'style'];
@@ -285,12 +294,6 @@ const readAlignEntries = (block: StoredNode, options: NestedOptions): PropertyEn
         return [];
     }
 
-    if (isLogicalAlign(align)) {
-        report(context, 'lost-alignment', path);
-
-        return [{ key: LEGACY_ALIGN_KEY, value: writeLogicalAlign(align, readText(block)) }];
-    }
-
     return [{ key: LEGACY_ALIGN_KEY, value: writeAlignment(align) }];
 };
 
@@ -426,8 +429,32 @@ const keepWritableEntries = (
     return writable;
 };
 
+/** Counts the levels of a legacy node without recursion, the node itself being the first. */
+const readDepth = (root: LegacyNode): number => {
+    let deepest = 0;
+    const pending: DepthFrame[] = [{ node: root, depth: 1 }];
+
+    while (pending.length > 0) {
+        const frame = pending.pop();
+        if (frame === undefined) {
+            break;
+        }
+
+        const { node, depth } = frame;
+        deepest = Math.max(deepest, depth);
+
+        if (isLegacyElement(node)) {
+            for (const child of node.children) {
+                pending.push({ node: child, depth: depth + 1 });
+            }
+        }
+    }
+
+    return deepest;
+};
+
 /** Copies a node of a type the new format does not declare as stored, or returns null when legacy cannot hold it whole. */
-const writeWhole = (node: StoredNode): LegacyElement | null => {
+const writeWhole = (node: StoredNode, path: LegacyRichTextPath): LegacyElement | null => {
     const { type, children } = node;
     // A text key makes the legacy reader take the node for a leaf and drop its type and children.
     if (
@@ -447,6 +474,11 @@ const writeWhole = (node: StoredNode): LegacyElement | null => {
     Reflect.deleteProperty(element, 'children');
     for (const key of Object.keys(node)) {
         setOwn(element, key, copyValueUnbounded(node[key]));
+    }
+
+    // The reader measures depth from the document, so the node must fit below the place it is written at.
+    if (path.length - 1 + readDepth(element) > MAX_DEPTH) {
+        return null;
     }
 
     return element;
@@ -525,7 +557,7 @@ const readLeafLink = (value: unknown, options: NestedOptions): LinkParts | undef
 const readLostInline = (node: StoredNode, options: NestedOptions): TextItem => {
     report(options.context, 'lost-inline', options.path);
 
-    return { kind: 'text', text: readText(node), marks: [], link: undefined };
+    return { kind: 'text', text: readText(node), marks: [], link: undefined, path: options.path };
 };
 
 const readTextItem = (leaf: StoredNode, options: NestedOptions): TextItem => {
@@ -542,7 +574,7 @@ const readTextItem = (leaf: StoredNode, options: NestedOptions): TextItem => {
     const marks = readMarkEntries(leaf, options);
     const link = readLeafLink(leaf.link, options);
 
-    return { kind: 'text', text, marks, link };
+    return { kind: 'text', text, marks, link, path: options.path };
 };
 
 const hasMentionShape = (mention: StoredNode): boolean => {
@@ -574,7 +606,7 @@ const readMentionItem = (mention: StoredNode, options: NestedOptions): InlineIte
 };
 
 const readUnknownInline = (node: StoredNode, options: NestedOptions): InlineItem => {
-    const whole = writeWhole(node);
+    const whole = writeWhole(node, options.path);
     if (whole === null) {
         return readLostInline(node, options);
     }
@@ -582,7 +614,7 @@ const readUnknownInline = (node: StoredNode, options: NestedOptions): InlineItem
     return { kind: 'node', node: whole };
 };
 
-const appendBreak = (items: InlineItem[]): void => {
+const appendBreak = (items: InlineItem[], path: LegacyRichTextPath): void => {
     const previous: InlineItem | undefined = items[items.length - 1];
     // A break inside a link would draw inside its box, so a linked leaf is never extended.
     if (previous !== undefined && previous.kind === 'text' && previous.link === undefined) {
@@ -591,7 +623,7 @@ const appendBreak = (items: InlineItem[]): void => {
         return;
     }
 
-    items.push({ kind: 'text', text: LINE_BREAK, marks: [], link: undefined });
+    items.push({ kind: 'text', text: LINE_BREAK, marks: [], link: undefined, path });
 };
 
 const readInlineItems = (children: StoredChild[], context: ToLegacyContext): InlineItem[] => {
@@ -611,7 +643,7 @@ const readInlineItems = (children: StoredChild[], context: ToLegacyContext): Inl
                 report(context, 'lost-property', child.path);
             }
 
-            appendBreak(items);
+            appendBreak(items, child.path);
             continue;
         }
 
@@ -651,8 +683,26 @@ const mergeAdjacentText = (items: InlineItem[]): InlineItem[] => {
     return merged;
 };
 
-const isEmptyText = (item: InlineItem): boolean => {
+const isEmptyText = (item: InlineItem): item is TextItem => {
     return item.kind === 'text' && item.text === '';
+};
+
+const dropEmptyText = (items: InlineItem[], context: ToLegacyContext): InlineItem[] => {
+    const kept: InlineItem[] = [];
+
+    for (const item of items) {
+        if (!isEmptyText(item)) {
+            kept.push(item);
+            continue;
+        }
+
+        // A mark, colour or link on an empty leaf is no loss, but an undeclared key would have been written with it.
+        if (item.marks.some((mark) => !LEAF_LEGACY_KEYS.includes(mark.key))) {
+            report(context, 'lost-property', item.path);
+        }
+    }
+
+    return kept;
 };
 
 const createLink = (link: LinkParts, run: TextItem[]): LegacyElement => {
@@ -749,7 +799,7 @@ const mapInline = (block: StoredNode, options: NestedOptions): LegacyNode[] => {
     const children = readChildren(block.children, { path, code: 'lost-inline', context });
     const items = readInlineItems(children, context);
 
-    const nodes = wrapLinks(mergeAdjacentText(items).filter((item) => !isEmptyText(item)));
+    const nodes = wrapLinks(dropEmptyText(mergeAdjacentText(items), context));
     if (nodes.length === 0) {
         return [createEmptyLeaf()];
     }
@@ -788,13 +838,13 @@ const mapTextStyleBlock = (block: StoredNode, options: BlockOptions): LegacyElem
     return mapTextBlock(block, { legacyType: style, declaredKeys: TEXT_STYLE_KEYS }, options);
 };
 
-const isTooDeep = (path: LegacyRichTextPath): boolean => {
-    return path.length > MAX_BLOCK_NESTING_DEPTH;
+const isTooDeepForList = (path: LegacyRichTextPath): boolean => {
+    return path.length + LIST_ITEM_CONTENT_DEPTH > MAX_DEPTH;
 };
 
 const mapListItem = (item: StoredNode, options: BlockOptions): LegacyElement[] => {
     const { path, context } = options;
-    if (isTooDeep(path)) {
+    if (isTooDeepForList(path)) {
         return writeClosestBlock(item, options);
     }
 
@@ -843,7 +893,7 @@ const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyEleme
 
 const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
     const { path, breakAfterColumn, context } = options;
-    const whole = writeWhole(block);
+    const whole = writeWhole(block, path);
     if (whole === null) {
         return writeClosestBlock(block, options);
     }
@@ -863,7 +913,7 @@ const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElemen
 
 const mapList = (block: StoredNode, spec: ListSpec, options: BlockOptions): LegacyElement[] => {
     const { path, breakAfterColumn, context } = options;
-    if (isTooDeep(path)) {
+    if (isTooDeepForList(path)) {
         return writeClosestBlock(block, options);
     }
 
@@ -931,9 +981,10 @@ const createClosestCheckItem = (node: StoredNode, checked: boolean, options: Che
 
 const collectCheckItems = (list: StoredNode, options: CheckItemOptions): void => {
     const { path, level, writes, context } = options;
-    if (isTooDeep(path)) {
+    // The reader refuses an indent above MAX_DEPTH, so the closest item sits at the deepest level it accepts.
+    if (level > MAX_DEPTH) {
         report(context, 'lost-block', path);
-        writes.push(createClosestCheckItem(list, false, options));
+        writes.push(createClosestCheckItem(list, false, { ...options, level: MAX_DEPTH }));
 
         return;
     }

@@ -133,9 +133,9 @@ Each diagnostic is a `{ code, path }`. There is at most one diagnostic per code 
 | `lost-document`  | The value is not an object with `version` 1 and a list of blocks. The tree is empty. |
 | `lost-block`     | An entry in `blocks` that is not a node is skipped. A block the legacy format does not have, such as a table, or a block in a place it does not allow. It becomes the closest legacy block that holds its text. An empty list gets one empty item. A column break with no block before it is dropped. A check list right after another one joins it. |
 | `lost-inline`    | An inline the legacy format does not have, or a text that is not a string. It becomes plain text, or is dropped when it has no text. A line feed in a text stays and shows as a line break. |
-| `lost-mark`      | A mark, colour or link the legacy format cannot hold. It is dropped and the text stays. A link with an unknown key, tab value or appearance becomes a plain link in the same tab. Text that is both subscript and superscript keeps subscript. |
+| `lost-mark`      | A mark, colour or link the legacy format cannot hold. It is dropped and the text stays. A link keeps its known tab and appearance and drops only the unknown part: an undeclared key is left out, an `openInNewTab` other than true opens in the same tab, and an unknown appearance makes a plain link. Text that is both subscript and superscript keeps subscript. |
 | `lost-property`  | A key the legacy format cannot hold: one the legacy editor reads with another meaning, one with an unsafe address, a numbered list `start`, or a key on the document, a mention, a break or a column break. It is dropped. A to-do state other than checked becomes unchecked. |
-| `lost-alignment` | `start` or `end`. It becomes `left` or `right` by the first letter of the block; right-to-left text swaps them. An alignment that is not text is dropped. |
+| `lost-alignment` | An alignment that is not text. It is dropped. |
 
 ## Reading legacy rich text as plain text
 

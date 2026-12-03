@@ -5,7 +5,7 @@
         "blocks": [
             {
                 "type": "bulletList",
-                "align": "start",
+                "align": "center",
                 "children": [
                     {
                         "type": "listItem",
@@ -25,7 +25,7 @@
     "legacy": [
         {
             "type": "ul",
-            "align": "start",
+            "align": "center",
             "children": [
                 {
                     "type": "li",
