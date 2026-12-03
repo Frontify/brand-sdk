@@ -22,11 +22,11 @@ const isAllowedSpecifier = (specifier: string): boolean => {
 describe('legacyRichText imports', () => {
     const sourceFiles = readdirSync(FOLDER).filter((file) => file.endsWith('.ts') && !file.endsWith(SPEC_SUFFIX));
 
-    it('should find the converter source files (MIG-17)', () => {
+    it('should find the converter source files', () => {
         expect(sourceFiles).toContain('convertLegacyRichText.ts');
     });
 
-    it.each(sourceFiles)('should import only relative paths and the allowed packages in %s (MIG-17)', (file) => {
+    it.each(sourceFiles)('should import only relative paths and the allowed packages in %s', (file) => {
         const specifiers = readImportSpecifiers(readFileSync(join(FOLDER, file), 'utf8'));
 
         expect(specifiers.filter((specifier) => !isAllowedSpecifier(specifier))).toEqual([]);

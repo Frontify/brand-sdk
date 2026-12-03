@@ -1,11 +1,11 @@
 {
-    "description": "nest check items by indent 1, 2, 3, 2, 1",
+    "description": "nest check items by the zero-based indent none, 1, 2, 1, none",
     "stored": [
-        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Item 0" }] },
-        { "type": "checkbox-item", "indent": 2, "children": [{ "text": "Item 1" }] },
-        { "type": "checkbox-item", "indent": 3, "children": [{ "text": "Item 2" }] },
-        { "type": "checkbox-item", "indent": 2, "children": [{ "text": "Item 3" }] },
-        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Item 4" }] }
+        { "type": "checkbox-item", "children": [{ "text": "Item 0" }] },
+        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Item 1" }] },
+        { "type": "checkbox-item", "indent": 2, "children": [{ "text": "Item 2" }] },
+        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Item 3" }] },
+        { "type": "checkbox-item", "children": [{ "text": "Item 4" }] }
     ],
     "outcome": "exact",
     "document": {

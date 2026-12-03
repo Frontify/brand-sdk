@@ -1,0 +1,10 @@
+{
+    "description": "write a whole unknown block with a stored column break back exact",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "emoji", "breakAfterColumn": "active", "children": [] }]
+    },
+    "outcome": "exact",
+    "legacy": [{ "type": "emoji", "breakAfterColumn": "active", "children": [] }],
+    "diagnostics": []
+}

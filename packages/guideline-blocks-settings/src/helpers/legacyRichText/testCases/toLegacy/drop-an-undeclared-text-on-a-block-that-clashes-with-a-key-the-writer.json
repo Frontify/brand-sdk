@@ -1,6 +1,7 @@
 {
     "description": "drop an undeclared text on a block that clashes with a key the writer sets",
     "stored": { "version": 1, "blocks": [{ "type": "paragraph", "text": "x", "children": [] }] },
+    "columns": 2,
     "outcome": "lossy",
     "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
     "diagnostics": [{ "code": "lost-property", "path": [0] }]

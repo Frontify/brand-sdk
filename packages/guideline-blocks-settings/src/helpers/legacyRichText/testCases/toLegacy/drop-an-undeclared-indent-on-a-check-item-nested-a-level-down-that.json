@@ -26,10 +26,11 @@
             }
         ]
     },
+    "columns": 2,
     "outcome": "lossy",
     "legacy": [
         { "type": "checkbox-item", "children": [{ "text": "One" }] },
-        { "type": "checkbox-item", "indent": 2, "children": [{ "text": "" }] }
+        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "" }] }
     ],
     "diagnostics": [{ "code": "lost-property", "path": [0, 0, 1, 0] }]
 }

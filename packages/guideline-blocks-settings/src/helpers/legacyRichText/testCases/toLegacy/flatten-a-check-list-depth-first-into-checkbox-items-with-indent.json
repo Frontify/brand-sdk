@@ -42,7 +42,7 @@
         {
             "type": "checkbox-item",
             "align": "right",
-            "indent": 2,
+            "indent": 1,
             "checked": true,
             "children": [{ "text": "Two" }]
         },

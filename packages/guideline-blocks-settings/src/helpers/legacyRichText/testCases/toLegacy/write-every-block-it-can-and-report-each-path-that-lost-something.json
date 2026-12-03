@@ -12,10 +12,11 @@
             { "type": "columnBreak" }
         ]
     },
+    "columns": 2,
     "outcome": "lossy",
     "legacy": [
         { "type": "p", "children": [{ "text": "fine" }] },
-        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "cell" }] }
+        { "type": "p", "breakAfterColumn": "active", "children": [{ "text": "cell" }] }
     ],
     "diagnostics": [{ "code": "lost-block", "path": [1] }, { "code": "lost-block", "path": [3] }]
 }

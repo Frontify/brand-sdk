@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { writeAlignment } from './alignment';
+import { isLogicalAlign, writeAlignment, writeLogicalAlign } from './alignment';
 import { toLegacyColor } from './color';
 import { copyValueUnbounded, isDeepEqual, setOwn } from './copyValue';
 import { inspectLegacyTree } from './inspectLegacyTree';
@@ -21,6 +21,7 @@ import {
 } from './types';
 import {
     ACTIVE_COLUMN_BREAK,
+    BASE_CHECK_INDENT,
     type ColumnBreakValue,
     INACTIVE_COLUMN_BREAK,
     LEGACY_ALIGN_KEY,
@@ -35,7 +36,6 @@ import {
     LEGACY_COLOR_KEY,
     LEGACY_ID_KEY,
     LEGACY_INDENT_KEY,
-    LEGACY_INLINE_TYPES,
     LEGACY_LINK_TYPE,
     LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
     LEGACY_LIST_ITEM_TYPE,
@@ -43,11 +43,11 @@ import {
     LEGACY_NUMBERED_LIST_TYPE,
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
+    LEGACY_SAME_LINE_TYPES,
     LEGACY_TARGET_KEY,
     LEGACY_URL_KEY,
     LEGACY_VALUE_KEY,
     LINE_BREAK,
-    MIN_CHECK_LEVEL,
     TEXT_MARK_KEYS,
     isReservedType,
     isTextStyleName,
@@ -105,6 +105,9 @@ const DOCUMENT_VERSION = 1;
 const DIAGNOSTIC_KEY_SEPARATOR = ':';
 const PATH_SEPARATOR = '.';
 const SUPERSCRIPT_MARK = 'superscript';
+const MIN_CHECK_LEVEL = 1;
+// A check list is written as top-level checkbox items, whatever the nesting of the list.
+const CHECKBOX_ITEM_DEPTH = 1;
 // The reader refuses a node deeper than MAX_DEPTH, and below a list item the writer adds a paragraph, an inline element and its text.
 const LIST_ITEM_CONTENT_DEPTH = 3;
 
@@ -294,6 +297,10 @@ const readAlignEntries = (block: StoredNode, options: NestedOptions): PropertyEn
         return [];
     }
 
+    if (isLogicalAlign(align)) {
+        return [{ key: LEGACY_ALIGN_KEY, value: writeLogicalAlign(align, readText(block)) }];
+    }
+
     return [{ key: LEGACY_ALIGN_KEY, value: writeAlignment(align) }];
 };
 
@@ -415,13 +422,31 @@ const isSafeUndeclaredEntry = (entry: PropertyEntry): boolean => {
     return hasSafeLinkTargets(owner);
 };
 
+// The reader leaves an inactive break on the block, so it is written back unless the block gets a break of its own.
+const isKeptInactiveBreak = (entry: PropertyEntry, declared: PropertyEntry[]): boolean => {
+    return (
+        entry.key === LEGACY_BREAK_AFTER_COLUMN_KEY &&
+        entry.value === INACTIVE_COLUMN_BREAK &&
+        !declared.some((declaredEntry) => declaredEntry.key === LEGACY_BREAK_AFTER_COLUMN_KEY)
+    );
+};
+
+const isWritableEntry = (entry: PropertyEntry, legacyKeys: readonly string[], declared: PropertyEntry[]): boolean => {
+    if (!isSafeUndeclaredEntry(entry)) {
+        return false;
+    }
+
+    return !legacyKeys.includes(entry.key) || isKeptInactiveBreak(entry, declared);
+};
+
 /** Keeps the undeclared entries legacy can hold: none that clashes with a key legacy reads, none with an unsafe address. */
 const keepWritableEntries = (
     legacyKeys: readonly string[],
     undeclared: PropertyEntry[],
+    declared: PropertyEntry[],
     options: NestedOptions,
 ): PropertyEntry[] => {
-    const writable = undeclared.filter((entry) => !legacyKeys.includes(entry.key) && isSafeUndeclaredEntry(entry));
+    const writable = undeclared.filter((entry) => isWritableEntry(entry, legacyKeys, declared));
     if (writable.length < undeclared.length) {
         report(options.context, 'lost-property', options.path);
     }
@@ -454,7 +479,7 @@ const readDepth = (root: LegacyNode): number => {
 };
 
 /** Copies a node of a type the new format does not declare as stored, or returns null when legacy cannot hold it whole. */
-const writeWhole = (node: StoredNode, path: LegacyRichTextPath): LegacyElement | null => {
+const writeWhole = (node: StoredNode, depth: number): LegacyElement | null => {
     const { type, children } = node;
     // A text key makes the legacy reader take the node for a leaf and drop its type and children.
     if (
@@ -476,8 +501,8 @@ const writeWhole = (node: StoredNode, path: LegacyRichTextPath): LegacyElement |
         setOwn(element, key, copyValueUnbounded(node[key]));
     }
 
-    // The reader measures depth from the document, so the node must fit below the place it is written at.
-    if (path.length - 1 + readDepth(element) > MAX_DEPTH) {
+    // The reader measures depth from the document, so the node must fit below the legacy depth it is written at.
+    if (depth - 1 + readDepth(element) > MAX_DEPTH) {
         return null;
     }
 
@@ -529,7 +554,7 @@ const readMarkEntries = (leaf: StoredNode, options: NestedOptions): PropertyEntr
     }
 
     const color = readColorEntries(leaf.fontColor, options);
-    const undeclared = keepWritableEntries(LEAF_LEGACY_KEYS, readUndeclaredEntries(leaf, LEAF_KEYS), options);
+    const undeclared = keepWritableEntries(LEAF_LEGACY_KEYS, readUndeclaredEntries(leaf, LEAF_KEYS), [], options);
 
     return [...entries, ...color, ...undeclared];
 };
@@ -605,8 +630,8 @@ const readMentionItem = (mention: StoredNode, options: NestedOptions): InlineIte
     return { kind: 'node', node };
 };
 
-const readUnknownInline = (node: StoredNode, options: NestedOptions): InlineItem => {
-    const whole = writeWhole(node, options.path);
+const readUnknownInline = (node: StoredNode, options: NestedOptions, inlineDepth: number): InlineItem => {
+    const whole = writeWhole(node, inlineDepth);
     if (whole === null) {
         return readLostInline(node, options);
     }
@@ -626,7 +651,7 @@ const appendBreak = (items: InlineItem[], path: LegacyRichTextPath): void => {
     items.push({ kind: 'text', text: LINE_BREAK, marks: [], link: undefined, path });
 };
 
-const readInlineItems = (children: StoredChild[], context: ToLegacyContext): InlineItem[] => {
+const readInlineItems = (children: StoredChild[], context: ToLegacyContext, inlineDepth: number): InlineItem[] => {
     const items: InlineItem[] = [];
 
     for (const child of children) {
@@ -652,7 +677,7 @@ const readInlineItems = (children: StoredChild[], context: ToLegacyContext): Inl
             continue;
         }
 
-        items.push(readUnknownInline(node, options));
+        items.push(readUnknownInline(node, options, inlineDepth));
     }
 
     return items;
@@ -768,7 +793,7 @@ const wrapLinks = (items: InlineItem[]): LegacyNode[] => {
 };
 
 const isLegacyInline = (node: LegacyNode): boolean => {
-    return isLegacyElement(node) && LEGACY_INLINE_TYPES.includes(node.type);
+    return isLegacyElement(node) && LEGACY_SAME_LINE_TYPES.includes(node.type);
 };
 
 const createEmptyLeaf = (): LegacyText => ({ text: '' });
@@ -794,10 +819,10 @@ const surroundInlinesWithText = (nodes: LegacyNode[]): LegacyNode[] => {
     return surrounded;
 };
 
-const mapInline = (block: StoredNode, options: NestedOptions): LegacyNode[] => {
+const mapInline = (block: StoredNode, options: NestedOptions, blockDepth: number): LegacyNode[] => {
     const { path, context } = options;
     const children = readChildren(block.children, { path, code: 'lost-inline', context });
-    const items = readInlineItems(children, context);
+    const items = readInlineItems(children, context, blockDepth + 1);
 
     const nodes = wrapLinks(dropEmptyText(mergeAdjacentText(items), context));
     if (nodes.length === 0) {
@@ -811,12 +836,13 @@ const mapTextBlock = (block: StoredNode, spec: TextBlockSpec, options: BlockOpti
     const { path, breakAfterColumn, context } = options;
     const nestedOptions: NestedOptions = { path, context };
     const align = readAlignEntries(block, nestedOptions);
-    const children = mapInline(block, nestedOptions);
+    const children = mapInline(block, nestedOptions, path.length);
 
     const declared = [...align, ...readBreakEntries(breakAfterColumn)];
     const undeclared = keepWritableEntries(
         TEXT_BLOCK_LEGACY_KEYS,
         readUndeclaredEntries(block, spec.declaredKeys),
+        declared,
         nestedOptions,
     );
 
@@ -868,7 +894,12 @@ const mapListItem = (item: StoredNode, options: BlockOptions): LegacyElement[] =
         nodes.push(createClosestBlock('listItemParagraph', '', []));
     }
 
-    const undeclared = keepWritableEntries(LIST_ITEM_LEGACY_KEYS, readUndeclaredEntries(item, LIST_ITEM_KEYS), options);
+    const undeclared = keepWritableEntries(
+        LIST_ITEM_LEGACY_KEYS,
+        readUndeclaredEntries(item, LIST_ITEM_KEYS),
+        [],
+        options,
+    );
 
     return [createLegacyElement(LEGACY_LIST_ITEM_TYPE, [], undeclared, nodes)];
 };
@@ -892,18 +923,13 @@ const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyEleme
 };
 
 const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
-    const { path, breakAfterColumn, context } = options;
-    const whole = writeWhole(block, path);
+    const { path, breakAfterColumn } = options;
+    const whole = writeWhole(block, path.length);
     if (whole === null) {
         return writeClosestBlock(block, options);
     }
 
-    // A stored column break the document does not have would end a legacy column here.
-    if (Object.keys(whole).includes(LEGACY_BREAK_AFTER_COLUMN_KEY)) {
-        Reflect.deleteProperty(whole, LEGACY_BREAK_AFTER_COLUMN_KEY);
-        report(context, 'lost-property', path);
-    }
-
+    // The stored break stays as the reader kept it, and only a column break that follows overwrites it.
     for (const entry of readBreakEntries(breakAfterColumn)) {
         setOwn(whole, entry.key, entry.value);
     }
@@ -942,10 +968,15 @@ const mapList = (block: StoredNode, spec: ListSpec, options: BlockOptions): Lega
     }
 
     const declared = readBreakEntries(breakAfterColumn);
-    const undeclared = keepWritableEntries(LIST_LEGACY_KEYS, readUndeclaredEntries(block, spec.declaredKeys), {
-        path,
-        context,
-    });
+    const undeclared = keepWritableEntries(
+        LIST_LEGACY_KEYS,
+        readUndeclaredEntries(block, spec.declaredKeys),
+        declared,
+        {
+            path,
+            context,
+        },
+    );
 
     return [createLegacyElement(spec.legacyType, declared, undeclared, nodes)];
 };
@@ -1038,7 +1069,7 @@ const collectCheckItem = (item: StoredNode, options: CheckItemOptions): void => 
         align,
         checked,
         undeclared: readUndeclaredEntries(item, CHECK_ITEM_KEYS),
-        children: mapInline(paragraph.node, paragraphOptions),
+        children: mapInline(paragraph.node, paragraphOptions, CHECKBOX_ITEM_DEPTH),
     });
 
     if (nestedList !== undefined) {
@@ -1053,8 +1084,9 @@ const createCheckboxItem = (
 ): LegacyElement => {
     const declared = [...write.align];
 
-    if (write.level > MIN_CHECK_LEVEL) {
-        declared.push({ key: LEGACY_INDENT_KEY, value: write.level });
+    const indent = write.level - MIN_CHECK_LEVEL;
+    if (indent > BASE_CHECK_INDENT) {
+        declared.push({ key: LEGACY_INDENT_KEY, value: indent });
     }
 
     if (write.checked) {
@@ -1062,7 +1094,10 @@ const createCheckboxItem = (
     }
 
     declared.push(...readBreakEntries(breakAfterColumn));
-    const undeclared = keepWritableEntries(CHECKBOX_ITEM_LEGACY_KEYS, write.undeclared, { path: write.path, context });
+    const undeclared = keepWritableEntries(CHECKBOX_ITEM_LEGACY_KEYS, write.undeclared, declared, {
+        path: write.path,
+        context,
+    });
 
     return createLegacyElement(LEGACY_CHECKBOX_ITEM_TYPE, declared, undeclared, write.children);
 };
@@ -1142,8 +1177,14 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
             }
 
             breakAfterColumn = takeColumnBreak(context);
+            // Legacy shows no column at a break past its column count, and reads it back as no column break.
+            if (breakAfterColumn === INACTIVE_COLUMN_BREAK) {
+                report(context, 'lost-block', next.path);
+            } else {
+                lastType = next.node.type;
+            }
+
             consumed = 2;
-            lastType = next.node.type;
         }
 
         // Legacy has no check list node, so a check list right after another one joins it.

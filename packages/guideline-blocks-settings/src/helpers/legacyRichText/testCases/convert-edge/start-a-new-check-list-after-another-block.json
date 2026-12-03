@@ -1,9 +1,9 @@
 {
     "description": "start a new check list after another block",
     "stored": [
-        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "One" }] },
+        { "type": "checkbox-item", "indent": 0, "children": [{ "text": "One" }] },
         { "type": "p", "children": [{ "text": "Between" }] },
-        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Two" }] }
+        { "type": "checkbox-item", "indent": 0, "children": [{ "text": "Two" }] }
     ],
     "outcome": "exact",
     "document": {

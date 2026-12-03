@@ -9,6 +9,7 @@
             }
         ]
     },
+    "columns": 2,
     "outcome": "lossy",
     "legacy": [{ "type": "p", "children": [{ "text": "a", "color": "rgba(255, 0, 0, 1.00)" }] }],
     "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]

@@ -64,7 +64,7 @@ const nestedCheckList = (levels: number): StoredBlock => {
 };
 
 describe('toLegacyRichText inline content', () => {
-    it('should write marks as true in a fixed order, the colour as rgba and no text style (MIG-25)', () => {
+    it('should write marks as true in a fixed order, the colour as rgba and no text style', () => {
         const result = toLegacy([
             paragraph({
                 text: 'Lorem',
@@ -102,7 +102,7 @@ describe('toLegacyRichText inline content', () => {
         { kind: 'group', category: 'group' },
         { kind: 'all', category: 'all' },
     ])(
-        'should write a mention of kind $kind with the category $category and its name as value (MIG-13)',
+        'should write a mention of kind $kind with the category $category and its name as value',
         ({ kind, category }) => {
             expectExact(
                 [paragraph({ type: 'mention', id: 'user-1', username: '@one', name: 'One', kind })],
@@ -120,7 +120,7 @@ describe('toLegacyRichText inline content', () => {
         },
     );
 
-    it('should write the name of a mention as its value ahead of category and id (MIG-13)', () => {
+    it('should write the name of a mention as its value ahead of category and id', () => {
         const mention = {
             type: 'mention',
             value: 'Ada Lovelace',
@@ -142,19 +142,14 @@ describe('toLegacyRichText inline content', () => {
 });
 
 describe('toLegacyRichText content kept as stored', () => {
-    it('should write unknown blocks and unknown inlines back whole in their stored key order (MIG-25)', () => {
+    it('should write unknown blocks and unknown inlines back whole in their stored key order', () => {
         const unknownBlock = { type: 'emoji', name: 'smile', children: [{ text: '' }] };
         const unknownInline = { type: 'link', url: '/page', children: [{ text: 'Page' }] };
         const result = toLegacy([unknownBlock, paragraph(unknownInline)]);
+        const written = [unknownBlock, { type: 'p', children: [{ text: '' }, unknownInline, { text: '' }] }];
 
-        expect(result).toEqual({
-            outcome: 'exact',
-            value: [unknownBlock, { type: 'p', children: [unknownInline] }],
-            diagnostics: [],
-        });
-        expect(JSON.stringify(result.value)).toBe(
-            JSON.stringify([unknownBlock, { type: 'p', children: [unknownInline] }]),
-        );
+        expect(result).toEqual({ outcome: 'exact', value: written, diagnostics: [] });
+        expect(JSON.stringify(result.value)).toBe(JSON.stringify(written));
     });
 
     it('should write an unknown legacy block that convert keeps whole back verbatim and exact', () => {
@@ -172,7 +167,21 @@ describe('toLegacyRichText content kept as stored', () => {
         });
     });
 
-    it('should write undeclared keys of known blocks back after the declared keys and before children (MIG-25)', () => {
+    it('should write an empty list that convert keeps with its active column break back exact', () => {
+        const legacy = [
+            { type: 'ul', breakAfterColumn: 'active', children: [] },
+            { type: 'p', children: [{ text: 'Ipsum' }] },
+        ];
+        const converted = convertLegacyRichText(JSON.stringify(legacy));
+
+        expect(toLegacyRichText(converted.document ?? { version: 1, blocks: [] }, { columns: 2 })).toEqual({
+            outcome: 'exact',
+            value: legacy,
+            diagnostics: [],
+        });
+    });
+
+    it('should write undeclared keys of known blocks back after the declared keys and before children', () => {
         const result = toLegacy([{ type: 'paragraph', lineHeight: 2, align: 'center', children: [{ text: 'a' }] }]);
 
         expect(JSON.stringify(result.value)).toBe(
@@ -180,7 +189,7 @@ describe('toLegacyRichText content kept as stored', () => {
         );
     });
 
-    it('should keep a __proto__ key of a block as plain data (MIG-25)', () => {
+    it('should keep a __proto__ key of a block as plain data', () => {
         const block: StoredBlock = { type: 'paragraph' };
         Object.defineProperty(block, '__proto__', { value: { polluted: true }, enumerable: true });
         block.children = [{ text: 'a' }];
@@ -244,6 +253,17 @@ describe('toLegacyRichText unknown content deep where it is written', () => {
         expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
     });
 
+    it('should write an unknown inline chain that fits at the legacy depth of a check item nested deeper than a list allows', () => {
+        const deepest = checkList({
+            type: 'checkItem',
+            children: [paragraph(unknownChain(DEEPEST_INLINE_CHAIN))],
+        });
+        const result = toLegacy([checkList(checkItem('a', checkList(checkItem('b', deepest))))]);
+
+        expect(result.outcome).toBe('exact');
+        expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
+    });
+
     it.each([
         { name: 'fits exactly', length: DEEPEST_BLOCK_CHAIN_IN_LIST_ITEM, outcome: 'exact', codes: [] },
         {
@@ -268,7 +288,7 @@ describe('toLegacyRichText links', () => {
     it.each([
         { openInNewTab: true, target: '_blank' },
         { openInNewTab: undefined, target: '_self' },
-    ])('should write the target $target for openInNewTab $openInNewTab (MIG-25)', ({ openInNewTab, target }) => {
+    ])('should write the target $target for openInNewTab $openInNewTab', ({ openInNewTab, target }) => {
         expectExact(
             [paragraph({ text: 'a', link: { href: '/page', openInNewTab } })],
             [
@@ -284,7 +304,7 @@ describe('toLegacyRichText links', () => {
         );
     });
 
-    it('should keep a same-tab button same-tab through a round trip (MIG-60)', () => {
+    it('should keep a same-tab button same-tab through a round trip', () => {
         const legacy = JSON.stringify([
             {
                 type: 'p',
@@ -310,7 +330,7 @@ describe('toLegacyRichText links', () => {
         expect(written).toEqual({ outcome: 'exact', value: expected, diagnostics: [] });
     });
 
-    it('should write a button without a target as a new-tab button (MIG-60)', () => {
+    it('should write a button without a target as a new-tab button', () => {
         const converted = convertLegacyRichText(
             JSON.stringify([{ type: 'p', children: [{ type: 'button', url: '/page', children: [{ text: 'Go' }] }] }]),
         );
@@ -336,7 +356,7 @@ describe('toLegacyRichText links', () => {
 });
 
 describe('toLegacyRichText determinism', () => {
-    it('should give identical output for the same document on every run (MIG-26)', () => {
+    it('should give identical output for the same document on every run', () => {
         const document = {
             version: 1 as const,
             blocks: [paragraph({ text: 'a', bold: true }, { type: 'break' }, { text: 'b' })],

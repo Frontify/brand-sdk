@@ -4,6 +4,7 @@
         "version": 1,
         "blocks": [{ "type": "paragraph", "children": [{ "text": "a", "children": [] }] }]
     },
+    "columns": 2,
     "outcome": "lossy",
     "legacy": [{ "type": "p", "children": [{ "text": "a" }] }],
     "diagnostics": [{ "code": "lost-property", "path": [0, 0] }]

@@ -4,15 +4,18 @@
         { "type": "p", "breakAfterColumn": "active", "children": [{ "text": "Left column" }] },
         { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Right column" }] }
     ],
-    "outcome": "exact",
+    "outcome": "requires-review",
     "document": {
         "version": 1,
         "blocks": [
             { "type": "paragraph", "children": [{ "text": "Left column" }] },
             { "type": "columnBreak" },
-            { "type": "paragraph", "children": [{ "text": "Right column" }] },
-            { "type": "columnBreak" }
+            {
+                "type": "paragraph",
+                "breakAfterColumn": "inactive",
+                "children": [{ "text": "Right column" }]
+            }
         ]
     },
-    "diagnostics": []
+    "diagnostics": [{ "code": "unknown-property", "path": [1] }]
 }

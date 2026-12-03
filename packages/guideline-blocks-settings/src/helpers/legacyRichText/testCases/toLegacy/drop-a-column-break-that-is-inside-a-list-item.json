@@ -9,6 +9,7 @@
             }
         ]
     },
+    "columns": 2,
     "outcome": "lossy",
     "legacy": [
         {

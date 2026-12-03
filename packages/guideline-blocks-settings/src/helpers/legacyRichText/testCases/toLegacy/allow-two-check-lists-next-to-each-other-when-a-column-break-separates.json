@@ -24,13 +24,10 @@
             }
         ]
     },
+    "columns": 2,
     "outcome": "exact",
     "legacy": [
-        {
-            "type": "checkbox-item",
-            "breakAfterColumn": "inactive",
-            "children": [{ "text": "One" }]
-        },
+        { "type": "checkbox-item", "breakAfterColumn": "active", "children": [{ "text": "One" }] },
         { "type": "checkbox-item", "children": [{ "text": "Two" }] }
     ],
     "diagnostics": []

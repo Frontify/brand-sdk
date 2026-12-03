@@ -13,11 +13,12 @@
             { "type": "columnBreak" }
         ]
     },
+    "columns": 2,
     "outcome": "lossy",
     "legacy": [
         {
             "type": "ul",
-            "breakAfterColumn": "inactive",
+            "breakAfterColumn": "active",
             "children": [
                 { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "" }] }] }
             ]

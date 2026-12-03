@@ -4,7 +4,8 @@
         "version": 1,
         "blocks": [{ "type": "paragraph", "children": [] }, { "type": "columnBreak", "note": "x" }]
     },
+    "columns": 2,
     "outcome": "lossy",
-    "legacy": [{ "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "" }] }],
+    "legacy": [{ "type": "p", "breakAfterColumn": "active", "children": [{ "text": "" }] }],
     "diagnostics": [{ "code": "lost-property", "path": [1] }]
 }

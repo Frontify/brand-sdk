@@ -1,0 +1,27 @@
+{
+    "description": "nest the indents 2, none by their order and review each jump",
+    "stored": [
+        { "type": "checkbox-item", "indent": 2, "children": [{ "text": "A" }] },
+        { "type": "checkbox-item", "children": [{ "text": "B" }] }
+    ],
+    "outcome": "requires-review",
+    "document": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "checkList",
+                "children": [
+                    {
+                        "type": "checkItem",
+                        "children": [{ "type": "paragraph", "children": [{ "text": "A" }] }]
+                    },
+                    {
+                        "type": "checkItem",
+                        "children": [{ "type": "paragraph", "children": [{ "text": "B" }] }]
+                    }
+                ]
+            }
+        ]
+    },
+    "diagnostics": [{ "code": "indent-jump", "path": [0] }]
+}

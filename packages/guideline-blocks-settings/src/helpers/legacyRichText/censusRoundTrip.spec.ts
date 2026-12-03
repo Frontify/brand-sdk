@@ -96,6 +96,7 @@ describe('legacy rich text round trips over the production census rows', () => {
             { id: 'census-comments/textstyle-other-than-p', outcome: 'requires-review' },
             { id: 'census-theme/align-other-value', outcome: 'requires-review' },
             { id: 'census-theme/blank', outcome: 'exact' },
+            { id: 'census-theme/column-break-breakaftercolumn', outcome: 'requires-review' },
             { id: 'census-theme/element-type-outside-the-known-set', outcome: 'requires-review' },
             { id: 'census-theme/footer-column-layout', outcome: 'invalid' },
             { id: 'census-theme/html', outcome: 'unsupported' },

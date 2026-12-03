@@ -47,8 +47,8 @@
     "outcome": "exact",
     "legacy": [
         { "type": "checkbox-item", "children": [{ "text": "One" }] },
-        { "type": "checkbox-item", "indent": 2, "children": [{ "text": "Two" }] },
-        { "type": "checkbox-item", "indent": 3, "children": [{ "text": "Three" }] }
+        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Two" }] },
+        { "type": "checkbox-item", "indent": 2, "children": [{ "text": "Three" }] }
     ],
     "diagnostics": []
 }

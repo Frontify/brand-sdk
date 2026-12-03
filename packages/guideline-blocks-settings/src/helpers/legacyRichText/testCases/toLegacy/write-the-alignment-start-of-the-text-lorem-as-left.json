@@ -1,0 +1,10 @@
+{
+    "description": "write the alignment start of the text Lorem as left",
+    "stored": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "align": "start", "children": [{ "text": "Lorem" }] }]
+    },
+    "outcome": "exact",
+    "legacy": [{ "type": "p", "align": "left", "children": [{ "text": "Lorem" }] }],
+    "diagnostics": []
+}

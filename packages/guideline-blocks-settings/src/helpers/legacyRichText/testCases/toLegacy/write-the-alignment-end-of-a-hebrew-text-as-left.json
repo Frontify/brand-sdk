@@ -1,0 +1,18 @@
+{
+    "description": "write the alignment end of a Hebrew text as left",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            {
+                "type": "paragraph",
+                "align": "end",
+                "children": [{ "text": "\u05e9\u05dc\u05d5\u05dd" }]
+            }
+        ]
+    },
+    "outcome": "exact",
+    "legacy": [
+        { "type": "p", "align": "left", "children": [{ "text": "\u05e9\u05dc\u05d5\u05dd" }] }
+    ],
+    "diagnostics": []
+}

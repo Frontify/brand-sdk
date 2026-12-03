@@ -1,0 +1,14 @@
+{
+    "description": "write the column break that follows a whole unknown block over its stored one",
+    "stored": {
+        "version": 1,
+        "blocks": [
+            { "type": "emoji", "breakAfterColumn": "active", "children": [] },
+            { "type": "columnBreak" }
+        ]
+    },
+    "columns": 2,
+    "outcome": "exact",
+    "legacy": [{ "type": "emoji", "breakAfterColumn": "active", "children": [] }],
+    "diagnostics": []
+}

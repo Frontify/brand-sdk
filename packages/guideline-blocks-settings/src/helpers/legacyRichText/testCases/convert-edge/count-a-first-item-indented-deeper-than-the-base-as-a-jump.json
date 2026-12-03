@@ -1,5 +1,5 @@
 {
-    "description": "count a first item deeper than one as a jump",
+    "description": "count a first item indented deeper than the base as a jump",
     "stored": [{ "type": "checkbox-item", "indent": 3, "children": [{ "text": "Deep first" }] }],
     "outcome": "requires-review",
     "document": {

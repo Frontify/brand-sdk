@@ -13,12 +13,15 @@
         ]
     },
     "columns": 2,
-    "outcome": "exact",
+    "outcome": "lossy",
     "legacy": [
         { "type": "p", "breakAfterColumn": "active", "children": [{ "text": "One" }] },
         { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Two" }] },
         { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Three" }] },
         { "type": "p", "children": [{ "text": "Four" }] }
     ],
-    "diagnostics": []
+    "diagnostics": [
+        { "code": "lost-block", "path": [3] },
+        { "code": "lost-block", "path": [5] }
+    ]
 }

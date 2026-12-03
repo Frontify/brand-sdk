@@ -39,11 +39,12 @@
             { "type": "columnBreak" }
         ]
     },
+    "columns": 2,
     "outcome": "lossy",
     "legacy": [
         {
             "type": "p",
-            "breakAfterColumn": "inactive",
+            "breakAfterColumn": "active",
             "children": [{ "text": "Name\nAda Lovelace" }]
         }
     ],

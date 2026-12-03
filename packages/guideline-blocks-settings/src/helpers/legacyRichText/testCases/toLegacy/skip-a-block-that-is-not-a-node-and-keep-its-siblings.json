@@ -8,7 +8,8 @@
             { "type": "columnBreak" }
         ]
     },
+    "columns": 2,
     "outcome": "lossy",
-    "legacy": [{ "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "a" }] }],
+    "legacy": [{ "type": "p", "breakAfterColumn": "active", "children": [{ "text": "a" }] }],
     "diagnostics": [{ "code": "lost-block", "path": [1] }]
 }

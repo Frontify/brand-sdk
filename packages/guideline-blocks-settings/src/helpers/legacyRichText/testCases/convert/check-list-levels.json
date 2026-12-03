@@ -4,11 +4,11 @@
         { "type": "checkbox-item", "checked": true, "children": [{ "text": "Level one" }] },
         {
             "type": "checkbox-item",
-            "indent": 2,
+            "indent": 1,
             "align": "center",
             "children": [{ "text": "Level two" }]
         },
-        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Back to one" }] }
+        { "type": "checkbox-item", "indent": 0, "children": [{ "text": "Back to one" }] }
     ],
     "outcome": "exact",
     "document": {

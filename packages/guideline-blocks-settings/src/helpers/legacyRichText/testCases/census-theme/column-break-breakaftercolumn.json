@@ -1,20 +1,20 @@
 {
     "description": "round trip Column break breakAfterColumn",
-    "kind": "identity",
+    "kind": "approved-fallback",
+    "reason": "Only an active column break makes a column break block, so the block keeps the inactive one.",
     "stored": [
         { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Lorem ipsum" }] },
         { "type": "p", "children": [{ "text": "Dolor sit amet" }] }
     ],
-    "outcome": "exact",
+    "outcome": "requires-review",
     "document": {
         "version": 1,
         "blocks": [
-            { "type": "paragraph", "children": [{ "text": "Lorem ipsum" }] },
-            { "type": "columnBreak" },
+            { "type": "paragraph", "breakAfterColumn": "inactive", "children": [{ "text": "Lorem ipsum" }] },
             { "type": "paragraph", "children": [{ "text": "Dolor sit amet" }] }
         ]
     },
-    "diagnostics": [],
+    "diagnostics": [{ "code": "unknown-property", "path": [0] }],
     "legacy": [
         { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Lorem ipsum" }] },
         { "type": "p", "children": [{ "text": "Dolor sit amet" }] }
