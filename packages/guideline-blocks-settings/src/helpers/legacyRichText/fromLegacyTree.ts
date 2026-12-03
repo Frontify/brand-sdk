@@ -965,13 +965,21 @@ const mapKnownBlock = (element: LegacyElement, options: BlockOptions): OpenNode 
 
 const mapTopLevelBlock = (element: LegacyElement, options: BlockOptions): OpenBlock[] => {
     const node = mapKnownBlock(element, options);
-    if (node === null) {
+    if (node === null && !isEmptyList(element)) {
         report(options.context, 'unknown-element', options.path);
 
         return [keepWholeBlock(element, options.path, options.context)];
     }
 
-    const blocks: OpenBlock[] = [node];
+    const blocks: OpenBlock[] = [];
+    if (node === null) {
+        // The legacy view still draws an empty list's box, and with it the list's column break.
+        report(options.context, 'unknown-element', options.path);
+        blocks.push(keepWholeBlock(element, options.path, options.context));
+    } else {
+        blocks.push(node);
+    }
+
     if (startsNewColumn(element, options.position)) {
         blocks.push({ type: 'columnBreak' });
     }
