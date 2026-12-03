@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { LEGACY_FIXTURES } from './fixtures';
-import { type LegacyRichTextTree, type MentionLookup, type ResolveMention } from './types';
+import { type LegacyRichTextTree } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const MAX_DOCUMENT_MEBIBYTES = 5;
@@ -13,19 +13,9 @@ const CHECK_ITEM_NAMES = ['A', 'B', 'C'];
 const UNKNOWN_INLINE_COUNT = 20_000;
 const SCANNED_STRING_KEYS = ['text', 'url', 'id', 'link'];
 const MIN_SCANNED_LENGTH = 4;
-const NEW_TAB_TARGET = '_blank';
-const SAME_TAB_TARGET = '_self';
 
-const convertTree = (tree: LegacyRichTextTree, resolveMention?: ResolveMention) => {
-    return convertLegacyRichText(JSON.stringify(tree), { resolveMention });
-};
-
-const targetOf = (openInNewTab: boolean): string => {
-    if (openInNewTab) {
-        return NEW_TAB_TARGET;
-    }
-
-    return SAME_TAB_TARGET;
+const convertTree = (tree: LegacyRichTextTree) => {
+    return convertLegacyRichText(JSON.stringify(tree));
 };
 
 const collectSourceStrings = (value: unknown): string[] => {
@@ -163,266 +153,6 @@ describe('convertLegacyRichText mapping', () => {
         },
     );
 
-    it('should map a resolved mention to a mention inline with its names', () => {
-        const resolveMention: ResolveMention = (kind, id): MentionLookup => {
-            return { status: 'resolved', username: `@${id}-${kind}`, name: 'Example Person' };
-        };
-
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [
-                        { type: 'mention', category: 'user', id: 7, children: [{ text: '' }] },
-                        { type: 'mention', category: 'group', id: 'group-1', children: [{ text: '' }] },
-                        { type: 'mention', category: 'all', id: 'all', children: [{ text: '' }] },
-                    ],
-                },
-            ],
-            resolveMention,
-        );
-
-        expect(result).toEqual({
-            outcome: 'exact',
-            document: {
-                version: 1,
-                blocks: [
-                    {
-                        type: 'paragraph',
-                        children: [
-                            { type: 'mention', id: '7', username: '@7-undefined', name: 'Example Person' },
-                            {
-                                type: 'mention',
-                                id: 'group-1',
-                                username: '@group-1-group',
-                                name: 'Example Person',
-                                kind: 'group',
-                            },
-                            { type: 'mention', id: 'all', username: '@all-all', name: 'Example Person', kind: 'all' },
-                        ],
-                    },
-                ],
-            },
-            diagnostics: [],
-        });
-    });
-
-    it('should accept the stored value of a mention without reporting it or copying it', () => {
-        const resolveMention: ResolveMention = (): MentionLookup => {
-            return { status: 'resolved', username: '@ada', name: 'Ada' };
-        };
-
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [
-                        {
-                            type: 'mention',
-                            value: 'Old Label',
-                            category: 'user',
-                            id: 'user-1',
-                            children: [{ text: '' }],
-                        },
-                    ],
-                },
-            ],
-            resolveMention,
-        );
-
-        expect(result).toEqual({
-            outcome: 'exact',
-            document: {
-                version: 1,
-                blocks: [
-                    { type: 'paragraph', children: [{ type: 'mention', id: 'user-1', username: '@ada', name: 'Ada' }] },
-                ],
-            },
-            diagnostics: [],
-        });
-        expect(JSON.stringify(result.document)).not.toContain('Old Label');
-    });
-
-    it.each([{ value: { a: 1 } }, { value: 5 }, { value: null }, { value: ['x'] }])(
-        'should report a mention value of $value that is not text',
-        ({ value }) => {
-            const resolveMention: ResolveMention = (): MentionLookup => {
-                return { status: 'resolved', username: '@ada', name: 'Ada' };
-            };
-
-            const result = convertTree(
-                [
-                    {
-                        type: 'p',
-                        children: [
-                            { type: 'mention', value, category: 'user', id: 'user-1', children: [{ text: '' }] },
-                        ],
-                    },
-                ],
-                resolveMention,
-            );
-
-            expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0, 0] }]);
-        },
-    );
-
-    it('should accept a mention without a value', () => {
-        const resolveMention: ResolveMention = (): MentionLookup => {
-            return { status: 'resolved', username: '@ada', name: 'Ada' };
-        };
-
-        const result = convertTree(
-            [{ type: 'p', children: [{ type: 'mention', category: 'user', id: 'user-1', children: [{ text: '' }] }] }],
-            resolveMention,
-        );
-
-        expect(result.outcome).toBe('exact');
-        expect(result.diagnostics).toEqual([]);
-    });
-
-    it('should review a mention the resolver does not know', () => {
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [{ type: 'mention', category: 'group', id: 'group-9', children: [{ text: '' }] }],
-                },
-            ],
-            () => ({ status: 'unknown' }),
-        );
-
-        expect(result.diagnostics).toEqual([{ code: 'mention-unresolved', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'paragraph',
-                children: [{ type: 'mention', id: 'group-9', username: '', name: '', kind: 'group' }],
-            },
-        ]);
-    });
-
-    it('should use the stored value as the name when the resolver does not know the mention', () => {
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [
-                        {
-                            type: 'mention',
-                            value: 'Old Label',
-                            category: 'user',
-                            id: 'user-1',
-                            children: [{ text: '' }],
-                        },
-                    ],
-                },
-            ],
-            () => ({ status: 'unknown' }),
-        );
-
-        expect(result.diagnostics).toEqual([{ code: 'mention-unresolved', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([
-            { type: 'paragraph', children: [{ type: 'mention', id: 'user-1', username: '', name: 'Old Label' }] },
-        ]);
-    });
-
-    it('should use the stored value as the name when there is no resolver', () => {
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [
-                    { type: 'mention', value: 'Old Label', category: 'user', id: 'user-1', children: [{ text: '' }] },
-                ],
-            },
-        ]);
-
-        expect(result.diagnostics).toEqual([{ code: 'mention-unresolved', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([
-            { type: 'paragraph', children: [{ type: 'mention', id: 'user-1', username: '', name: 'Old Label' }] },
-        ]);
-    });
-
-    it('should keep the resolver names over the stored value for a resolved mention', () => {
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [
-                        {
-                            type: 'mention',
-                            value: 'Old Label',
-                            category: 'user',
-                            id: 'user-1',
-                            children: [{ text: '' }],
-                        },
-                    ],
-                },
-            ],
-            () => ({ status: 'resolved', username: '@ada', name: 'Ada' }),
-        );
-
-        expect(result.diagnostics).toEqual([]);
-        expect(result.document?.blocks).toEqual([
-            { type: 'paragraph', children: [{ type: 'mention', id: 'user-1', username: '@ada', name: 'Ada' }] },
-        ]);
-    });
-
-    it('should leave the name empty when an unresolved mention has a value that is not text', () => {
-        const result = convertTree(
-            [
-                {
-                    type: 'p',
-                    children: [{ type: 'mention', value: 5, category: 'user', id: 'user-1', children: [{ text: '' }] }],
-                },
-            ],
-            () => ({ status: 'unknown' }),
-        );
-
-        expect(result.diagnostics).toEqual([
-            { code: 'unknown-property', path: [0, 0] },
-            { code: 'mention-unresolved', path: [0, 0] },
-        ]);
-        expect(result.document?.blocks).toEqual([
-            { type: 'paragraph', children: [{ type: 'mention', id: 'user-1', username: '', name: '' }] },
-        ]);
-    });
-
-    it.each([
-        { name: 'an id that is not text or a number', mention: { id: { value: 1 }, category: 'user' } },
-        { name: 'a category outside the three', mention: { id: 'user-1', category: 'team' } },
-    ])('should refuse a mention with $name because it would be read as a real mention', ({ mention }) => {
-        const result = convertTree([
-            { type: 'p', children: [{ type: 'mention', ...mention, children: [{ text: '' }] }] },
-        ]);
-
-        expect(result).toEqual({
-            outcome: 'unsupported',
-            document: null,
-            diagnostics: [{ code: 'reserved-type', path: [0, 0] }],
-        });
-    });
-
-    it('should convert a mention with an extra property and report it without copying it', () => {
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [
-                    { type: 'mention', category: 'group', id: 'group-1', extra: { a: 1 }, children: [{ text: '' }] },
-                ],
-            },
-        ]);
-
-        expect(result.diagnostics).toEqual([
-            { code: 'unknown-property', path: [0, 0] },
-            { code: 'mention-unresolved', path: [0, 0] },
-        ]);
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'paragraph',
-                children: [{ type: 'mention', id: 'group-1', username: '', name: '', kind: 'group' }],
-            },
-        ]);
-    });
-
     it.each([
         {
             name: 'a quote inside a paragraph',
@@ -508,314 +238,6 @@ describe('convertLegacyRichText mapping', () => {
             { type: 'paragraph', children: [nested] },
             { type: 'li', children: [{ type: 'lic', children: [{ text: 'Loose' }] }] },
             { type: 'lic', children: [{ text: 'Loose' }] },
-        ]);
-    });
-
-    it('should keep a block type inside a link whole and still link the text beside it', () => {
-        const nested = { type: 'p', children: [{ text: 'Inner' }] };
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [{ type: 'a', url: '/page', children: [{ text: 'Before' }, nested, { text: 'After' }] }],
-            },
-        ]);
-
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0, 1] }]);
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'paragraph',
-                children: [
-                    { text: 'Before', link: { href: '/page' } },
-                    nested,
-                    { text: 'After', link: { href: '/page' } },
-                ],
-            },
-        ]);
-    });
-
-    it.each([
-        { name: 'the legacy link element', element: { type: 'link', url: '/page', children: [{ text: 'Page' }] } },
-        { name: 'the emoji element', element: { type: 'emoji', name: 'smile', children: [{ text: '' }] } },
-    ])('should keep $name whole as unknown content', ({ element }) => {
-        const result = convertTree([{ type: 'p', children: [element] }]);
-
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [element] }]);
-    });
-
-    it.each(['a', 'button'])('should keep a %s around a mention whole and review the mention', (type) => {
-        const element = {
-            type,
-            url: '/page',
-            children: [
-                { text: 'Before ' },
-                { type: 'mention', category: 'user', id: 'user-1', children: [{ text: '' }] },
-                { text: ' after' },
-            ],
-        };
-        const result = convertTree([{ type: 'p', children: [element] }]);
-
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0, 1] }]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [element] }]);
-    });
-
-    it.each([
-        { name: 'an empty leaf', type: 'a', children: [{ text: '' }] },
-        { name: 'only line breaks', type: 'button', children: [{ text: '\n' }] },
-        { name: 'no children', type: 'button', children: [] },
-    ])('should keep a link with $name whole and review it', ({ type, children }) => {
-        const element = { type, url: '/page', children };
-        const result = convertTree([{ type: 'p', children: [element] }]);
-
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [element] }]);
-    });
-
-    it('should keep the second of two equal adjacent buttons whole and review it', () => {
-        const button = { type: 'button', url: '/page', buttonStyle: 'secondary', children: [{ text: 'Go' }] };
-        const result = convertTree([{ type: 'p', children: [button, { text: '' }, button] }]);
-
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 2] }]);
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'paragraph',
-                children: [
-                    { text: 'Go', link: { href: '/page', appearance: 'secondary', openInNewTab: true } },
-                    button,
-                ],
-            },
-        ]);
-    });
-
-    it('should keep two adjacent buttons that differ, and merge equal adjacent text links', () => {
-        const first = { type: 'button', url: '/page', buttonStyle: 'secondary', children: [{ text: 'One' }] };
-        const second = { type: 'button', url: '/page', buttonStyle: 'primary', children: [{ text: 'Two' }] };
-        const anchor = { type: 'a', url: '/other', children: [{ text: 'A' }] };
-        const result = convertTree([{ type: 'p', children: [first, second, { text: ' ' }, anchor, anchor] }]);
-
-        expect(result.outcome).toBe('exact');
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'paragraph',
-                children: [
-                    { text: 'One', link: { href: '/page', appearance: 'secondary', openInNewTab: true } },
-                    { text: 'Two', link: { href: '/page', appearance: 'primary', openInNewTab: true } },
-                    { text: ' ' },
-                    { text: 'AA', link: { href: '/other' } },
-                ],
-            },
-        ]);
-    });
-
-    it('should keep a button whose text holds a line break whole and review it', () => {
-        const element = { type: 'button', url: '/page', children: [{ text: 'One\nTwo' }] };
-        const result = convertTree([{ type: 'p', children: [element] }]);
-
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [element] }]);
-    });
-
-    it('should read a break inside a text link as a break between linked text', () => {
-        const result = convertTree([
-            { type: 'p', children: [{ type: 'a', url: '/page', children: [{ text: 'One\nTwo' }] }] },
-        ]);
-
-        expect(result.outcome).toBe('exact');
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'paragraph',
-                children: [
-                    { text: 'One', link: { href: '/page' } },
-                    { type: 'break' },
-                    { text: 'Two', link: { href: '/page' } },
-                ],
-            },
-        ]);
-    });
-
-    it('should keep a link with an extra property whole and report each property', () => {
-        const element = { type: 'a', url: '/page', rel: 'nofollow', title: 'Page', children: [{ text: 'Page' }] };
-        const result = convertTree([{ type: 'p', children: [element] }]);
-
-        expect(result.diagnostics).toEqual([
-            { code: 'unknown-property', path: [0, 0] },
-            { code: 'unknown-property', path: [0, 0] },
-        ]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [element] }]);
-    });
-
-    it('should read the href of a link without a chosen link from its url and target', () => {
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [
-                    { type: 'a', url: '/same', children: [{ text: 'Same' }] },
-                    { type: 'a', url: '/other', target: '_new', children: [{ text: 'Other' }] },
-                ],
-            },
-        ]);
-
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'paragraph',
-                children: [
-                    { text: 'Same', link: { href: '/same' } },
-                    { text: 'Other', link: { href: '/other', openInNewTab: true } },
-                ],
-            },
-        ]);
-    });
-
-    it.each([
-        { flag: true, openInNewTab: true, reviewed: false },
-        { flag: false, openInNewTab: false, reviewed: false },
-        { flag: null, openInNewTab: false, reviewed: false },
-        { flag: undefined, openInNewTab: false, reviewed: false },
-        { flag: 1, openInNewTab: true, reviewed: true },
-        { flag: 'yes', openInNewTab: true, reviewed: true },
-        { flag: {}, openInNewTab: true, reviewed: true },
-        { flag: 0, openInNewTab: false, reviewed: true },
-        { flag: '', openInNewTab: false, reviewed: true },
-    ])(
-        'should read the chosen link flag $flag as new tab $openInNewTab and review it $reviewed',
-        ({ flag, openInNewTab, reviewed }) => {
-            const result = convertTree([
-                {
-                    type: 'p',
-                    children: [
-                        {
-                            type: 'a',
-                            url: '/page',
-                            target: targetOf(openInNewTab),
-                            chosenLink: { searchResult: { link: '/page' }, openInNewTab: flag },
-                            children: [{ text: 'Page' }],
-                        },
-                    ],
-                },
-            ]);
-
-            const link: { href: string; openInNewTab?: true } = { href: '/page' };
-            if (openInNewTab) {
-                link.openInNewTab = true;
-            }
-
-            const diagnostics = [];
-            if (reviewed) {
-                diagnostics.push({ code: 'unknown-property', path: [0, 0] });
-            }
-
-            expect(result.diagnostics).toEqual(diagnostics);
-            expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [{ text: 'Page', link }] }]);
-        },
-    );
-
-    it('should review an unknown chosen link flag and not a link conflict when both apply', () => {
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [
-                    {
-                        type: 'a',
-                        url: '/page',
-                        target: SAME_TAB_TARGET,
-                        chosenLink: { searchResult: { link: '/page' }, openInNewTab: 1 },
-                        children: [{ text: 'Page' }],
-                    },
-                ],
-            },
-        ]);
-
-        expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0, 0] }]);
-    });
-
-    it('should report an unsafe chosen link address and not a link conflict when both apply', () => {
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [
-                    {
-                        type: 'a',
-                        url: '/a',
-                        chosenLink: { searchResult: { link: 'javascript:x' } },
-                        children: [{ text: 'Page' }],
-                    },
-                ],
-            },
-        ]);
-
-        expect(result.diagnostics).toEqual([{ code: 'link-unsafe', path: [0, 0] }]);
-    });
-
-    it('should report a link conflict when the chosen link address is not a string and keep the url', () => {
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [
-                    {
-                        type: 'a',
-                        url: '/a',
-                        target: SAME_TAB_TARGET,
-                        chosenLink: { searchResult: { link: 5 } },
-                        children: [{ text: 'Page' }],
-                    },
-                ],
-            },
-        ]);
-
-        expect(result.diagnostics).toEqual([{ code: 'link-conflict', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([
-            { type: 'paragraph', children: [{ text: 'Page', link: { href: '/a' } }] },
-        ]);
-    });
-
-    it.each(['x', 1, true])(
-        'should read the truthy chosen link %j that is not an object as the display does and review it',
-        (chosenLink) => {
-            const result = convertTree([
-                {
-                    type: 'p',
-                    children: [{ type: 'a', url: '/a', target: '_blank', chosenLink, children: [{ text: 'Page' }] }],
-                },
-            ]);
-
-            expect(result.diagnostics).toEqual([{ code: 'unknown-property', path: [0, 0] }]);
-            expect(result.document?.blocks).toEqual([
-                { type: 'paragraph', children: [{ text: 'Page', link: { href: '/a' } }] },
-            ]);
-        },
-    );
-
-    it.each([null, 0, '', false])('should ignore the falsy chosen link %j and read url and target', (chosenLink) => {
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [{ type: 'a', url: '/a', target: '_blank', chosenLink, children: [{ text: 'Page' }] }],
-            },
-        ]);
-
-        expect(result.outcome).toBe('exact');
-        expect(result.document?.blocks).toEqual([
-            { type: 'paragraph', children: [{ text: 'Page', link: { href: '/a', openInNewTab: true } }] },
-        ]);
-    });
-
-    it('should fall back to the url when a chosen link has no search result link', () => {
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [
-                    {
-                        type: 'a',
-                        url: '/fallback',
-                        chosenLink: { searchResult: { link: '' } },
-                        children: [{ text: 'Page' }],
-                    },
-                ],
-            },
-        ]);
-
-        expect(result.document?.blocks).toEqual([
-            { type: 'paragraph', children: [{ text: 'Page', link: { href: '/fallback' } }] },
         ]);
     });
 
@@ -947,50 +369,6 @@ describe('convertLegacyRichText mapping', () => {
         },
     );
 
-    it('should read a button target that is null as missing and open a new tab', () => {
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [
-                    {
-                        type: 'button',
-                        url: '/page',
-                        target: null,
-                        buttonStyle: 'tertiary',
-                        children: [{ text: 'Page' }],
-                    },
-                ],
-            },
-        ]);
-
-        expect(result.outcome).toBe('exact');
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'paragraph',
-                children: [{ text: 'Page', link: { href: '/page', appearance: 'tertiary', openInNewTab: true } }],
-            },
-        ]);
-    });
-
-    it('should read a button style that is null as missing and use primary without review', () => {
-        const result = convertTree([
-            {
-                type: 'p',
-                children: [
-                    { type: 'button', url: '/page', target: '_self', buttonStyle: null, children: [{ text: 'Page' }] },
-                ],
-            },
-        ]);
-
-        expect(result.outcome).toBe('exact');
-        expect(result.document?.blocks).toEqual([
-            {
-                type: 'paragraph',
-                children: [{ text: 'Page', link: { href: '/page', appearance: 'primary' } }],
-            },
-        ]);
-    });
-
     it('should wrap a text leaf directly inside a list in a list item and review it', () => {
         const result = convertTree([{ type: 'ol', children: [{ text: 'Stray' }] }]);
 
@@ -1098,9 +476,6 @@ describe('convertLegacyRichText mapping', () => {
 });
 
 describe('convertLegacyRichText alignment', () => {
-    it.todo('should write start and end back by the first strong character of the block');
-    it.todo('should keep center and justify in either direction');
-
     it.each(['left', 'center', 'right', 'justify'])('should map the legacy alignment %s', (align) => {
         const result = convertTree([{ type: 'p', align, children: [{ text: 'Lorem' }] }]);
 
@@ -1291,6 +666,37 @@ describe('convertLegacyRichText check items', () => {
         ]);
 
         expect(result.document?.blocks.map((block) => block.type)).toEqual(['checkList', 'paragraph', 'checkList']);
+    });
+});
+
+describe('convertLegacyRichText inline elements', () => {
+    it('should keep an anchor whole and review it', () => {
+        const anchor = { type: 'a', url: 'https://example.com', children: [{ text: 'Docs' }] };
+        const result = convertTree([{ type: 'p', children: [anchor] }]);
+
+        expect(result.outcome).toBe('requires-review');
+        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
+        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [anchor] }]);
+    });
+
+    it('should keep a button whole and review it', () => {
+        const button = { type: 'button', url: 'https://example.com', children: [{ text: 'Docs' }] };
+        const result = convertTree([{ type: 'p', children: [button] }]);
+
+        expect(result.outcome).toBe('requires-review');
+        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
+        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [button] }]);
+    });
+
+    it('should refuse a mention as a type the new format declares', () => {
+        const mention = { type: 'mention', id: '7', category: 'user', value: 'Ada', children: [{ text: '' }] };
+        const result = convertTree([{ type: 'p', children: [mention] }]);
+
+        expect(result).toEqual({
+            outcome: 'unsupported',
+            document: null,
+            diagnostics: [{ code: 'reserved-type', path: [0, 0] }],
+        });
     });
 });
 
