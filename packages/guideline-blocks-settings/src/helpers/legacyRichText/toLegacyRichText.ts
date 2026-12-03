@@ -1,0 +1,1162 @@
+/* (c) Copyright Frontify Ltd., all rights reserved. */
+
+import { isLogicalAlign, writeAlignment, writeLogicalAlign } from './alignment';
+import { toLegacyColor } from './color';
+import { copyValueUnbounded, isDeepEqual, setOwn } from './copyValue';
+import { inspectLegacyTree } from './inspectLegacyTree';
+import { isLegacyElement } from './legacyNode';
+import { MAX_BLOCK_NESTING_DEPTH } from './limits';
+import { type LinkParts, isSafeHref, readLinkValue, readSearchResultLink, writeButtonStyle, writeTarget } from './link';
+import {
+    type LegacyElement,
+    type LegacyNode,
+    type LegacyRichTextLostCode,
+    type LegacyRichTextLostDiagnostic,
+    type LegacyRichTextPath,
+    type LegacyRichTextTree,
+    type LegacyText,
+    type OpenRichTextDocument,
+    type ToLegacyRichTextOptions,
+    type ToLegacyRichTextResult,
+} from './types';
+import {
+    ACTIVE_COLUMN_BREAK,
+    type ColumnBreakValue,
+    INACTIVE_COLUMN_BREAK,
+    LEGACY_ALIGN_KEY,
+    LEGACY_BREAK_AFTER_COLUMN_KEY,
+    LEGACY_BULLET_LIST_TYPE,
+    LEGACY_BUTTON_STYLE_KEY,
+    LEGACY_BUTTON_TYPE,
+    LEGACY_CATEGORY_KEY,
+    LEGACY_CHECKBOX_ITEM_TYPE,
+    LEGACY_CHECKED_KEY,
+    LEGACY_CHOSEN_LINK_KEY,
+    LEGACY_COLOR_KEY,
+    LEGACY_ID_KEY,
+    LEGACY_INDENT_KEY,
+    LEGACY_INLINE_TYPES,
+    LEGACY_LINK_TYPE,
+    LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
+    LEGACY_LIST_ITEM_TYPE,
+    LEGACY_MENTION_TYPE,
+    LEGACY_NUMBERED_LIST_TYPE,
+    LEGACY_PARAGRAPH_TYPE,
+    LEGACY_QUOTE_TYPE,
+    LEGACY_TARGET_KEY,
+    LEGACY_URL_KEY,
+    LEGACY_VALUE_KEY,
+    LINE_BREAK,
+    MIN_CHECK_LEVEL,
+    TEXT_MARK_KEYS,
+    isReservedType,
+    isTextStyleName,
+    writeMentionCategory,
+} from './vocabulary';
+
+type StoredNode = { [property: string]: unknown };
+type StoredChild = { node: StoredNode; path: LegacyRichTextPath };
+type PropertyEntry = { key: string; value: unknown };
+
+type ToLegacyContext = {
+    diagnostics: LegacyRichTextLostDiagnostic[];
+    reportedKeys: Set<string>;
+    columns: number;
+    columnBreaks: number;
+};
+/** The legacy block that holds the text of a block with no legacy form, by the place the block sits in. */
+type ClosestBlock = 'paragraph' | 'listItemParagraph' | 'listItem';
+type NestedOptions = { path: LegacyRichTextPath; context: ToLegacyContext };
+type ChildrenOptions = { path: LegacyRichTextPath; code: LegacyRichTextLostCode; context: ToLegacyContext };
+type BlockOptions = {
+    path: LegacyRichTextPath;
+    breakAfterColumn: ColumnBreakValue | undefined;
+    closestBlock: ClosestBlock;
+    context: ToLegacyContext;
+};
+type TextBlockSpec = { legacyType: string; declaredKeys: readonly string[] };
+type ListSpec = TextBlockSpec & { isNumbered: boolean };
+type CheckItemOptions = NestedOptions & { level: number; writes: CheckItemWrite[] };
+type TextFrame = { node: StoredNode; line: number | undefined };
+
+type TextItem = { kind: 'text'; text: string; marks: PropertyEntry[]; link: LinkParts | undefined };
+type NodeItem = { kind: 'node'; node: LegacyNode };
+type InlineItem = TextItem | NodeItem;
+type CheckItemWrite = {
+    path: LegacyRichTextPath;
+    level: number;
+    align: PropertyEntry[];
+    checked: boolean;
+    undeclared: PropertyEntry[];
+    children: LegacyNode[];
+};
+
+const DEFAULT_COLUMNS = 1;
+const DOCUMENT_PATH: LegacyRichTextPath = [];
+const DOCUMENT_KEYS = ['version', 'blocks'];
+const DOCUMENT_VERSION = 1;
+const DIAGNOSTIC_KEY_SEPARATOR = ':';
+const PATH_SEPARATOR = '.';
+const SUPERSCRIPT_MARK = 'superscript';
+
+const PARAGRAPH_KEYS = ['type', 'children', 'align'];
+const TEXT_STYLE_KEYS = [...PARAGRAPH_KEYS, 'style'];
+const BULLET_LIST_KEYS = ['type', 'children'];
+const NUMBERED_LIST_KEYS = [...BULLET_LIST_KEYS, 'start'];
+const LIST_ITEM_KEYS = ['type', 'children'];
+const CHECK_LIST_KEYS = ['type', 'children'];
+const CHECK_ITEM_KEYS = ['type', 'children', 'checked'];
+const COLUMN_BREAK_KEYS = ['type'];
+const BREAK_KEYS = ['type'];
+const MENTION_INLINE_KEYS = ['type', 'id', 'username', 'name', 'kind'];
+const FONT_COLOR_KEYS = ['color'];
+
+// The keys the legacy editor gives a meaning on each written node type; text is listed on elements because a text key makes a leaf.
+const TEXT_BLOCK_LEGACY_KEYS = ['type', 'children', 'text', LEGACY_ALIGN_KEY, LEGACY_BREAK_AFTER_COLUMN_KEY];
+const LIST_LEGACY_KEYS = ['type', 'children', 'text', LEGACY_BREAK_AFTER_COLUMN_KEY];
+const LIST_ITEM_LEGACY_KEYS = ['type', 'children', 'text'];
+const CHECKBOX_ITEM_LEGACY_KEYS = [
+    'type',
+    'children',
+    'text',
+    LEGACY_ALIGN_KEY,
+    LEGACY_INDENT_KEY,
+    LEGACY_CHECKED_KEY,
+    LEGACY_BREAK_AFTER_COLUMN_KEY,
+];
+const LEAF_LEGACY_KEYS = ['type', 'children', 'text', ...TEXT_MARK_KEYS, LEGACY_COLOR_KEY];
+const ADDRESS_KEYS = ['href', LEGACY_URL_KEY];
+const LEAF_KEYS = ['text', 'type', ...TEXT_MARK_KEYS, 'fontColor', 'link'];
+
+const PARAGRAPH_SPEC: TextBlockSpec = { legacyType: LEGACY_PARAGRAPH_TYPE, declaredKeys: PARAGRAPH_KEYS };
+const QUOTE_SPEC: TextBlockSpec = { legacyType: LEGACY_QUOTE_TYPE, declaredKeys: PARAGRAPH_KEYS };
+const UNKNOWN_TEXT_STYLE_SPEC: TextBlockSpec = { legacyType: LEGACY_PARAGRAPH_TYPE, declaredKeys: TEXT_STYLE_KEYS };
+const LIST_ITEM_PARAGRAPH_SPEC: TextBlockSpec = {
+    legacyType: LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
+    declaredKeys: PARAGRAPH_KEYS,
+};
+const LIST_ITEM_TEXT_STYLE_SPEC: TextBlockSpec = {
+    legacyType: LEGACY_LIST_ITEM_PARAGRAPH_TYPE,
+    declaredKeys: TEXT_STYLE_KEYS,
+};
+const BULLET_LIST_SPEC: ListSpec = {
+    legacyType: LEGACY_BULLET_LIST_TYPE,
+    declaredKeys: BULLET_LIST_KEYS,
+    isNumbered: false,
+};
+const NUMBERED_LIST_SPEC: ListSpec = {
+    legacyType: LEGACY_NUMBERED_LIST_TYPE,
+    declaredKeys: NUMBERED_LIST_KEYS,
+    isNumbered: true,
+};
+const CHECK_ITEM_PARAGRAPH_INDEX = 0;
+const CHECK_ITEM_NESTED_LIST_INDEX = 1;
+
+// One diagnostic per kind of loss and path, however many keys or nodes that path lost.
+const report = (context: ToLegacyContext, code: LegacyRichTextLostCode, path: LegacyRichTextPath): void => {
+    const key = `${code}${DIAGNOSTIC_KEY_SEPARATOR}${path.join(PATH_SEPARATOR)}`;
+    if (context.reportedKeys.has(key)) {
+        return;
+    }
+
+    context.reportedKeys.add(key);
+    context.diagnostics.push({ code, path });
+};
+
+const isStoredNode = (value: unknown): value is StoredNode => {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+};
+
+/** Reads the children that are nodes, with their paths, and reports the children value or each child that is not one. */
+const readChildren = (children: unknown, options: ChildrenOptions): StoredChild[] => {
+    const { path, code, context } = options;
+    if (!Array.isArray(children)) {
+        report(context, code, path);
+
+        return [];
+    }
+
+    const nodes: StoredChild[] = [];
+    for (let index = 0; index < children.length; index++) {
+        const child: unknown = children[index];
+        const childPath = [...path, index];
+
+        if (isStoredNode(child)) {
+            nodes.push({ node: child, path: childPath });
+        } else {
+            report(context, code, childPath);
+        }
+    }
+
+    return nodes;
+};
+
+// The text a node shows by itself: a leaf its text, a break a line feed and a mention its name; undefined for an element.
+const readOwnText = (node: StoredNode): string | undefined => {
+    if (typeof node.text === 'string') {
+        return node.text;
+    }
+
+    switch (node.type) {
+        case 'break':
+            return LINE_BREAK;
+        case 'mention':
+            if (typeof node.name === 'string') {
+                return node.name;
+            }
+
+            return '';
+        default:
+            // The node type is an arbitrary stored value: any other node is an element.
+            return undefined;
+    }
+};
+
+const startLine = (lines: string[]): number => {
+    lines.push('');
+
+    return lines.length - 1;
+};
+
+/** Reads the text below a node without recursion, one line per element that holds text, joined by line feeds. */
+const readText = (root: StoredNode): string => {
+    const lines: string[] = [];
+    const pending: TextFrame[] = [{ node: root, line: undefined }];
+
+    while (pending.length > 0) {
+        const frame = pending.pop();
+        if (frame === undefined) {
+            break;
+        }
+
+        const { node } = frame;
+        let { line } = frame;
+        const ownText = readOwnText(node);
+        if (ownText !== undefined) {
+            if (line === undefined) {
+                line = startLine(lines);
+            }
+
+            lines[line] += ownText;
+            continue;
+        }
+
+        const { children } = node;
+        if (!Array.isArray(children)) {
+            continue;
+        }
+
+        const nodes = children.filter(isStoredNode);
+        if (line === undefined && nodes.some((child) => readOwnText(child) !== undefined)) {
+            line = startLine(lines);
+        }
+
+        for (let index = nodes.length - 1; index >= 0; index--) {
+            pending.push({ node: nodes[index], line });
+        }
+    }
+
+    return lines.filter((line) => line !== '').join(LINE_BREAK);
+};
+
+const readUndeclaredEntries = (node: StoredNode, declaredKeys: readonly string[]): PropertyEntry[] => {
+    const entries: PropertyEntry[] = [];
+
+    for (const key of Object.keys(node)) {
+        if (!declaredKeys.includes(key)) {
+            entries.push({ key, value: copyValueUnbounded(node[key]) });
+        }
+    }
+
+    return entries;
+};
+
+const readAlignEntries = (block: StoredNode, options: NestedOptions): PropertyEntry[] => {
+    const { path, context } = options;
+    const { align } = block;
+    if (align === undefined) {
+        return [];
+    }
+
+    // Convert never keeps a value that is not a string under align, so one has no legacy form.
+    if (typeof align !== 'string') {
+        report(context, 'lost-alignment', path);
+
+        return [];
+    }
+
+    if (isLogicalAlign(align)) {
+        report(context, 'lost-alignment', path);
+
+        return [{ key: LEGACY_ALIGN_KEY, value: writeLogicalAlign(align, readText(block)) }];
+    }
+
+    return [{ key: LEGACY_ALIGN_KEY, value: writeAlignment(align) }];
+};
+
+const readBreakEntries = (breakAfterColumn: ColumnBreakValue | undefined): PropertyEntry[] => {
+    if (breakAfterColumn === undefined) {
+        return [];
+    }
+
+    return [{ key: LEGACY_BREAK_AFTER_COLUMN_KEY, value: breakAfterColumn }];
+};
+
+const createLegacyElement = (
+    type: string,
+    declared: PropertyEntry[],
+    undeclared: PropertyEntry[],
+    children: LegacyNode[],
+): LegacyElement => {
+    const element: LegacyElement = { type, children: [] };
+
+    for (const entry of [...declared, ...undeclared]) {
+        setOwn(element, entry.key, entry.value);
+    }
+
+    // children is added again so it is the last key of the written node.
+    Reflect.deleteProperty(element, 'children');
+    element.children = children;
+
+    return element;
+};
+
+const createLeaf = (item: TextItem): LegacyText => {
+    const leaf: LegacyText = { text: item.text };
+
+    for (const mark of item.marks) {
+        setOwn(leaf, mark.key, copyValueUnbounded(mark.value));
+    }
+
+    return leaf;
+};
+
+const createClosestBlock = (closestBlock: ClosestBlock, text: string, declared: PropertyEntry[]): LegacyElement => {
+    const leaf: LegacyText = { text };
+
+    switch (closestBlock) {
+        case 'paragraph':
+            return createLegacyElement(LEGACY_PARAGRAPH_TYPE, declared, [], [leaf]);
+        case 'listItemParagraph':
+            return createLegacyElement(LEGACY_LIST_ITEM_PARAGRAPH_TYPE, declared, [], [leaf]);
+        case 'listItem':
+            return createLegacyElement(
+                LEGACY_LIST_ITEM_TYPE,
+                declared,
+                [],
+                [createLegacyElement(LEGACY_LIST_ITEM_PARAGRAPH_TYPE, [], [], [leaf])],
+            );
+    }
+};
+
+const writeClosestBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
+    const { path, breakAfterColumn, closestBlock, context } = options;
+    report(context, 'lost-block', path);
+
+    return [createClosestBlock(closestBlock, readText(block), readBreakEntries(breakAfterColumn))];
+};
+
+const hasSafeAddresses = (node: object): boolean => {
+    for (const key of ADDRESS_KEYS) {
+        const value: unknown = Reflect.get(node, key);
+        if (typeof value === 'string' && value !== '' && !isSafeHref(value)) {
+            return false;
+        }
+    }
+
+    const type: unknown = Reflect.get(node, 'type');
+    if ((type === LEGACY_LINK_TYPE || type === LEGACY_BUTTON_TYPE) && !isSafeHref(Reflect.get(node, LEGACY_URL_KEY))) {
+        return false;
+    }
+
+    const chosenLink: unknown = Reflect.get(node, LEGACY_CHOSEN_LINK_KEY);
+    if (typeof chosenLink !== 'object' || chosenLink === null) {
+        return true;
+    }
+
+    const searchResultLink = readSearchResultLink(chosenLink);
+    if (searchResultLink === undefined || searchResultLink === '') {
+        return true;
+    }
+
+    return isSafeHref(searchResultLink);
+};
+
+// Anything written to legacy must not carry an unsafe address anywhere inside it, whether it is whole or an undeclared value.
+const hasSafeLinkTargets = (root: unknown): boolean => {
+    const pending: unknown[] = [root];
+
+    while (pending.length > 0) {
+        const current = pending.pop();
+        if (typeof current !== 'object' || current === null) {
+            continue;
+        }
+
+        if (!hasSafeAddresses(current)) {
+            return false;
+        }
+
+        for (const key of Object.keys(current)) {
+            pending.push(Reflect.get(current, key));
+        }
+    }
+
+    return true;
+};
+
+// The owner of an undeclared value is checked too, since a key such as url or href is an address of the written node itself.
+const isSafeUndeclaredEntry = (entry: PropertyEntry): boolean => {
+    const owner = {};
+    setOwn(owner, entry.key, entry.value);
+
+    return hasSafeLinkTargets(owner);
+};
+
+/** Keeps the undeclared entries legacy can hold: none that clashes with a key legacy reads, none with an unsafe address. */
+const keepWritableEntries = (
+    legacyKeys: readonly string[],
+    undeclared: PropertyEntry[],
+    options: NestedOptions,
+): PropertyEntry[] => {
+    const writable = undeclared.filter((entry) => !legacyKeys.includes(entry.key) && isSafeUndeclaredEntry(entry));
+    if (writable.length < undeclared.length) {
+        report(options.context, 'lost-property', options.path);
+    }
+
+    return writable;
+};
+
+/** Copies a node of a type the new format does not declare as stored, or returns null when legacy cannot hold it whole. */
+const writeWhole = (node: StoredNode): LegacyElement | null => {
+    const { type, children } = node;
+    // A text key makes the legacy reader take the node for a leaf and drop its type and children.
+    if (
+        typeof type !== 'string' ||
+        isReservedType(type) ||
+        !Array.isArray(children) ||
+        Object.keys(node).includes('text') ||
+        !hasSafeLinkTargets(node) ||
+        inspectLegacyTree([node]).status !== 'valid'
+    ) {
+        return null;
+    }
+
+    const element: LegacyElement = { type, children: [] };
+
+    // children is removed so it takes the position it has in the stored node.
+    Reflect.deleteProperty(element, 'children');
+    for (const key of Object.keys(node)) {
+        setOwn(element, key, copyValueUnbounded(node[key]));
+    }
+
+    return element;
+};
+
+const readColorEntries = (fontColor: unknown, options: NestedOptions): PropertyEntry[] => {
+    const { path, context } = options;
+    if (fontColor === undefined) {
+        return [];
+    }
+
+    if (!isStoredNode(fontColor) || typeof fontColor.color !== 'string') {
+        report(context, 'lost-mark', path);
+
+        return [];
+    }
+
+    if (Object.keys(fontColor).some((key) => !FONT_COLOR_KEYS.includes(key))) {
+        report(context, 'lost-mark', path);
+    }
+
+    const color = toLegacyColor(fontColor.color);
+    if (color === null) {
+        report(context, 'lost-mark', path);
+
+        return [];
+    }
+
+    return [{ key: LEGACY_COLOR_KEY, value: color }];
+};
+
+const readMarkEntries = (leaf: StoredNode, options: NestedOptions): PropertyEntry[] => {
+    const entries: PropertyEntry[] = [];
+
+    for (const key of TEXT_MARK_KEYS) {
+        const value = leaf[key];
+        if (value === undefined) {
+            continue;
+        }
+
+        // Legacy cannot show both scripts on one leaf, so subscript, which comes first, stays.
+        if (value !== true || (key === SUPERSCRIPT_MARK && leaf.subscript === true)) {
+            report(options.context, 'lost-mark', options.path);
+            continue;
+        }
+
+        entries.push({ key, value: true });
+    }
+
+    const color = readColorEntries(leaf.fontColor, options);
+    const undeclared = keepWritableEntries(LEAF_LEGACY_KEYS, readUndeclaredEntries(leaf, LEAF_KEYS), options);
+
+    return [...entries, ...color, ...undeclared];
+};
+
+const readLeafLink = (value: unknown, options: NestedOptions): LinkParts | undefined => {
+    if (value === undefined) {
+        return undefined;
+    }
+
+    const reading = readLinkValue(value);
+    switch (reading.status) {
+        case 'exact':
+            return reading.parts;
+        case 'closest':
+            report(options.context, 'lost-mark', options.path);
+
+            return reading.parts;
+        case 'unwritable':
+            report(options.context, 'lost-mark', options.path);
+
+            return undefined;
+    }
+};
+
+const readLostInline = (node: StoredNode, options: NestedOptions): TextItem => {
+    report(options.context, 'lost-inline', options.path);
+
+    return { kind: 'text', text: readText(node), marks: [], link: undefined };
+};
+
+const readTextItem = (leaf: StoredNode, options: NestedOptions): TextItem => {
+    const { text } = leaf;
+    if (typeof text !== 'string') {
+        return readLostInline(leaf, options);
+    }
+
+    // Legacy reads a line feed in a leaf as a break, which the document does not have here.
+    if (text.includes(LINE_BREAK)) {
+        report(options.context, 'lost-inline', options.path);
+    }
+
+    const marks = readMarkEntries(leaf, options);
+    const link = readLeafLink(leaf.link, options);
+
+    return { kind: 'text', text, marks, link };
+};
+
+const hasMentionShape = (mention: StoredNode): boolean => {
+    return typeof mention.id === 'string' && typeof mention.username === 'string' && typeof mention.name === 'string';
+};
+
+const readMentionItem = (mention: StoredNode, options: NestedOptions): InlineItem => {
+    const category = writeMentionCategory(mention.kind);
+    if (!hasMentionShape(mention) || category === undefined) {
+        return readLostInline(mention, options);
+    }
+
+    if (readUndeclaredEntries(mention, MENTION_INLINE_KEYS).length > 0) {
+        report(options.context, 'lost-property', options.path);
+    }
+
+    const node = createLegacyElement(
+        LEGACY_MENTION_TYPE,
+        [
+            { key: LEGACY_VALUE_KEY, value: mention.name },
+            { key: LEGACY_CATEGORY_KEY, value: category },
+            { key: LEGACY_ID_KEY, value: mention.id },
+        ],
+        [],
+        [{ text: '' }],
+    );
+
+    return { kind: 'node', node };
+};
+
+const readUnknownInline = (node: StoredNode, options: NestedOptions): InlineItem => {
+    const whole = writeWhole(node);
+    if (whole === null) {
+        return readLostInline(node, options);
+    }
+
+    return { kind: 'node', node: whole };
+};
+
+const appendBreak = (items: InlineItem[]): void => {
+    const previous: InlineItem | undefined = items[items.length - 1];
+    // A break inside a link would draw inside its box, so a linked leaf is never extended.
+    if (previous !== undefined && previous.kind === 'text' && previous.link === undefined) {
+        previous.text += LINE_BREAK;
+
+        return;
+    }
+
+    items.push({ kind: 'text', text: LINE_BREAK, marks: [], link: undefined });
+};
+
+const readInlineItems = (children: StoredChild[], context: ToLegacyContext): InlineItem[] => {
+    const items: InlineItem[] = [];
+
+    for (const child of children) {
+        const { node } = child;
+        const options: NestedOptions = { path: child.path, context };
+
+        if (node.type === undefined) {
+            items.push(readTextItem(node, options));
+            continue;
+        }
+
+        if (node.type === 'break') {
+            if (readUndeclaredEntries(node, BREAK_KEYS).length > 0) {
+                report(context, 'lost-property', child.path);
+            }
+
+            appendBreak(items);
+            continue;
+        }
+
+        if (node.type === 'mention') {
+            items.push(readMentionItem(node, options));
+            continue;
+        }
+
+        items.push(readUnknownInline(node, options));
+    }
+
+    return items;
+};
+
+const haveSameFormatting = (first: TextItem, second: TextItem): boolean => {
+    return isDeepEqual(first.marks, second.marks) && isDeepEqual(first.link, second.link);
+};
+
+const mergeAdjacentText = (items: InlineItem[]): InlineItem[] => {
+    const merged: InlineItem[] = [];
+
+    for (const item of items) {
+        const previous: InlineItem | undefined = merged[merged.length - 1];
+        if (
+            previous !== undefined &&
+            previous.kind === 'text' &&
+            item.kind === 'text' &&
+            haveSameFormatting(previous, item)
+        ) {
+            previous.text += item.text;
+            continue;
+        }
+
+        merged.push(item);
+    }
+
+    return merged;
+};
+
+const isEmptyText = (item: InlineItem): boolean => {
+    return item.kind === 'text' && item.text === '';
+};
+
+const createLink = (link: LinkParts, run: TextItem[]): LegacyElement => {
+    const declared: PropertyEntry[] = [
+        { key: LEGACY_URL_KEY, value: link.href },
+        { key: LEGACY_TARGET_KEY, value: writeTarget(link.openInNewTab) },
+    ];
+    let type = LEGACY_LINK_TYPE;
+
+    if (link.appearance !== undefined) {
+        type = LEGACY_BUTTON_TYPE;
+        declared.push({ key: LEGACY_BUTTON_STYLE_KEY, value: writeButtonStyle(link.appearance) });
+    }
+
+    return createLegacyElement(
+        type,
+        declared,
+        [],
+        run.map((item) => createLeaf(item)),
+    );
+};
+
+const isInSameLink = (link: LinkParts, item: InlineItem): item is TextItem => {
+    return item.kind === 'text' && item.link !== undefined && isDeepEqual(item.link, link);
+};
+
+const wrapLinks = (items: InlineItem[]): LegacyNode[] => {
+    const nodes: LegacyNode[] = [];
+    let index = 0;
+
+    while (index < items.length) {
+        const item = items[index];
+
+        if (item.kind === 'node') {
+            nodes.push(item.node);
+            index += 1;
+            continue;
+        }
+
+        if (item.link === undefined) {
+            nodes.push(createLeaf(item));
+            index += 1;
+            continue;
+        }
+
+        const run: TextItem[] = [item];
+        let end = index + 1;
+        while (end < items.length) {
+            const candidate = items[end];
+            if (!isInSameLink(item.link, candidate)) {
+                break;
+            }
+
+            run.push(candidate);
+            end += 1;
+        }
+
+        nodes.push(createLink(item.link, run));
+        index = end;
+    }
+
+    return nodes;
+};
+
+const isLegacyInline = (node: LegacyNode): boolean => {
+    return isLegacyElement(node) && LEGACY_INLINE_TYPES.includes(node.type);
+};
+
+const createEmptyLeaf = (): LegacyText => ({ text: '' });
+
+// Slate keeps a text node before, after and between inline elements, so the legacy editor would add them on load.
+const surroundInlinesWithText = (nodes: LegacyNode[]): LegacyNode[] => {
+    const surrounded: LegacyNode[] = [];
+
+    for (const node of nodes) {
+        const previous: LegacyNode | undefined = surrounded[surrounded.length - 1];
+        if (isLegacyInline(node) && (previous === undefined || isLegacyInline(previous))) {
+            surrounded.push(createEmptyLeaf());
+        }
+
+        surrounded.push(node);
+    }
+
+    const last: LegacyNode | undefined = surrounded[surrounded.length - 1];
+    if (last !== undefined && isLegacyInline(last)) {
+        surrounded.push(createEmptyLeaf());
+    }
+
+    return surrounded;
+};
+
+const mapInline = (block: StoredNode, options: NestedOptions): LegacyNode[] => {
+    const { path, context } = options;
+    const children = readChildren(block.children, { path, code: 'lost-inline', context });
+    const items = readInlineItems(children, context);
+
+    const nodes = wrapLinks(mergeAdjacentText(items).filter((item) => !isEmptyText(item)));
+    if (nodes.length === 0) {
+        return [createEmptyLeaf()];
+    }
+
+    return surroundInlinesWithText(nodes);
+};
+
+const mapTextBlock = (block: StoredNode, spec: TextBlockSpec, options: BlockOptions): LegacyElement[] => {
+    const { path, breakAfterColumn, context } = options;
+    const nestedOptions: NestedOptions = { path, context };
+    const align = readAlignEntries(block, nestedOptions);
+    const children = mapInline(block, nestedOptions);
+
+    const declared = [...align, ...readBreakEntries(breakAfterColumn)];
+    const undeclared = keepWritableEntries(
+        TEXT_BLOCK_LEGACY_KEYS,
+        readUndeclaredEntries(block, spec.declaredKeys),
+        nestedOptions,
+    );
+
+    return [createLegacyElement(spec.legacyType, declared, undeclared, children)];
+};
+
+const mapLostTextBlock = (block: StoredNode, spec: TextBlockSpec, options: BlockOptions): LegacyElement[] => {
+    report(options.context, 'lost-block', options.path);
+
+    return mapTextBlock(block, spec, options);
+};
+
+const mapTextStyleBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
+    const { style } = block;
+    if (typeof style !== 'string' || !isTextStyleName(style)) {
+        return mapLostTextBlock(block, UNKNOWN_TEXT_STYLE_SPEC, options);
+    }
+
+    return mapTextBlock(block, { legacyType: style, declaredKeys: TEXT_STYLE_KEYS }, options);
+};
+
+const isTooDeep = (path: LegacyRichTextPath): boolean => {
+    return path.length > MAX_BLOCK_NESTING_DEPTH;
+};
+
+const mapListItem = (item: StoredNode, options: BlockOptions): LegacyElement[] => {
+    const { path, context } = options;
+    if (isTooDeep(path)) {
+        return writeClosestBlock(item, options);
+    }
+
+    const nodes: LegacyNode[] = [];
+    for (const child of readChildren(item.children, { path, code: 'lost-block', context })) {
+        const childOptions: BlockOptions = {
+            path: child.path,
+            breakAfterColumn: undefined,
+            closestBlock: 'listItemParagraph',
+            context,
+        };
+
+        for (const node of mapListItemChild(child.node, childOptions)) {
+            nodes.push(node);
+        }
+    }
+
+    // Legacy has no list item without content, so the closest one holds an empty paragraph.
+    if (nodes.length === 0) {
+        report(context, 'lost-block', path);
+        nodes.push(createClosestBlock('listItemParagraph', '', []));
+    }
+
+    const undeclared = keepWritableEntries(LIST_ITEM_LEGACY_KEYS, readUndeclaredEntries(item, LIST_ITEM_KEYS), options);
+
+    return [createLegacyElement(LEGACY_LIST_ITEM_TYPE, [], undeclared, nodes)];
+};
+
+const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyElement[] => {
+    switch (child.type) {
+        case 'paragraph':
+            return mapTextBlock(child, LIST_ITEM_PARAGRAPH_SPEC, options);
+        case 'quote':
+            return mapLostTextBlock(child, LIST_ITEM_PARAGRAPH_SPEC, options);
+        case 'textStyle':
+            return mapLostTextBlock(child, LIST_ITEM_TEXT_STYLE_SPEC, options);
+        case 'bulletList':
+            return mapList(child, BULLET_LIST_SPEC, options);
+        case 'numberedList':
+            return mapList(child, NUMBERED_LIST_SPEC, options);
+        default:
+            // The block type is an arbitrary stored value, not a union: any other type is unknown content.
+            return mapUnknownBlock(child, options);
+    }
+};
+
+const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
+    const { path, breakAfterColumn, context } = options;
+    const whole = writeWhole(block);
+    if (whole === null) {
+        return writeClosestBlock(block, options);
+    }
+
+    // A stored column break the document does not have would end a legacy column here.
+    if (Object.keys(whole).includes(LEGACY_BREAK_AFTER_COLUMN_KEY)) {
+        Reflect.deleteProperty(whole, LEGACY_BREAK_AFTER_COLUMN_KEY);
+        report(context, 'lost-property', path);
+    }
+
+    for (const entry of readBreakEntries(breakAfterColumn)) {
+        setOwn(whole, entry.key, entry.value);
+    }
+
+    return [whole];
+};
+
+const mapList = (block: StoredNode, spec: ListSpec, options: BlockOptions): LegacyElement[] => {
+    const { path, breakAfterColumn, context } = options;
+    if (isTooDeep(path)) {
+        return writeClosestBlock(block, options);
+    }
+
+    if (spec.isNumbered && block.start !== undefined) {
+        report(context, 'lost-property', path);
+    }
+
+    const nodes: LegacyNode[] = [];
+    for (const child of readChildren(block.children, { path, code: 'lost-block', context })) {
+        const childOptions: BlockOptions = {
+            path: child.path,
+            breakAfterColumn: undefined,
+            closestBlock: 'listItem',
+            context,
+        };
+
+        for (const node of mapListChild(child.node, childOptions)) {
+            nodes.push(node);
+        }
+    }
+
+    // Legacy has no empty list, so the closest one holds one empty item.
+    if (nodes.length === 0) {
+        report(context, 'lost-block', path);
+        nodes.push(createClosestBlock('listItem', '', []));
+    }
+
+    const declared = readBreakEntries(breakAfterColumn);
+    const undeclared = keepWritableEntries(LIST_LEGACY_KEYS, readUndeclaredEntries(block, spec.declaredKeys), {
+        path,
+        context,
+    });
+
+    return [createLegacyElement(spec.legacyType, declared, undeclared, nodes)];
+};
+
+const mapListChild = (child: StoredNode, options: BlockOptions): LegacyElement[] => {
+    if (child.type === 'listItem') {
+        return mapListItem(child, options);
+    }
+
+    return mapUnknownBlock(child, options);
+};
+
+const readCheckedFlag = (item: StoredNode, options: NestedOptions): boolean => {
+    switch (item.checked) {
+        case undefined:
+        case false:
+            return false;
+        case true:
+            return true;
+        default:
+            // The checked value is an arbitrary stored value: 'inProgress' and anything else is written unchecked.
+            report(options.context, 'lost-property', options.path);
+
+            return false;
+    }
+};
+
+const createClosestCheckItem = (node: StoredNode, checked: boolean, options: CheckItemOptions): CheckItemWrite => {
+    const { path, level } = options;
+
+    return { path, level, align: [], checked, undeclared: [], children: [{ text: readText(node) }] };
+};
+
+const collectCheckItems = (list: StoredNode, options: CheckItemOptions): void => {
+    const { path, level, writes, context } = options;
+    if (isTooDeep(path)) {
+        report(context, 'lost-block', path);
+        writes.push(createClosestCheckItem(list, false, options));
+
+        return;
+    }
+
+    const items = readChildren(list.children, { path, code: 'lost-block', context });
+    // Legacy has no check list node, so an empty one is written as one empty checkbox item.
+    if (items.length === 0) {
+        report(context, 'lost-block', path);
+        writes.push(createClosestCheckItem(list, false, options));
+    }
+
+    if (readUndeclaredEntries(list, CHECK_LIST_KEYS).length > 0) {
+        report(context, 'lost-property', path);
+    }
+
+    for (const item of items) {
+        collectCheckItem(item.node, { path: item.path, level, writes, context });
+    }
+};
+
+const collectCheckItem = (item: StoredNode, options: CheckItemOptions): void => {
+    const { path, level, writes, context } = options;
+    const checked = readCheckedFlag(item, options);
+    const children = readChildren(item.children, { path, code: 'lost-block', context });
+
+    const paragraph: StoredChild | undefined = children[CHECK_ITEM_PARAGRAPH_INDEX];
+    const nestedList: StoredChild | undefined = children[CHECK_ITEM_NESTED_LIST_INDEX];
+    const hasValidShape =
+        item.type === 'checkItem' &&
+        paragraph !== undefined &&
+        paragraph.node.type === 'paragraph' &&
+        (nestedList === undefined || nestedList.node.type === 'checkList') &&
+        children.length <= CHECK_ITEM_NESTED_LIST_INDEX + 1;
+    if (!hasValidShape) {
+        report(context, 'lost-block', path);
+        writes.push(createClosestCheckItem(item, checked, options));
+
+        return;
+    }
+
+    const paragraphOptions: NestedOptions = { path: paragraph.path, context };
+    const align = readAlignEntries(paragraph.node, paragraphOptions);
+    // Convert keeps every undeclared key of a checkbox item on the check item, so none belongs to its paragraph.
+    if (readUndeclaredEntries(paragraph.node, PARAGRAPH_KEYS).length > 0) {
+        report(context, 'lost-property', paragraph.path);
+    }
+
+    writes.push({
+        path,
+        level,
+        align,
+        checked,
+        undeclared: readUndeclaredEntries(item, CHECK_ITEM_KEYS),
+        children: mapInline(paragraph.node, paragraphOptions),
+    });
+
+    if (nestedList !== undefined) {
+        collectCheckItems(nestedList.node, { path: nestedList.path, level: level + 1, writes, context });
+    }
+};
+
+const createCheckboxItem = (
+    write: CheckItemWrite,
+    breakAfterColumn: ColumnBreakValue | undefined,
+    context: ToLegacyContext,
+): LegacyElement => {
+    const declared = [...write.align];
+
+    if (write.level > MIN_CHECK_LEVEL) {
+        declared.push({ key: LEGACY_INDENT_KEY, value: write.level });
+    }
+
+    if (write.checked) {
+        declared.push({ key: LEGACY_CHECKED_KEY, value: true });
+    }
+
+    declared.push(...readBreakEntries(breakAfterColumn));
+    const undeclared = keepWritableEntries(CHECKBOX_ITEM_LEGACY_KEYS, write.undeclared, { path: write.path, context });
+
+    return createLegacyElement(LEGACY_CHECKBOX_ITEM_TYPE, declared, undeclared, write.children);
+};
+
+const mapCheckList = (list: StoredNode, options: BlockOptions): LegacyElement[] => {
+    const { path, breakAfterColumn, context } = options;
+    const writes: CheckItemWrite[] = [];
+    collectCheckItems(list, { path, level: MIN_CHECK_LEVEL, writes, context });
+
+    const items: LegacyElement[] = [];
+    for (let index = 0; index < writes.length; index++) {
+        let itemBreak: ColumnBreakValue | undefined;
+        if (index === writes.length - 1) {
+            itemBreak = breakAfterColumn;
+        }
+
+        items.push(createCheckboxItem(writes[index], itemBreak, context));
+    }
+
+    return items;
+};
+
+const mapTopLevelBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
+    switch (block.type) {
+        case 'paragraph':
+            return mapTextBlock(block, PARAGRAPH_SPEC, options);
+        case 'quote':
+            return mapTextBlock(block, QUOTE_SPEC, options);
+        case 'textStyle':
+            return mapTextStyleBlock(block, options);
+        case 'bulletList':
+            return mapList(block, BULLET_LIST_SPEC, options);
+        case 'numberedList':
+            return mapList(block, NUMBERED_LIST_SPEC, options);
+        case 'checkList':
+            return mapCheckList(block, options);
+        default:
+            // The block type is an arbitrary stored value, not a union: any other type is unknown content.
+            return mapUnknownBlock(block, options);
+    }
+};
+
+const takeColumnBreak = (context: ToLegacyContext): ColumnBreakValue => {
+    const isActive = context.columnBreaks < context.columns - 1;
+    context.columnBreaks += 1;
+
+    if (isActive) {
+        return ACTIVE_COLUMN_BREAK;
+    }
+
+    return INACTIVE_COLUMN_BREAK;
+};
+
+const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRichTextTree => {
+    const nodes: LegacyRichTextTree = [];
+    let previousType: unknown;
+    let index = 0;
+
+    while (index < blocks.length) {
+        const { node: block, path } = blocks[index];
+        const next: StoredChild | undefined = blocks[index + 1];
+
+        // Legacy stores a column break on the block before it, so one without such a block is dropped.
+        if (block.type === 'columnBreak') {
+            report(context, 'lost-block', path);
+            previousType = block.type;
+            index += 1;
+            continue;
+        }
+
+        let breakAfterColumn: ColumnBreakValue | undefined;
+        let consumed = 1;
+        let lastType = block.type;
+        if (next !== undefined && next.node.type === 'columnBreak') {
+            if (readUndeclaredEntries(next.node, COLUMN_BREAK_KEYS).length > 0) {
+                report(context, 'lost-property', next.path);
+            }
+
+            breakAfterColumn = takeColumnBreak(context);
+            consumed = 2;
+            lastType = next.node.type;
+        }
+
+        // Legacy has no check list node, so a check list right after another one joins it.
+        if (block.type === 'checkList' && previousType === 'checkList') {
+            report(context, 'lost-block', path);
+        }
+
+        const options: BlockOptions = { path, breakAfterColumn, closestBlock: 'paragraph', context };
+        for (const node of mapTopLevelBlock(block, options)) {
+            nodes.push(node);
+        }
+
+        previousType = lastType;
+        index += consumed;
+    }
+
+    return nodes;
+};
+
+const createLostDocumentResult = (): ToLegacyRichTextResult => {
+    return { outcome: 'lossy', value: [], diagnostics: [{ code: 'lost-document', path: DOCUMENT_PATH }] };
+};
+
+/**
+ * Writes a document of the new format as the legacy Slate tree the legacy editor stores. Content legacy cannot
+ * hold is written in its closest legacy form, with one diagnostic per code and path; one path can have several codes.
+ * An unknown block or inline that legacy can hold whole is legacy content the reader kept, so it is written verbatim.
+ * A value that is not an object with `version` 1 and a list of blocks gives an empty tree and one
+ * `lost-document` diagnostic. It never throws and gives the same result for the same input.
+ *
+ * @example
+ * const result = toLegacyRichText(document, { columns: 2 });
+ * if (result.outcome === 'lossy') {
+ *     warn(result.diagnostics);
+ * }
+ * save(JSON.stringify(result.value));
+ */
+export const toLegacyRichText = (
+    document: OpenRichTextDocument,
+    options: ToLegacyRichTextOptions = {},
+): ToLegacyRichTextResult => {
+    const { columns = DEFAULT_COLUMNS } = options;
+    const context: ToLegacyContext = { diagnostics: [], reportedKeys: new Set(), columns, columnBreaks: 0 };
+    const root: unknown = document;
+    if (!isStoredNode(root) || root.version !== DOCUMENT_VERSION) {
+        return createLostDocumentResult();
+    }
+
+    if (!Array.isArray(root.blocks)) {
+        return createLostDocumentResult();
+    }
+
+    for (const key of Object.keys(root)) {
+        if (!DOCUMENT_KEYS.includes(key)) {
+            report(context, 'lost-property', DOCUMENT_PATH);
+        }
+    }
+
+    const blocks = readChildren(root.blocks, { path: DOCUMENT_PATH, code: 'lost-block', context });
+    const value = mapTopLevel(blocks, context);
+    const [firstDiagnostic, ...otherDiagnostics] = context.diagnostics;
+    if (firstDiagnostic === undefined) {
+        return { outcome: 'exact', value, diagnostics: [] };
+    }
+
+    return { outcome: 'lossy', value, diagnostics: [firstDiagnostic, ...otherDiagnostics] };
+};

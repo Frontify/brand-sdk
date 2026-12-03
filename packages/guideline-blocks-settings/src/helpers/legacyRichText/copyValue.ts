@@ -22,6 +22,11 @@ export const createCopyBudget = (limit: number): CopyBudget => {
     return { remaining: limit };
 };
 
+/** Copies a value that is already bounded by the size of its input, so the copy needs no limit. */
+export const copyValueUnbounded = (value: unknown): unknown => {
+    return copyValue(value, createCopyBudget(Number.POSITIVE_INFINITY));
+};
+
 /**
  * Deep copy without recursion, so a hostile property value cannot exhaust the stack.
  * Every object, array and entry copied is charged to the budget; once it runs out the copy stops and returns undefined.
