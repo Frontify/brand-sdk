@@ -1,0 +1,11 @@
+{
+    "description": "skip a block that is not a node and keep its siblings",
+    "document": [
+        { "type": "paragraph", "children": [{ "text": "a" }] },
+        null,
+        { "type": "columnBreak" }
+    ],
+    "columns": 2,
+    "written": [{ "type": "p", "breakAfterColumn": "active", "children": [{ "text": "a" }] }],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [1] }]
+}

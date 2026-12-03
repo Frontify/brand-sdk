@@ -1,0 +1,17 @@
+{
+    "description": "keep an empty list inside a list item whole and review it",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [{ "type": "li", "children": [{ "type": "ol", "children": [] }] }]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [{ "type": "listItem", "children": [{ "type": "ol", "children": [] }] }]
+        }
+    ],
+    "diagnostics": [{ "code": "unknown-element", "path": [0, 0, 0] }]
+}

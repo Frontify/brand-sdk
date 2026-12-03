@@ -1,0 +1,12 @@
+{
+    "description": "drop the undeclared address of a paragraph when it is unsafe (chosenLink)",
+    "document": [
+        {
+            "type": "paragraph",
+            "chosenLink": { "searchResult": { "link": "javascript:alert(1)" } },
+            "children": []
+        }
+    ],
+    "written": [{ "type": "p", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-property", "path": [0] }]
+}

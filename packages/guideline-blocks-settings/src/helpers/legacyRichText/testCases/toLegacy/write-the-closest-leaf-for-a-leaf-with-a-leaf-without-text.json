@@ -1,7 +1,0 @@
-{
-    "description": "write the closest leaf for a leaf with a leaf without text",
-    "stored": { "version": 1, "blocks": [{ "type": "paragraph", "children": [{}] }] },
-    "outcome": "lossy",
-    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
-    "diagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
-}

@@ -1,0 +1,28 @@
+{
+    "description": "join a check list that follows another check list directly to it",
+    "document": [
+        {
+            "type": "checkList",
+            "children": [
+                {
+                    "type": "checkItem",
+                    "children": [{ "type": "paragraph", "children": [{ "text": "One" }] }]
+                }
+            ]
+        },
+        {
+            "type": "checkList",
+            "children": [
+                {
+                    "type": "checkItem",
+                    "children": [{ "type": "paragraph", "children": [{ "text": "Two" }] }]
+                }
+            ]
+        }
+    ],
+    "written": [
+        { "type": "checkbox-item", "children": [{ "text": "One" }] },
+        { "type": "checkbox-item", "children": [{ "text": "Two" }] }
+    ],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [1] }]
+}

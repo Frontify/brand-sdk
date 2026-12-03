@@ -1,0 +1,42 @@
+{
+    "description": "keep the second of two equal adjacent buttons whole and review it",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "button",
+                    "url": "/page",
+                    "buttonStyle": "secondary",
+                    "children": [{ "text": "Go" }]
+                },
+                { "text": "" },
+                {
+                    "type": "button",
+                    "url": "/page",
+                    "buttonStyle": "secondary",
+                    "children": [{ "text": "Go" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "text": "Go",
+                    "link": { "href": "/page", "appearance": "secondary", "openInNewTab": true }
+                },
+                {
+                    "type": "button",
+                    "url": "/page",
+                    "buttonStyle": "secondary",
+                    "children": [{ "text": "Go" }]
+                }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "unknown-element", "path": [0, 2] }]
+}

@@ -1,0 +1,12 @@
+{
+    "description": "drop a chosen link that is not a string in an undeclared value that holds an unsafe address",
+    "document": [
+        {
+            "type": "paragraph",
+            "extra": { "chosenLink": { "searchResult": { "link": ["x"] } } },
+            "children": []
+        }
+    ],
+    "written": [{ "type": "p", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-property", "path": [0] }]
+}

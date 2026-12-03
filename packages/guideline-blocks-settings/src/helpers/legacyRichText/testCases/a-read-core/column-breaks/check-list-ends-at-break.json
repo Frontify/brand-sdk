@@ -1,0 +1,40 @@
+{
+    "description": "end a check list at an item that breaks the column, and report two check lists as joined when the column break between them is past the column count",
+    "legacy": [
+        { "type": "checkbox-item", "breakAfterColumn": "active", "children": [{ "text": "One" }] },
+        { "type": "checkbox-item", "children": [{ "text": "Two" }] }
+    ],
+    "document": [
+        {
+            "type": "checkList",
+            "children": [
+                {
+                    "type": "checkItem",
+                    "children": [{ "type": "paragraph", "children": [{ "text": "One" }] }]
+                }
+            ]
+        },
+        { "type": "columnBreak" },
+        {
+            "type": "checkList",
+            "children": [
+                {
+                    "type": "checkItem",
+                    "children": [{ "type": "paragraph", "children": [{ "text": "Two" }] }]
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "checkbox-item",
+            "breakAfterColumn": "inactive",
+            "children": [{ "text": "One" }]
+        },
+        { "type": "checkbox-item", "children": [{ "text": "Two" }] }
+    ],
+    "writeDiagnostics": [
+        { "code": "lost-block", "path": [1] },
+        { "code": "lost-block", "path": [2] }
+    ]
+}

@@ -1,0 +1,13 @@
+{
+    "description": "write the alignment start of a Hebrew text as right",
+    "document": [
+        {
+            "type": "paragraph",
+            "align": "start",
+            "children": [{ "text": "\u05e9\u05dc\u05d5\u05dd" }]
+        }
+    ],
+    "written": [
+        { "type": "p", "align": "right", "children": [{ "text": "\u05e9\u05dc\u05d5\u05dd" }] }
+    ]
+}

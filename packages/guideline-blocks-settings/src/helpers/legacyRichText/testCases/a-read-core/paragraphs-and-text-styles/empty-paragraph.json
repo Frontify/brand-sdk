@@ -1,0 +1,6 @@
+{
+    "description": "keep a paragraph with one empty leaf and write it back unchanged",
+    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
+    "document": [{ "type": "paragraph", "children": [] }],
+    "written": [{ "type": "p", "children": [{ "text": "" }] }]
+}

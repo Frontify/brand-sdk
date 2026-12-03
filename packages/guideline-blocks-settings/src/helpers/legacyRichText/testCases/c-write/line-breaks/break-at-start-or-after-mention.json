@@ -1,0 +1,31 @@
+{
+    "description": "write a break at the start of a block or after a mention as a mark-less leaf",
+    "document": [
+        { "type": "paragraph", "children": [{ "type": "break" }, { "text": "a", "bold": true }] },
+        {
+            "type": "paragraph",
+            "children": [
+                { "type": "mention", "id": "user-1", "username": "", "name": "" },
+                { "type": "break" },
+                { "text": "b" }
+            ]
+        }
+    ],
+    "written": [
+        { "type": "p", "children": [{ "text": "\n" }, { "text": "a", "bold": true }] },
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                {
+                    "type": "mention",
+                    "value": "",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                },
+                { "text": "\nb" }
+            ]
+        }
+    ]
+}

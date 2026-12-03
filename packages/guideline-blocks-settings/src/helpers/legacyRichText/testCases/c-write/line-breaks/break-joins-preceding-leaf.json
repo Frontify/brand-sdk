@@ -1,0 +1,10 @@
+{
+    "description": "append a break as a line feed to the preceding leaf that has no link and keep its marks",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "a", "bold": true }, { "type": "break" }, { "text": "b" }]
+        }
+    ],
+    "written": [{ "type": "p", "children": [{ "text": "a\n", "bold": true }, { "text": "b" }] }]
+}

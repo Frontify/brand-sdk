@@ -1,0 +1,7 @@
+{
+    "description": "report the mark value 1 other than a boolean and not copy it under the declared key",
+    "legacy": [{ "type": "p", "children": [{ "text": "Lorem", "bold": 1 }] }],
+    "outcome": "requires-review",
+    "document": [{ "type": "paragraph", "children": [{ "text": "Lorem" }] }],
+    "diagnostics": [{ "code": "unknown-property", "path": [0, 0] }]
+}

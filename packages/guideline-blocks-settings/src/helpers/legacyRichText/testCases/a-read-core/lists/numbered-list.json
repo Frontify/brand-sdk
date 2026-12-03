@@ -1,0 +1,50 @@
+{
+    "description": "convert a numbered list and write it back unchanged",
+    "legacy": [
+        {
+            "type": "ol",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Lorem ipsum" }] }]
+                },
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Dolor sit amet" }] }]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "numberedList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [{ "type": "paragraph", "children": [{ "text": "Lorem ipsum" }] }]
+                },
+                {
+                    "type": "listItem",
+                    "children": [
+                        { "type": "paragraph", "children": [{ "text": "Dolor sit amet" }] }
+                    ]
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ol",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Lorem ipsum" }] }]
+                },
+                {
+                    "type": "li",
+                    "children": [{ "type": "lic", "children": [{ "text": "Dolor sit amet" }] }]
+                }
+            ]
+        }
+    ]
+}

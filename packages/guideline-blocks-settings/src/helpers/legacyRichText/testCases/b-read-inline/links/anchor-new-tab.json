@@ -1,0 +1,27 @@
+{
+    "description": "convert an anchor that opens in a new tab to a link",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "https://example.com/docs",
+                    "target": "_blank",
+                    "children": [{ "text": "Docs" }]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "text": "Docs",
+                    "link": { "href": "https://example.com/docs", "openInNewTab": true }
+                }
+            ]
+        }
+    ]
+}

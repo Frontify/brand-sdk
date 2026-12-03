@@ -1,7 +1,0 @@
-{
-    "description": "write the closest block for a block with an unknown type without children",
-    "stored": { "version": 1, "blocks": [{ "type": "emoji" }] },
-    "outcome": "lossy",
-    "legacy": [{ "type": "p", "children": [{ "text": "" }] }],
-    "diagnostics": [{ "code": "lost-block", "path": [0] }]
-}

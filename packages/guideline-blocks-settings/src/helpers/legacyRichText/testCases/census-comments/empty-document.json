@@ -1,9 +1,0 @@
-{
-    "description": "round trip Empty document",
-    "kind": "identity",
-    "stored": [{ "type": "p", "children": [{ "text": "" }] }],
-    "outcome": "exact",
-    "document": { "version": 1, "blocks": [{ "type": "paragraph", "children": [] }] },
-    "diagnostics": [],
-    "legacy": [{ "type": "p", "children": [{ "text": "" }] }]
-}

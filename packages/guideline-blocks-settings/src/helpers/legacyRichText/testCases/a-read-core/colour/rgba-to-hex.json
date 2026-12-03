@@ -1,0 +1,12 @@
+{
+    "description": "convert an rgba colour to a hex font colour",
+    "legacy": [
+        { "type": "p", "children": [{ "text": "Colourful", "color": "rgba(255, 0, 0, 1)" }] }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Colourful", "fontColor": { "color": "#ff0000" } }]
+        }
+    ]
+}

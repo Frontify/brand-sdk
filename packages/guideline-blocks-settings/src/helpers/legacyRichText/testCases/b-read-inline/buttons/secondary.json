@@ -1,0 +1,44 @@
+{
+    "description": "convert a secondary button to a link with an appearance",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "button",
+                    "url": "https://example.com/start",
+                    "target": "_self",
+                    "buttonStyle": "secondary",
+                    "children": [{ "text": "Start" }]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "text": "Start",
+                    "link": { "href": "https://example.com/start", "appearance": "secondary" }
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                {
+                    "type": "button",
+                    "url": "https://example.com/start",
+                    "target": "_self",
+                    "buttonStyle": "secondary",
+                    "children": [{ "text": "Start" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ]
+}

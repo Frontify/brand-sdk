@@ -1,0 +1,42 @@
+{
+    "description": "convert an anchor that opens in the same tab and write it back unchanged",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "a",
+                    "url": "https://example.com/docs",
+                    "target": "_self",
+                    "children": [{ "text": "Docs" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "Hi " },
+                { "text": "Docs", "link": { "href": "https://example.com/docs" } }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "a",
+                    "url": "https://example.com/docs",
+                    "target": "_self",
+                    "children": [{ "text": "Docs" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ]
+}

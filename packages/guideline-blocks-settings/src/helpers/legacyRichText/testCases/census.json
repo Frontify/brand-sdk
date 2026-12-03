@@ -1,0 +1,375 @@
+{
+    "comments": [
+        { "feature": "align left", "row": "a-read-core/alignment/left", "treatment": "identity" },
+        {
+            "feature": "align other than left",
+            "row": "a-read-core/alignment/center",
+            "treatment": "identity"
+        },
+        { "feature": "Bold", "row": "a-read-core/marks/bold", "treatment": "identity" },
+        {
+            "feature": "Bullet list",
+            "row": "a-read-core/lists/nested-lists",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Element type outside the known set",
+            "row": "a-read-core/unknown-elements/unknown-block",
+            "treatment": "approved-fallback",
+            "reason": "The element is kept whole and is flagged for review."
+        },
+        {
+            "feature": "Emoji character in text",
+            "row": "a-read-core/emoji-and-text/emoji-characters",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Empty document",
+            "row": "a-read-core/paragraphs-and-text-styles/empty-paragraph",
+            "treatment": "identity"
+        },
+        { "feature": "Inline code", "row": "a-read-core/marks/code", "treatment": "identity" },
+        { "feature": "Italic", "row": "a-read-core/marks/italic", "treatment": "identity" },
+        {
+            "feature": "Link a",
+            "row": "b-read-inline/links/anchor-same-tab-in-text",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Link with target _blank",
+            "row": "b-read-inline/links/anchor-new-tab-in-text",
+            "treatment": "identity"
+        },
+        {
+            "feature": "List item content lic",
+            "row": "a-read-core/lists/nested-lists",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Mention category user",
+            "row": "b-read-inline/mentions/user-resolved-in-text",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Mention",
+            "row": "b-read-inline/mentions/user-resolved-unpadded",
+            "treatment": "normalised",
+            "normalisation": "inline-edge-padding"
+        },
+        {
+            "feature": "More than one top-level block",
+            "row": "a-read-core/paragraphs-and-text-styles/several-blocks",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Nested list",
+            "row": "a-read-core/lists/nested-lists",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Numbered list",
+            "row": "a-read-core/lists/numbered-list",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Paragraph",
+            "row": "a-read-core/paragraphs-and-text-styles/paragraph",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Slate JSON array",
+            "row": "a-read-core/paragraphs-and-text-styles/paragraph",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Soft break",
+            "row": "a-read-core/line-breaks/line-feed",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Strikethrough",
+            "row": "a-read-core/marks/strikethrough",
+            "treatment": "identity"
+        },
+        {
+            "feature": "textStyle other than p",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-unknown",
+            "treatment": "approved-fallback",
+            "reason": "The leaf keeps its text style as an unknown property and is flagged for review."
+        },
+        {
+            "feature": "textStyle p",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-body",
+            "treatment": "normalised",
+            "normalisation": "text-style-p-leaf-merge"
+        },
+        { "feature": "Underline", "row": "a-read-core/marks/underline", "treatment": "identity" }
+    ],
+    "theme": [
+        {
+            "feature": "Align center",
+            "row": "a-read-core/alignment/center",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Align justify",
+            "row": "a-read-core/alignment/justify",
+            "treatment": "identity"
+        },
+        { "feature": "Align left", "row": "a-read-core/alignment/left", "treatment": "identity" },
+        { "feature": "Align right", "row": "a-read-core/alignment/right", "treatment": "identity" },
+        {
+            "feature": "Align other value",
+            "row": "a-read-core/alignment/unknown-value",
+            "treatment": "approved-fallback",
+            "reason": "The block keeps its alignment as an unknown property and is flagged for review."
+        },
+        {
+            "feature": "Blank",
+            "row": "a-read-core/value/empty-string",
+            "treatment": "approved-fallback",
+            "reason": "An empty value converts to the empty document."
+        },
+        { "feature": "Bold", "row": "a-read-core/marks/bold", "treatment": "identity" },
+        {
+            "feature": "Bullet list",
+            "row": "a-read-core/lists/nested-lists",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Button primary",
+            "row": "b-read-inline/buttons/primary-in-text",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Button secondary",
+            "row": "b-read-inline/buttons/secondary-in-text",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Button tertiary",
+            "row": "b-read-inline/buttons/tertiary-in-text",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Button",
+            "row": "b-read-inline/buttons/secondary",
+            "treatment": "normalised",
+            "normalisation": "inline-edge-padding"
+        },
+        {
+            "feature": "Column break breakAfterColumn",
+            "row": "a-read-core/column-breaks/inactive-flag-on-paragraph",
+            "treatment": "approved-fallback",
+            "reason": "Only an active column break makes a column break block, so the block keeps the inactive one."
+        },
+        {
+            "feature": "custom1",
+            "row": "a-read-core/paragraphs-and-text-styles/custom1",
+            "treatment": "identity"
+        },
+        {
+            "feature": "custom3",
+            "row": "a-read-core/paragraphs-and-text-styles/custom3",
+            "treatment": "identity"
+        },
+        {
+            "feature": "heading2",
+            "row": "a-read-core/paragraphs-and-text-styles/heading2",
+            "treatment": "identity"
+        },
+        {
+            "feature": "heading3",
+            "row": "a-read-core/paragraphs-and-text-styles/heading3",
+            "treatment": "identity"
+        },
+        {
+            "feature": "heading4",
+            "row": "a-read-core/paragraphs-and-text-styles/heading4",
+            "treatment": "identity"
+        },
+        {
+            "feature": "custom2",
+            "row": "a-read-core/paragraphs-and-text-styles/text-styles",
+            "treatment": "identity"
+        },
+        {
+            "feature": "heading1",
+            "row": "a-read-core/paragraphs-and-text-styles/text-styles",
+            "treatment": "identity"
+        },
+        {
+            "feature": "imageCaption",
+            "row": "a-read-core/paragraphs-and-text-styles/text-styles",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Element type outside the known set",
+            "row": "a-read-core/unknown-elements/unknown-block",
+            "treatment": "approved-fallback",
+            "reason": "The element is kept whole and is flagged for review."
+        },
+        {
+            "feature": "Emoji character in text",
+            "row": "a-read-core/emoji-and-text/emoji-characters",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Empty document",
+            "row": "a-read-core/paragraphs-and-text-styles/empty-paragraph",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Footer column layout",
+            "row": "a-read-core/value/column-layout-arrays",
+            "treatment": "approved-fallback",
+            "reason": "An array of column arrays has an array where a node belongs, so it is an invalid node."
+        },
+        {
+            "feature": "HTML",
+            "row": "a-read-core/value/html",
+            "treatment": "approved-fallback",
+            "reason": "HTML is not JSON, so it takes the html-value path."
+        },
+        {
+            "feature": "imageTitle",
+            "row": "a-read-core/paragraphs-and-text-styles/image-title-centred",
+            "treatment": "identity"
+        },
+        { "feature": "Inline code", "row": "a-read-core/marks/code", "treatment": "identity" },
+        { "feature": "Italic", "row": "a-read-core/marks/italic", "treatment": "identity" },
+        {
+            "feature": "JSON scalar",
+            "row": "a-read-core/value/json-scalar",
+            "treatment": "approved-fallback",
+            "reason": "A bare JSON scalar is not a legacy tree."
+        },
+        {
+            "feature": "Link a",
+            "row": "b-read-inline/links/anchor-same-tab-in-text",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Link target _blank",
+            "row": "b-read-inline/links/anchor-new-tab-in-text",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Null",
+            "row": "a-read-core/value/null-text",
+            "treatment": "approved-fallback",
+            "reason": "An empty value converts to the empty document."
+        },
+        {
+            "feature": "Numbered list",
+            "row": "a-read-core/lists/numbered-list",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Paragraph p",
+            "row": "a-read-core/paragraphs-and-text-styles/paragraph",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Plain text",
+            "row": "a-read-core/value/html",
+            "treatment": "approved-fallback",
+            "reason": "Plain text is not JSON, so it takes the html-value path."
+        },
+        { "feature": "quote", "row": "a-read-core/quote/quote", "treatment": "identity" },
+        {
+            "feature": "Slate JSON",
+            "row": "a-read-core/paragraphs-and-text-styles/paragraph",
+            "treatment": "identity"
+        },
+        {
+            "feature": "Soft break",
+            "row": "a-read-core/line-breaks/line-feed",
+            "treatment": "identity"
+        },
+        {
+            "feature": "textStyle leaf custom1",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "treatment": "normalised",
+            "normalisation": "text-style-block-leaf-drop"
+        },
+        {
+            "feature": "textStyle leaf custom2",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "treatment": "normalised",
+            "normalisation": "text-style-block-leaf-drop"
+        },
+        {
+            "feature": "textStyle leaf custom3",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "treatment": "normalised",
+            "normalisation": "text-style-block-leaf-drop"
+        },
+        {
+            "feature": "textStyle leaf heading1",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "treatment": "normalised",
+            "normalisation": "text-style-block-leaf-drop"
+        },
+        {
+            "feature": "textStyle leaf heading2",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "treatment": "normalised",
+            "normalisation": "text-style-block-leaf-drop"
+        },
+        {
+            "feature": "textStyle leaf heading3",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "treatment": "normalised",
+            "normalisation": "text-style-block-leaf-drop"
+        },
+        {
+            "feature": "textStyle leaf heading4",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "treatment": "normalised",
+            "normalisation": "text-style-block-leaf-drop"
+        },
+        {
+            "feature": "textStyle leaf imageCaption",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "treatment": "normalised",
+            "normalisation": "text-style-block-leaf-drop"
+        },
+        {
+            "feature": "textStyle leaf imageTitle",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "treatment": "normalised",
+            "normalisation": "text-style-block-leaf-drop"
+        },
+        {
+            "feature": "textStyle leaf p",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-body",
+            "treatment": "normalised",
+            "normalisation": "text-style-p-leaf-merge"
+        },
+        {
+            "feature": "textStyle leaf quote",
+            "row": "a-read-core/quote/leaf-text-style-quote",
+            "treatment": "normalised",
+            "normalisation": "text-style-block-leaf-drop"
+        },
+        {
+            "feature": "textStyle other value",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-unknown",
+            "treatment": "approved-fallback",
+            "reason": "The leaf keeps its text style as an unknown property and is flagged for review."
+        },
+        {
+            "feature": "u escape in JSON",
+            "row": "a-read-core/emoji-and-text/unicode-escapes",
+            "treatment": "identity"
+        },
+        { "feature": "Underline", "row": "a-read-core/marks/underline", "treatment": "identity" },
+        {
+            "feature": "Video key missing",
+            "row": "a-read-core/value/no-value",
+            "treatment": "approved-fallback",
+            "reason": "A missing key has no stored value, so it converts to the empty document."
+        }
+    ]
+}

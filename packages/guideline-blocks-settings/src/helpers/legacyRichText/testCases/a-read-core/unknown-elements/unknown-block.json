@@ -1,0 +1,8 @@
+{
+    "description": "keep an unknown element whole and review it",
+    "legacy": [{ "type": "emoji", "name": "smile", "children": [{ "text": "" }] }],
+    "outcome": "requires-review",
+    "document": [{ "type": "emoji", "name": "smile", "children": [{ "text": "" }] }],
+    "diagnostics": [{ "code": "unknown-element", "path": [0] }],
+    "written": [{ "type": "emoji", "name": "smile", "children": [{ "text": "" }] }]
+}

@@ -1,0 +1,27 @@
+{
+    "description": "review a user mention without a resolver",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "mention",
+                    "value": "Ada Lovelace",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "type": "mention", "id": "user-1", "username": "", "name": "Ada Lovelace" }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "mention-unresolved", "path": [0, 0] }]
+}

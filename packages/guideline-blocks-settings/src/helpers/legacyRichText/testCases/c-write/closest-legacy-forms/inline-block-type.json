@@ -1,0 +1,11 @@
+{
+    "description": "write the closest inline for an inline with a known block type in an inline position",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "type": "paragraph", "children": [{ "text": "Lorem" }] }]
+        }
+    ],
+    "written": [{ "type": "p", "children": [{ "text": "Lorem" }] }],
+    "writeDiagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

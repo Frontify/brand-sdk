@@ -1,0 +1,15 @@
+{
+    "description": "write marks the new format does not declare back as leaf keys",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem", "highlight": "yellow", "textStyle": "heading9" }]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [{ "text": "Lorem", "highlight": "yellow", "textStyle": "heading9" }]
+        }
+    ]
+}

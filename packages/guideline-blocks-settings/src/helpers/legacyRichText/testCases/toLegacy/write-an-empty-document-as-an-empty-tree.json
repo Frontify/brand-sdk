@@ -1,7 +1,0 @@
-{
-    "description": "write an empty document as an empty tree",
-    "stored": { "version": 1, "blocks": [] },
-    "outcome": "exact",
-    "legacy": [],
-    "diagnostics": []
-}

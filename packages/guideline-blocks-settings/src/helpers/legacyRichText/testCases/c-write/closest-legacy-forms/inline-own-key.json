@@ -1,0 +1,28 @@
+{
+    "description": "write the closest inline for an inline with a key of its own",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "type": "mention", "id": "user-1", "username": "", "name": "", "extra": 1 }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                {
+                    "type": "mention",
+                    "value": "",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ],
+    "writeDiagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

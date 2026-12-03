@@ -1,0 +1,25 @@
+{
+    "description": "review an anchor whose chosen link tab differs from its target",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "target": "_self",
+                    "chosenLink": { "searchResult": { "link": "/page" }, "openInNewTab": true },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Page", "link": { "href": "/page", "openInNewTab": true } }]
+        }
+    ],
+    "diagnostics": [{ "code": "link-conflict", "path": [0, 0] }]
+}

@@ -1,0 +1,6 @@
+{
+    "description": "write the closest leaf for a leaf with text that is not a string",
+    "document": [{ "type": "paragraph", "children": [{ "text": 5 }] }],
+    "written": [{ "type": "p", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

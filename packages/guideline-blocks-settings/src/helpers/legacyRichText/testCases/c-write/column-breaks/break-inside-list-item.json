@@ -1,0 +1,19 @@
+{
+    "description": "drop a column break that is inside a list item",
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [{ "type": "listItem", "children": [{ "type": "columnBreak" }] }]
+        }
+    ],
+    "columns": 2,
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "" }] }] }
+            ]
+        }
+    ],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [0, 0, 0] }]
+}

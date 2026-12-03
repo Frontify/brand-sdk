@@ -1,0 +1,6 @@
+{
+    "description": "refuse a quote inside a paragraph kept whole under a type the new format declares",
+    "legacy": [{ "type": "p", "children": [{ "type": "quote", "children": [{ "text": "x" }] }] }],
+    "outcome": "unsupported",
+    "diagnostics": [{ "code": "reserved-type", "path": [0, 0] }]
+}

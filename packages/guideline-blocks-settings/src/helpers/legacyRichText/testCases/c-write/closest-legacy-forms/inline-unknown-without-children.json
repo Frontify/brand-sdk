@@ -1,0 +1,6 @@
+{
+    "description": "write the closest inline for an inline with an unknown inline without children",
+    "document": [{ "type": "paragraph", "children": [{ "type": "emoji" }] }],
+    "written": [{ "type": "p", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

@@ -1,0 +1,24 @@
+{
+    "description": "drop an undeclared breakAfterColumn on a list followed by a column break that clashes with a key the writer sets",
+    "document": [
+        {
+            "type": "bulletList",
+            "breakAfterColumn": "x",
+            "children": [
+                { "type": "listItem", "children": [{ "type": "paragraph", "children": [] }] }
+            ]
+        },
+        { "type": "columnBreak" }
+    ],
+    "columns": 2,
+    "written": [
+        {
+            "type": "ul",
+            "breakAfterColumn": "active",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "" }] }] }
+            ]
+        }
+    ],
+    "writeDiagnostics": [{ "code": "lost-property", "path": [0] }]
+}

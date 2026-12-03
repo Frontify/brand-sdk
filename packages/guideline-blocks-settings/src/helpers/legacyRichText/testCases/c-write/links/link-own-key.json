@@ -1,0 +1,17 @@
+{
+    "description": "write the closest leaf for a leaf with a link with a key of its own",
+    "document": [
+        { "type": "paragraph", "children": [{ "text": "a", "link": { "href": "/a", "rel": "x" } }] }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                { "type": "a", "url": "/a", "target": "_self", "children": [{ "text": "a" }] },
+                { "text": "" }
+            ]
+        }
+    ],
+    "writeDiagnostics": [{ "code": "lost-mark", "path": [0, 0] }]
+}

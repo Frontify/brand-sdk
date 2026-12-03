@@ -1,0 +1,30 @@
+{
+    "description": "default a button to the primary appearance in a new tab",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "button",
+                    "url": "https://example.com/go",
+                    "children": [{ "text": "Go" }]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "text": "Go",
+                    "link": {
+                        "href": "https://example.com/go",
+                        "appearance": "primary",
+                        "openInNewTab": true
+                    }
+                }
+            ]
+        }
+    ]
+}

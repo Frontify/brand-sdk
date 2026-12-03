@@ -1,0 +1,5 @@
+{
+    "description": "write an inactive column break stored on a paragraph back exact when no column break follows",
+    "document": [{ "type": "paragraph", "breakAfterColumn": "inactive", "children": [] }],
+    "written": [{ "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "" }] }]
+}

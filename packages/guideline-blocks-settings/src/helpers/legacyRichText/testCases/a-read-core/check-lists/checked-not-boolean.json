@@ -1,0 +1,17 @@
+{
+    "description": "report the checked value 1 other than a boolean and not copy it under the declared key",
+    "legacy": [{ "type": "checkbox-item", "checked": 1, "children": [{ "text": "Item" }] }],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "checkList",
+            "children": [
+                {
+                    "type": "checkItem",
+                    "children": [{ "type": "paragraph", "children": [{ "text": "Item" }] }]
+                }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "unknown-property", "path": [0] }]
+}

@@ -1,0 +1,6 @@
+{
+    "description": "refuse a break element kept whole under a type the new format declares",
+    "legacy": [{ "type": "p", "children": [{ "type": "break", "children": [] }] }],
+    "outcome": "unsupported",
+    "diagnostics": [{ "code": "reserved-type", "path": [0, 0] }]
+}

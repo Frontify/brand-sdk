@@ -1,0 +1,51 @@
+{
+    "description": "write bullet and numbered lists with li and lic and nested lists after the paragraph",
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [
+                        { "type": "paragraph", "align": "center", "children": [{ "text": "One" }] },
+                        {
+                            "type": "numberedList",
+                            "children": [
+                                {
+                                    "type": "listItem",
+                                    "children": [
+                                        { "type": "paragraph", "children": [{ "text": "Nested" }] }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        { "type": "lic", "align": "center", "children": [{ "text": "One" }] },
+                        {
+                            "type": "ol",
+                            "children": [
+                                {
+                                    "type": "li",
+                                    "children": [
+                                        { "type": "lic", "children": [{ "text": "Nested" }] }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

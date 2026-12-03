@@ -1,0 +1,28 @@
+{
+    "description": "write an empty leaf after an inline element that ends a block",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "a " },
+                { "type": "mention", "id": "user-1", "username": "@one", "name": "One" }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "a " },
+                {
+                    "type": "mention",
+                    "value": "One",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ]
+}

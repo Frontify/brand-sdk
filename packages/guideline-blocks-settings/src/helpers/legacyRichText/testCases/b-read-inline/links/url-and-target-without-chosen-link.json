@@ -1,0 +1,26 @@
+{
+    "description": "read the href of a link without a chosen link from its url and target",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "type": "a", "url": "/same", "children": [{ "text": "Same" }] },
+                {
+                    "type": "a",
+                    "url": "/other",
+                    "target": "_new",
+                    "children": [{ "text": "Other" }]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "Same", "link": { "href": "/same" } },
+                { "text": "Other", "link": { "href": "/other", "openInNewTab": true } }
+            ]
+        }
+    ]
+}

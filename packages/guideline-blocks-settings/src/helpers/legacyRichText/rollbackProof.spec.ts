@@ -51,7 +51,7 @@ const COMMENT_LINE_HEIGHT = '16px';
 const PLAIN_TEXT_SEPARATOR = ' ';
 const EDITOR_SETTLE_MS = 50;
 const UNPADDED_MENTION_ID = 'unpadded-mention';
-const LEAF_SPLIT_CASE_ID = 'rollback/leaves-differing-by-body-text-style';
+const LEAF_SPLIT_CASE_ID = 'd-proofs/rollback/leaves-differing-by-body-text-style';
 // Convert merges the leaves of that case, and the server joins leaves with a space, so its plain text loses one space.
 const LEAF_SPLIT_ORIGINAL_PLAIN_TEXT = 'Lorem  ipsum';
 const LEAF_SPLIT_ROLLBACK_PLAIN_TEXT = 'Lorem ipsum';

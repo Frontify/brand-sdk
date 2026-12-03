@@ -1,7 +1,0 @@
-{
-    "description": "read the string null as an empty document",
-    "stored": "null",
-    "outcome": "exact",
-    "document": { "version": 1, "blocks": [] },
-    "diagnostics": []
-}

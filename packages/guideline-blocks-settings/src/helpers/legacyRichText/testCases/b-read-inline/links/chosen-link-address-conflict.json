@@ -1,0 +1,30 @@
+{
+    "description": "review an anchor whose chosen link address differs from its url",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/editor-page",
+                    "target": "_blank",
+                    "chosenLink": {
+                        "searchResult": { "link": "/display-page" },
+                        "openInNewTab": true
+                    },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "Page", "link": { "href": "/display-page", "openInNewTab": true } }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "link-conflict", "path": [0, 0] }]
+}

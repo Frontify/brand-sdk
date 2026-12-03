@@ -1,0 +1,5 @@
+{
+    "description": "write a whole unknown block with a stored column break back exact",
+    "document": [{ "type": "emoji", "breakAfterColumn": "active", "children": [] }],
+    "written": [{ "type": "emoji", "breakAfterColumn": "active", "children": [] }]
+}

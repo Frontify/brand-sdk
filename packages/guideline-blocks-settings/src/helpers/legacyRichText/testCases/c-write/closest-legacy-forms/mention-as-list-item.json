@@ -1,0 +1,20 @@
+{
+    "description": "write a mention as a list item as the closest legacy block holding its text, since the new format reads that type as its own",
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                { "type": "mention", "id": "x", "category": "all", "children": [{ "text": "" }] }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "" }] }] }
+            ]
+        }
+    ],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [0, 0] }]
+}

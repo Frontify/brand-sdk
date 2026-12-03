@@ -1,0 +1,20 @@
+{
+    "description": "drop an undeclared key of the paragraph of a check item, one that only the paragraph has",
+    "document": [
+        {
+            "type": "checkList",
+            "children": [
+                {
+                    "type": "checkItem",
+                    "note": "y",
+                    "checked": true,
+                    "children": [{ "type": "paragraph", "checked": true, "children": [] }]
+                }
+            ]
+        }
+    ],
+    "written": [
+        { "type": "checkbox-item", "checked": true, "note": "y", "children": [{ "text": "" }] }
+    ],
+    "writeDiagnostics": [{ "code": "lost-property", "path": [0, 0, 0] }]
+}

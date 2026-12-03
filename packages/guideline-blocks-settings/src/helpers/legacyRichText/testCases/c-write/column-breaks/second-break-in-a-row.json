@@ -1,0 +1,11 @@
+{
+    "description": "drop a column break that is after another column break",
+    "document": [
+        { "type": "paragraph", "children": [] },
+        { "type": "columnBreak" },
+        { "type": "columnBreak" }
+    ],
+    "columns": 2,
+    "written": [{ "type": "p", "breakAfterColumn": "active", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [2] }]
+}

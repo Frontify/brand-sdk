@@ -1,0 +1,15 @@
+{
+    "description": "keep an underlined leaf and write it back unchanged",
+    "legacy": [
+        { "type": "p", "children": [{ "text": "Lorem " }, { "text": "ipsum", "underline": true }] }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Lorem " }, { "text": "ipsum", "underline": true }]
+        }
+    ],
+    "written": [
+        { "type": "p", "children": [{ "text": "Lorem " }, { "text": "ipsum", "underline": true }] }
+    ]
+}

@@ -1,0 +1,6 @@
+{
+    "description": "drop the undeclared address of a paragraph when it is unsafe (href)",
+    "document": [{ "type": "paragraph", "href": "javascript:alert(1)", "children": [] }],
+    "written": [{ "type": "p", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-property", "path": [0] }]
+}

@@ -1,7 +1,0 @@
-{
-    "description": "refuse a quote inside a paragraph kept whole under a type the new format declares",
-    "stored": [{ "type": "p", "children": [{ "type": "quote", "children": [{ "text": "x" }] }] }],
-    "outcome": "unsupported",
-    "document": null,
-    "diagnostics": [{ "code": "reserved-type", "path": [0, 0] }]
-}

@@ -1,9 +1,0 @@
-{
-    "description": "round trip Video key missing",
-    "kind": "approved-fallback",
-    "reason": "A missing key has no stored value, so it converts to the empty document.",
-    "outcome": "exact",
-    "document": { "version": 1, "blocks": [] },
-    "diagnostics": [],
-    "legacy": []
-}

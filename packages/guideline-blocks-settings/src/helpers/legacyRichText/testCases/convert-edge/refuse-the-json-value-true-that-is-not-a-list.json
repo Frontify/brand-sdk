@@ -1,7 +1,0 @@
-{
-    "description": "refuse the JSON value true that is not a list",
-    "stored": "true",
-    "outcome": "invalid",
-    "document": null,
-    "diagnostics": [{ "code": "invalid-value", "path": [] }]
-}

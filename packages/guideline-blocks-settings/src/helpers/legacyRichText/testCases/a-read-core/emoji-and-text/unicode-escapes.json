@@ -1,0 +1,6 @@
+{
+    "description": "decode JSON unicode escapes in text",
+    "legacy": "[{\"type\":\"p\",\"children\":[{\"text\":\"Caf\\u00e9 \\u2603\"}]}]",
+    "document": [{ "type": "paragraph", "children": [{ "text": "Caf\u00e9 ☃" }] }],
+    "written": [{ "type": "p", "children": [{ "text": "Caf\u00e9 ☃" }] }]
+}

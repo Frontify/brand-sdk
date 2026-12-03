@@ -1,0 +1,46 @@
+{
+    "description": "write a table as a paragraph holding the text of each cell on its own line",
+    "document": [
+        {
+            "type": "table",
+            "children": [
+                {
+                    "type": "tableRow",
+                    "children": [
+                        {
+                            "type": "tableHeader",
+                            "children": [{ "type": "paragraph", "children": [{ "text": "Name" }] }]
+                        },
+                        {
+                            "type": "tableCell",
+                            "children": [
+                                {
+                                    "type": "paragraph",
+                                    "children": [
+                                        { "text": "Ada ", "bold": true },
+                                        {
+                                            "type": "mention",
+                                            "id": "user-1",
+                                            "username": "@ada",
+                                            "name": "Lovelace"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        { "type": "columnBreak" }
+    ],
+    "columns": 2,
+    "written": [
+        {
+            "type": "p",
+            "breakAfterColumn": "active",
+            "children": [{ "text": "Name\nAda Lovelace" }]
+        }
+    ],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [0] }]
+}

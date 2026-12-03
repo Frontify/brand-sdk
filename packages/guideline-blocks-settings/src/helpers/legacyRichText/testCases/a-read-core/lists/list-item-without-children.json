@@ -1,0 +1,20 @@
+{
+    "description": "map a list item without children to a list item with an empty paragraph, and write a list item with an empty paragraph as a list item with an empty paragraph leaf",
+    "legacy": [{ "type": "ul", "children": [{ "type": "li", "children": [] }] }],
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                { "type": "listItem", "children": [{ "type": "paragraph", "children": [] }] }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "" }] }] }
+            ]
+        }
+    ]
+}

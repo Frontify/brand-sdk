@@ -1,0 +1,23 @@
+{
+    "description": "read the url of an anchor whose chosen link address is empty",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "target": "_blank",
+                    "chosenLink": { "searchResult": { "link": "" }, "openInNewTab": true },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Page", "link": { "href": "/page", "openInNewTab": true } }]
+        }
+    ]
+}

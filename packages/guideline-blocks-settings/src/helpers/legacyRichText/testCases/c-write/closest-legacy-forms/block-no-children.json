@@ -1,0 +1,6 @@
+{
+    "description": "write the closest block for a block with no children",
+    "document": [{ "type": "paragraph" }],
+    "written": [{ "type": "p", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-inline", "path": [0] }]
+}

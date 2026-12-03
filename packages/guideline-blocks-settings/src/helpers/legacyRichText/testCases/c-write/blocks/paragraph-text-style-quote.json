@@ -1,0 +1,13 @@
+{
+    "description": "write a paragraph, a text style and a quote with their legacy types",
+    "document": [
+        { "type": "paragraph", "children": [{ "text": "Lorem" }] },
+        { "type": "textStyle", "style": "heading2", "children": [{ "text": "Title" }] },
+        { "type": "quote", "children": [{ "text": "Said" }] }
+    ],
+    "written": [
+        { "type": "p", "children": [{ "text": "Lorem" }] },
+        { "type": "heading2", "children": [{ "text": "Title" }] },
+        { "type": "quote", "children": [{ "text": "Said" }] }
+    ]
+}

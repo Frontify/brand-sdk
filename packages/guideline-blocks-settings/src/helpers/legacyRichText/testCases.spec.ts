@@ -4,140 +4,189 @@ import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import {
-    parseCensusCase,
-    parseConvertCase,
-    parseToLegacyCase,
-    readConvertCases,
-    readToLegacyCases,
+    type ReadSide,
+    type WriteSide,
+    parseCensusEntry,
+    parseRow,
+    readRows,
+    readRowsOfTag,
+    readSideOf,
     toStoredValue,
+    writeSideOf,
 } from './testCases';
 import { toLegacyRichText } from './toLegacyRichText';
+import { type ResolveMention } from './types';
 
-describe('convertLegacyRichText test cases', () => {
-    it.each(['convert', 'convert-edge'] as const)('should find the cases of the area %s', (area) => {
-        expect(readConvertCases(area).length).toBeGreaterThan(0);
+const ROW_TAGS = ['a-read-core', 'b-read-inline', 'c-write'] as const;
+
+const readResolveMention = (read: ReadSide): ResolveMention | undefined => {
+    const { mentions } = read;
+    if (mentions === undefined) {
+        return undefined;
+    }
+
+    return (_kind, id) => {
+        const answer = mentions.get(id);
+        if (answer === undefined) {
+            return { status: 'unknown' };
+        }
+
+        return { status: 'resolved', username: answer.username, name: answer.name };
+    };
+};
+
+const expectReadSide = (read: ReadSide): void => {
+    const result = convertLegacyRichText(toStoredValue(read.input), { resolveMention: readResolveMention(read) });
+
+    expect(result).toStrictEqual({ outcome: read.outcome, document: read.document, diagnostics: read.diagnostics });
+};
+
+const expectWriteSide = (write: WriteSide): void => {
+    // Reflect.apply because a stored document can be any JSON, not only the open document type.
+    const result: unknown = Reflect.apply(toLegacyRichText, undefined, [
+        write.storedDocument,
+        { columns: write.columns },
+    ]);
+
+    expect(result).toStrictEqual({ outcome: write.outcome, value: write.written, diagnostics: write.diagnostics });
+};
+
+describe('legacy rich text test case rows', () => {
+    it.each(ROW_TAGS)('should find the rows of the tag %s', (tag) => {
+        expect(readRowsOfTag(tag).length).toBeGreaterThan(0);
     });
 
-    for (const testCase of [...readConvertCases('convert'), ...readConvertCases('convert-edge')]) {
-        it(`should ${testCase.description} (${testCase.id})`, () => {
-            const result = convertLegacyRichText(toStoredValue(testCase.stored));
+    for (const row of readRows()) {
+        it(`should ${row.description} (${row.id})`, () => {
+            const read = readSideOf(row);
+            if (read !== undefined) {
+                expectReadSide(read);
+            }
 
-            expect(result).toStrictEqual({
-                outcome: testCase.outcome,
-                document: testCase.document,
-                diagnostics: testCase.diagnostics,
-            });
+            const write = writeSideOf(row);
+            if (write !== undefined) {
+                expectWriteSide(write);
+            }
         });
     }
 });
 
-describe('toLegacyRichText test cases', () => {
-    it('should find the cases of the area toLegacy', () => {
-        expect(readToLegacyCases().length).toBeGreaterThan(0);
-    });
-
-    for (const testCase of readToLegacyCases()) {
-        it(`should ${testCase.description} (${testCase.id})`, () => {
-            // Reflect.apply because a stored document can be any JSON, not only the open document type.
-            const result: unknown = Reflect.apply(toLegacyRichText, undefined, [
-                testCase.stored,
-                { columns: testCase.columns },
-            ]);
-
-            expect(result).toStrictEqual({
-                outcome: testCase.outcome,
-                value: testCase.legacy,
-                diagnostics: testCase.diagnostics,
-            });
-        });
-    }
-});
-
-const CASE_ID = 'lorem/ipsum';
+const ROW_ID = 'lorem/ipsum/dolor';
 const LOREM_DESCRIPTION = 'lorem ipsum dolor sit amet';
 const LOREM_TREE = [{ text: 'Lorem ipsum' }];
-const LOREM_DOCUMENT = { version: 1, blocks: [] };
+const LOREM_BLOCKS = [{ type: 'paragraph', children: [{ text: 'Lorem ipsum' }] }];
+const LOREM_DIAGNOSTICS = [{ code: 'lorem', path: [0] }];
 
-const CONVERT_RECORD = {
-    description: LOREM_DESCRIPTION,
-    stored: LOREM_TREE,
-    outcome: 'exact',
-    document: LOREM_DOCUMENT,
-    diagnostics: [],
-};
+const READ_RECORD = { description: LOREM_DESCRIPTION, legacy: LOREM_TREE, document: LOREM_BLOCKS };
+const WRITE_RECORD = { description: LOREM_DESCRIPTION, document: LOREM_BLOCKS, written: LOREM_TREE };
+const CENSUS_RECORD = { feature: 'Lorem', row: ROW_ID, treatment: 'identity' };
 
-const TO_LEGACY_RECORD = {
-    description: LOREM_DESCRIPTION,
-    stored: LOREM_DOCUMENT,
-    outcome: 'exact',
-    legacy: LOREM_TREE,
-    diagnostics: [],
-};
-
-const CENSUS_RECORD = {
-    description: LOREM_DESCRIPTION,
-    kind: 'identity',
-    stored: LOREM_TREE,
-    outcome: 'exact',
-    document: LOREM_DOCUMENT,
-    diagnostics: [],
-    legacy: LOREM_TREE,
-};
-
-describe('test case reader', () => {
-    it('should reject an unknown key on a convert case', () => {
-        expect(() => parseConvertCase(CASE_ID, { ...CONVERT_RECORD, dolor: 'sit' })).toThrow('unknown keys dolor');
+describe('test case row reader', () => {
+    it('should reject an unknown key on a row', () => {
+        expect(() => parseRow(ROW_ID, { ...READ_RECORD, dolor: 'sit' })).toThrow('unknown keys dolor');
     });
 
-    it('should reject a convert case without diagnostics', () => {
-        const { diagnostics: _diagnostics, ...record } = CONVERT_RECORD;
-
-        expect(() => parseConvertCase(CASE_ID, record)).toThrow('"diagnostics" must be a list');
-    });
-
-    it('should reject a null document with the outcome exact', () => {
-        expect(() => parseConvertCase(CASE_ID, { ...CONVERT_RECORD, document: null })).toThrow(
-            'so "document" must be an object',
+    it('should reject a row with neither a read side nor a write side', () => {
+        expect(() => parseRow(ROW_ID, { description: LOREM_DESCRIPTION, document: LOREM_BLOCKS })).toThrow(
+            'a row needs a read side',
         );
     });
 
-    it('should reject a toLegacy case without stored', () => {
-        const { stored: _stored, ...record } = TO_LEGACY_RECORD;
-
-        expect(() => parseToLegacyCase(CASE_ID, record)).toThrow('"stored" is missing');
+    it('should reject an explicit exact outcome, which a row leaves out', () => {
+        expect(() => parseRow(ROW_ID, { ...READ_RECORD, outcome: 'exact' })).toThrow('"outcome" must be one of');
     });
 
-    it('should reject a census identity case with the outcome requires-review', () => {
-        expect(() => parseCensusCase(CASE_ID, { ...CENSUS_RECORD, outcome: 'requires-review' })).toThrow(
-            '"outcome" must be one of exact',
+    it('should reject a document with the outcome unsupported', () => {
+        expect(() => parseRow(ROW_ID, { ...READ_RECORD, outcome: 'unsupported' })).toThrow('document must be absent');
+    });
+
+    it('should reject a read row without a document with the outcome exact', () => {
+        const { document: _document, ...record } = READ_RECORD;
+
+        expect(() => parseRow(ROW_ID, record)).toThrow('"document" must be a list');
+    });
+
+    it('should reject an empty list of diagnostics, which a row leaves out', () => {
+        expect(() => parseRow(ROW_ID, { ...READ_RECORD, diagnostics: [] })).toThrow('"diagnostics" must be left out');
+    });
+
+    it('should reject legacy beside noValue', () => {
+        expect(() => parseRow(ROW_ID, { ...READ_RECORD, noValue: true })).toThrow('legacy must be absent');
+    });
+
+    it('should reject columns on a row without written', () => {
+        expect(() => parseRow(ROW_ID, { ...READ_RECORD, columns: 2 })).toThrow('columns must be absent');
+    });
+
+    it('should reject a stored document on a row with a read side', () => {
+        expect(() => parseRow(ROW_ID, { ...READ_RECORD, ...WRITE_RECORD, storedDocument: {} })).toThrow(
+            'storedDocument must be absent',
         );
     });
 
-    it('should reject a census mentions answer without a name', () => {
-        const record = { ...CENSUS_RECORD, mentions: { 'user-1': { username: 'lorem' } } };
+    it('should reject a mentions answer without a name', () => {
+        const record = { ...READ_RECORD, mentions: { 'user-1': { username: 'lorem' } } };
 
-        expect(() => parseCensusCase(CASE_ID, record)).toThrow('"mentions" answer for user-1');
+        expect(() => parseRow(ROW_ID, record)).toThrow('"mentions" answer for user-1');
     });
 
-    it('should reject a census mentions answer with an unknown key', () => {
+    it('should reject a mentions answer with an unknown key', () => {
         const mentions = { 'user-1': { username: 'lorem', name: 'Lorem Ipsum', dolor: 'sit' } };
 
-        expect(() => parseCensusCase(CASE_ID, { ...CENSUS_RECORD, mentions })).toThrow('unknown keys dolor');
+        expect(() => parseRow(ROW_ID, { ...READ_RECORD, mentions })).toThrow('unknown keys dolor');
     });
 
-    it('should parse a census case with mentions', () => {
+    it('should parse a read-and-write row with mentions and derive a lossy write outcome', () => {
         const mentions = { 'user-1': { username: 'lorem', name: 'Lorem Ipsum' } };
+        const record = { ...READ_RECORD, mentions, written: LOREM_TREE, writeDiagnostics: LOREM_DIAGNOSTICS };
 
-        expect(parseCensusCase(CASE_ID, { ...CENSUS_RECORD, mentions })).toStrictEqual({
-            id: CASE_ID,
+        expect(parseRow(ROW_ID, record)).toStrictEqual({
+            id: ROW_ID,
             description: LOREM_DESCRIPTION,
-            kind: 'identity',
-            stored: LOREM_TREE,
-            mentions: new Map([['user-1', { username: 'lorem', name: 'Lorem Ipsum' }]]),
-            outcome: 'exact',
-            document: LOREM_DOCUMENT,
-            diagnostics: [],
-            legacy: LOREM_TREE,
+            kind: 'read-and-write',
+            read: {
+                input: { kind: 'stored', legacy: LOREM_TREE },
+                mentions: new Map([['user-1', { username: 'lorem', name: 'Lorem Ipsum' }]]),
+                outcome: 'exact',
+                document: { version: 1, blocks: LOREM_BLOCKS },
+                diagnostics: [],
+            },
+            write: {
+                storedDocument: { version: 1, blocks: LOREM_BLOCKS },
+                columns: undefined,
+                outcome: 'lossy',
+                written: LOREM_TREE,
+                diagnostics: LOREM_DIAGNOSTICS,
+            },
         });
+    });
+
+    it('should parse a write-only row whose input is not a document', () => {
+        const { document: _document, ...record } = WRITE_RECORD;
+
+        expect(parseRow(ROW_ID, { ...record, storedDocument: 'lorem' })).toStrictEqual({
+            id: ROW_ID,
+            description: LOREM_DESCRIPTION,
+            kind: 'write',
+            write: {
+                storedDocument: 'lorem',
+                columns: undefined,
+                outcome: 'exact',
+                written: LOREM_TREE,
+                diagnostics: [],
+            },
+        });
+    });
+
+    it('should reject a census entry with the treatment normalised and no normalisation', () => {
+        expect(() => parseCensusEntry('comments', 0, { ...CENSUS_RECORD, treatment: 'normalised' })).toThrow(
+            '"normalisation" must be one of',
+        );
+    });
+
+    it('should reject a reason on a census entry with the treatment identity', () => {
+        expect(() => parseCensusEntry('comments', 0, { ...CENSUS_RECORD, reason: 'Lorem' })).toThrow(
+            'unknown keys reason',
+        );
     });
 });

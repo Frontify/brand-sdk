@@ -1,0 +1,39 @@
+{
+    "description": "convert text marks and drop false ones",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "text": "Styled",
+                    "bold": true,
+                    "italic": true,
+                    "underline": true,
+                    "strikethrough": true,
+                    "code": true
+                },
+                { "text": "Plain", "bold": false },
+                { "text": "Low", "subscript": true },
+                { "text": "High", "superscript": true }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "text": "Styled",
+                    "bold": true,
+                    "italic": true,
+                    "underline": true,
+                    "strikethrough": true,
+                    "code": true
+                },
+                { "text": "Plain" },
+                { "text": "Low", "subscript": true },
+                { "text": "High", "superscript": true }
+            ]
+        }
+    ]
+}

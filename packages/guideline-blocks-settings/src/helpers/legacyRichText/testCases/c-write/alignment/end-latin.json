@@ -1,0 +1,5 @@
+{
+    "description": "write the alignment end of the text Lorem as right",
+    "document": [{ "type": "paragraph", "align": "end", "children": [{ "text": "Lorem" }] }],
+    "written": [{ "type": "p", "align": "right", "children": [{ "text": "Lorem" }] }]
+}

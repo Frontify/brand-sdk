@@ -1,0 +1,6 @@
+{
+    "description": "write a leaf without type and text as the text of its children",
+    "document": [{ "type": "paragraph", "children": [{ "children": [{ "text": "x" }] }] }],
+    "written": [{ "type": "p", "children": [{ "text": "x" }] }],
+    "writeDiagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

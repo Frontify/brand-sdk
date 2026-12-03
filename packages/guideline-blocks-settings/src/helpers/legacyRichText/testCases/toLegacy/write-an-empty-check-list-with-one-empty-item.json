@@ -1,7 +1,0 @@
-{
-    "description": "write an empty check list with one empty item",
-    "stored": { "version": 1, "blocks": [{ "type": "checkList", "children": [] }] },
-    "outcome": "lossy",
-    "legacy": [{ "type": "checkbox-item", "children": [{ "text": "" }] }],
-    "diagnostics": [{ "code": "lost-block", "path": [0] }]
-}

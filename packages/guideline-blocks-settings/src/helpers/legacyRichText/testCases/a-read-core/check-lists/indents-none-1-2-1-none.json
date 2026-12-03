@@ -1,0 +1,58 @@
+{
+    "description": "nest check items by the zero-based indent none, 1, 2, 1, none",
+    "legacy": [
+        { "type": "checkbox-item", "children": [{ "text": "Item 0" }] },
+        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Item 1" }] },
+        { "type": "checkbox-item", "indent": 2, "children": [{ "text": "Item 2" }] },
+        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Item 3" }] },
+        { "type": "checkbox-item", "children": [{ "text": "Item 4" }] }
+    ],
+    "document": [
+        {
+            "type": "checkList",
+            "children": [
+                {
+                    "type": "checkItem",
+                    "children": [
+                        { "type": "paragraph", "children": [{ "text": "Item 0" }] },
+                        {
+                            "type": "checkList",
+                            "children": [
+                                {
+                                    "type": "checkItem",
+                                    "children": [
+                                        { "type": "paragraph", "children": [{ "text": "Item 1" }] },
+                                        {
+                                            "type": "checkList",
+                                            "children": [
+                                                {
+                                                    "type": "checkItem",
+                                                    "children": [
+                                                        {
+                                                            "type": "paragraph",
+                                                            "children": [{ "text": "Item 2" }]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "checkItem",
+                                    "children": [
+                                        { "type": "paragraph", "children": [{ "text": "Item 3" }] }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "checkItem",
+                    "children": [{ "type": "paragraph", "children": [{ "text": "Item 4" }] }]
+                }
+            ]
+        }
+    ]
+}

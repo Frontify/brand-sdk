@@ -1,0 +1,7 @@
+{
+    "description": "wrap a text leaf outside a text block in a paragraph and review it",
+    "legacy": [{ "text": "Stray" }],
+    "outcome": "requires-review",
+    "document": [{ "type": "paragraph", "children": [{ "text": "Stray" }] }],
+    "diagnostics": [{ "code": "unknown-element", "path": [0] }]
+}

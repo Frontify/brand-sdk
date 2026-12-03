@@ -1,0 +1,39 @@
+{
+    "description": "keep a column break on a nested block as an undeclared key",
+    "legacy": [
+        {
+            "type": "ul",
+            "children": [
+                {
+                    "type": "li",
+                    "children": [
+                        {
+                            "type": "lic",
+                            "breakAfterColumn": "active",
+                            "children": [{ "text": "Lorem" }]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [
+                {
+                    "type": "listItem",
+                    "children": [
+                        {
+                            "type": "paragraph",
+                            "breakAfterColumn": "active",
+                            "children": [{ "text": "Lorem" }]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "unknown-property", "path": [0, 0, 0] }]
+}

@@ -1,0 +1,45 @@
+{
+    "description": "convert an anchor that opens in a new tab and write it back unchanged",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "a",
+                    "url": "https://example.com/docs",
+                    "target": "_blank",
+                    "children": [{ "text": "Docs" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "text": "Docs",
+                    "link": { "href": "https://example.com/docs", "openInNewTab": true }
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "a",
+                    "url": "https://example.com/docs",
+                    "target": "_blank",
+                    "children": [{ "text": "Docs" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ]
+}

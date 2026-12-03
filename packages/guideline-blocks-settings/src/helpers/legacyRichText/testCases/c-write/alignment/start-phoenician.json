@@ -1,0 +1,7 @@
+{
+    "description": "write the alignment start of a Phoenician text as right",
+    "document": [
+        { "type": "paragraph", "align": "start", "children": [{ "text": "\ud802\udd00" }] }
+    ],
+    "written": [{ "type": "p", "align": "right", "children": [{ "text": "\ud802\udd00" }] }]
+}

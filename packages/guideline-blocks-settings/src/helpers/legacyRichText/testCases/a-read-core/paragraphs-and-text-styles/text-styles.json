@@ -1,0 +1,23 @@
+{
+    "description": "convert heading, custom and image caption blocks to text styles",
+    "legacy": [
+        { "type": "heading1", "children": [{ "text": "Lorem title" }] },
+        { "type": "custom2", "align": "right", "children": [{ "text": "Sit amet" }] },
+        { "type": "imageCaption", "children": [{ "text": "Consectetur" }] }
+    ],
+    "document": [
+        { "type": "textStyle", "style": "heading1", "children": [{ "text": "Lorem title" }] },
+        {
+            "type": "textStyle",
+            "style": "custom2",
+            "align": "right",
+            "children": [{ "text": "Sit amet" }]
+        },
+        { "type": "textStyle", "style": "imageCaption", "children": [{ "text": "Consectetur" }] }
+    ],
+    "written": [
+        { "type": "heading1", "children": [{ "text": "Lorem title" }] },
+        { "type": "custom2", "align": "right", "children": [{ "text": "Sit amet" }] },
+        { "type": "imageCaption", "children": [{ "text": "Consectetur" }] }
+    ]
+}

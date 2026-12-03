@@ -1,0 +1,18 @@
+{
+    "description": "write a break inside a list item as the closest legacy block holding its text, since the new format reads that type as its own",
+    "document": [
+        {
+            "type": "bulletList",
+            "children": [{ "type": "listItem", "children": [{ "type": "break", "children": [] }] }]
+        }
+    ],
+    "written": [
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "\n" }] }] }
+            ]
+        }
+    ],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [0, 0, 0] }]
+}

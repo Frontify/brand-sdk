@@ -1,0 +1,25 @@
+{
+    "description": "read the chosen link flag 1 as new tab true and review it true",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "target": "_blank",
+                    "chosenLink": { "searchResult": { "link": "/page" }, "openInNewTab": 1 },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Page", "link": { "href": "/page", "openInNewTab": true } }]
+        }
+    ],
+    "diagnostics": [{ "code": "unknown-property", "path": [0, 0] }]
+}

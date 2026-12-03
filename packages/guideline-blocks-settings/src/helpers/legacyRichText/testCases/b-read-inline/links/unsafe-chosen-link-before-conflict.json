@@ -1,0 +1,19 @@
+{
+    "description": "report an unsafe chosen link address and not a link conflict when both apply",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/a",
+                    "chosenLink": { "searchResult": { "link": "javascript:x" } },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [{ "type": "paragraph", "children": [{ "text": "Page" }] }],
+    "diagnostics": [{ "code": "link-unsafe", "path": [0, 0] }]
+}

@@ -1,0 +1,6 @@
+{
+    "description": "refuse an html value",
+    "legacy": "<p>Lorem ipsum</p>",
+    "outcome": "unsupported",
+    "diagnostics": [{ "code": "html-value", "path": [] }]
+}

@@ -1,7 +1,0 @@
-{
-    "description": "not read the string <p>Lorem <strong>ipsum</strong></p> as JSON and report it as an html value",
-    "stored": "<p>Lorem <strong>ipsum</strong></p>",
-    "outcome": "unsupported",
-    "document": null,
-    "diagnostics": [{ "code": "html-value", "path": [] }]
-}

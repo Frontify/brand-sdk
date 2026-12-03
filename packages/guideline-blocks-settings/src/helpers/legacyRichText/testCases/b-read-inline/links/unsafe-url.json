@@ -1,0 +1,18 @@
+{
+    "description": "drop an unsafe link address and review it",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "javascript:alert(1)",
+                    "children": [{ "text": "Click here" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [{ "type": "paragraph", "children": [{ "text": "Click here" }] }],
+    "diagnostics": [{ "code": "link-unsafe", "path": [0, 0] }]
+}

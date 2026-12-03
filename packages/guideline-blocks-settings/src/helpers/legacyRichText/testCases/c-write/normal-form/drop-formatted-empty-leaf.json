@@ -1,0 +1,15 @@
+{
+    "description": "drop an empty leaf that has only marks, a colour or a link without a diagnostic",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "a" },
+                { "text": "", "bold": true },
+                { "text": "", "fontColor": { "color": "#ff0000" } },
+                { "text": "", "link": { "href": "https://example.com" } }
+            ]
+        }
+    ],
+    "written": [{ "type": "p", "children": [{ "text": "a" }] }]
+}

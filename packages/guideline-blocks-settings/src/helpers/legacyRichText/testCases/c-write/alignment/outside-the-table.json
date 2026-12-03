@@ -1,0 +1,5 @@
+{
+    "description": "write an alignment outside the table unchanged",
+    "document": [{ "type": "paragraph", "align": "other", "children": [{ "text": "Lorem" }] }],
+    "written": [{ "type": "p", "align": "other", "children": [{ "text": "Lorem" }] }]
+}

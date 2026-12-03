@@ -1,0 +1,22 @@
+{
+    "description": "read the chosen link of an anchor without a url",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "target": "_blank",
+                    "chosenLink": { "searchResult": { "link": "/page" }, "openInNewTab": true },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Page", "link": { "href": "/page", "openInNewTab": true } }]
+        }
+    ]
+}

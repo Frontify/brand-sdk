@@ -1,0 +1,22 @@
+{
+    "description": "drop the start of a numbered list and still collect its other findings",
+    "document": [
+        {
+            "type": "numberedList",
+            "start": 3,
+            "children": [{ "type": "listItem", "children": [{ "type": "table", "children": [] }] }]
+        }
+    ],
+    "written": [
+        {
+            "type": "ol",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "" }] }] }
+            ]
+        }
+    ],
+    "writeDiagnostics": [
+        { "code": "lost-property", "path": [0] },
+        { "code": "lost-block", "path": [0, 0, 0] }
+    ]
+}

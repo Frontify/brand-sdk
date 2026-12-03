@@ -1,0 +1,33 @@
+{
+    "description": "review a group mention without a resolver",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "mention",
+                    "value": "Ada Lovelace",
+                    "category": "group",
+                    "id": "group-1",
+                    "children": [{ "text": "" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "type": "mention",
+                    "id": "group-1",
+                    "username": "",
+                    "name": "Ada Lovelace",
+                    "kind": "group"
+                }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "mention-unresolved", "path": [0, 0] }]
+}

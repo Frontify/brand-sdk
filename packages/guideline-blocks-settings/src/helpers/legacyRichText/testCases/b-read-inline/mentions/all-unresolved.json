@@ -1,0 +1,33 @@
+{
+    "description": "review an all mention without a resolver",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "mention",
+                    "value": "Ada Lovelace",
+                    "category": "all",
+                    "id": "all",
+                    "children": [{ "text": "" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "type": "mention",
+                    "id": "all",
+                    "username": "",
+                    "name": "Ada Lovelace",
+                    "kind": "all"
+                }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "mention-unresolved", "path": [0, 0] }]
+}

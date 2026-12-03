@@ -1,0 +1,11 @@
+{
+    "description": "drop a text leaf link in an unknown block that holds an unsafe address",
+    "document": [
+        {
+            "type": "callout",
+            "children": [{ "text": "x", "link": { "href": "javascript:alert(1)" } }]
+        }
+    ],
+    "written": [{ "type": "p", "children": [{ "text": "x" }] }],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [0] }]
+}

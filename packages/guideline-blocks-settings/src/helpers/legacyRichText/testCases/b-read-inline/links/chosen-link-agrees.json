@@ -1,0 +1,23 @@
+{
+    "description": "convert an anchor whose chosen link agrees with its url",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "target": "_blank",
+                    "chosenLink": { "searchResult": { "link": "/page" }, "openInNewTab": true },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "Page", "link": { "href": "/page", "openInNewTab": true } }]
+        }
+    ]
+}

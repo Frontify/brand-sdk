@@ -1,0 +1,11 @@
+{
+    "description": "report the document keys other than version and blocks once at the root",
+    "storedDocument": {
+        "version": 1,
+        "blocks": [{ "type": "paragraph", "children": [{ "text": "a" }] }],
+        "title": "Lorem",
+        "locale": "en"
+    },
+    "written": [{ "type": "p", "children": [{ "text": "a" }] }],
+    "writeDiagnostics": [{ "code": "lost-property", "path": [] }]
+}

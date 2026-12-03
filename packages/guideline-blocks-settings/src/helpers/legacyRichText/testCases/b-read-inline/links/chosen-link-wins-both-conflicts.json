@@ -1,0 +1,30 @@
+{
+    "description": "prefer the chosen link of an anchor and review the conflict",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "https://example.com/ignored",
+                    "target": "_self",
+                    "chosenLink": {
+                        "searchResult": { "link": "/document/42" },
+                        "openInNewTab": true
+                    },
+                    "children": [{ "text": "Guideline" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "Guideline", "link": { "href": "/document/42", "openInNewTab": true } }
+            ]
+        }
+    ],
+    "diagnostics": [{ "code": "link-conflict", "path": [0, 0] }]
+}

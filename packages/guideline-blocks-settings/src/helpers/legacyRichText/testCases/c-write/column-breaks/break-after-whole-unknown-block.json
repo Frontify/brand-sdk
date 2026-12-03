@@ -1,0 +1,9 @@
+{
+    "description": "write the column break that follows a whole unknown block over its stored one",
+    "document": [
+        { "type": "emoji", "breakAfterColumn": "active", "children": [] },
+        { "type": "columnBreak" }
+    ],
+    "columns": 2,
+    "written": [{ "type": "emoji", "breakAfterColumn": "active", "children": [] }]
+}

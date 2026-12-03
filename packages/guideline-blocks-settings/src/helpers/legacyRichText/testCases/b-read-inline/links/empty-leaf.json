@@ -1,0 +1,14 @@
+{
+    "description": "keep a link with an empty leaf whole and review it",
+    "legacy": [
+        { "type": "p", "children": [{ "type": "a", "url": "/page", "children": [{ "text": "" }] }] }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "type": "a", "url": "/page", "children": [{ "text": "" }] }]
+        }
+    ],
+    "diagnostics": [{ "code": "unknown-element", "path": [0, 0] }]
+}

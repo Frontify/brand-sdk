@@ -1,0 +1,30 @@
+{
+    "description": "write a link with an appearance as a button with its style",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "text": "Go",
+                    "link": { "href": "/go", "appearance": "tertiary", "openInNewTab": true }
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                {
+                    "type": "button",
+                    "url": "/go",
+                    "target": "_blank",
+                    "buttonStyle": "tertiary",
+                    "children": [{ "text": "Go" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ]
+}

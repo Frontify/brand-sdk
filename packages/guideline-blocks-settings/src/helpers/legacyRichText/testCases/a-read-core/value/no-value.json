@@ -1,0 +1,6 @@
+{
+    "description": "read no value as an empty document",
+    "noValue": true,
+    "document": [],
+    "written": []
+}

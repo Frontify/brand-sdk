@@ -1,0 +1,16 @@
+{
+    "description": "drop an alignment that is not a string on a check item paragraph",
+    "document": [
+        {
+            "type": "checkList",
+            "children": [
+                {
+                    "type": "checkItem",
+                    "children": [{ "type": "paragraph", "align": true, "children": [] }]
+                }
+            ]
+        }
+    ],
+    "written": [{ "type": "checkbox-item", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-alignment", "path": [0, 0, 0] }]
+}

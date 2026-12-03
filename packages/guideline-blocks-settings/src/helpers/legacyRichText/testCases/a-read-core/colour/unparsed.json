@@ -1,0 +1,7 @@
+{
+    "description": "drop a colour that cannot be read and review it",
+    "legacy": [{ "type": "p", "children": [{ "text": "Named", "color": "red" }] }],
+    "outcome": "requires-review",
+    "document": [{ "type": "paragraph", "children": [{ "text": "Named" }] }],
+    "diagnostics": [{ "code": "color-unparsed", "path": [0, 0] }]
+}

@@ -1,0 +1,51 @@
+{
+    "description": "convert a primary button and write it back unchanged",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "button",
+                    "url": "https://example.com/start",
+                    "target": "_blank",
+                    "buttonStyle": "primary",
+                    "children": [{ "text": "Start" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "text": "Start",
+                    "link": {
+                        "href": "https://example.com/start",
+                        "appearance": "primary",
+                        "openInNewTab": true
+                    }
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "button",
+                    "url": "https://example.com/start",
+                    "target": "_blank",
+                    "buttonStyle": "primary",
+                    "children": [{ "text": "Start" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ]
+}

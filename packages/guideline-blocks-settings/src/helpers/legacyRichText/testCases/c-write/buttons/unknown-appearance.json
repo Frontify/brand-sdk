@@ -1,0 +1,20 @@
+{
+    "description": "write the closest leaf for a leaf with a link with an unknown appearance",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "a", "link": { "href": "/a", "appearance": "ghost" } }]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                { "type": "a", "url": "/a", "target": "_self", "children": [{ "text": "a" }] },
+                { "text": "" }
+            ]
+        }
+    ],
+    "writeDiagnostics": [{ "code": "lost-mark", "path": [0, 0] }]
+}

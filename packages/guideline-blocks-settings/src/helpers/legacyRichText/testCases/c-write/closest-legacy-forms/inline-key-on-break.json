@@ -1,0 +1,6 @@
+{
+    "description": "write the closest inline for an inline with a key on a break",
+    "document": [{ "type": "paragraph", "children": [{ "type": "break", "extra": 1 }] }],
+    "written": [{ "type": "p", "children": [{ "text": "\n" }] }],
+    "writeDiagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

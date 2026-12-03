@@ -1,0 +1,6 @@
+{
+    "description": "write an empty tableRow block as an empty paragraph",
+    "document": [{ "type": "tableRow", "children": [] }],
+    "written": [{ "type": "p", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [0] }]
+}

@@ -1,0 +1,21 @@
+{
+    "description": "keep an inactive column break flag on a paragraph, review it and write it back unchanged",
+    "legacy": [
+        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Lorem ipsum" }] },
+        { "type": "p", "children": [{ "text": "Dolor sit amet" }] }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "breakAfterColumn": "inactive",
+            "children": [{ "text": "Lorem ipsum" }]
+        },
+        { "type": "paragraph", "children": [{ "text": "Dolor sit amet" }] }
+    ],
+    "diagnostics": [{ "code": "unknown-property", "path": [0] }],
+    "written": [
+        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Lorem ipsum" }] },
+        { "type": "p", "children": [{ "text": "Dolor sit amet" }] }
+    ]
+}

@@ -1,0 +1,42 @@
+{
+    "description": "keep two adjacent buttons that differ, and merge equal adjacent text links",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "button",
+                    "url": "/page",
+                    "buttonStyle": "secondary",
+                    "children": [{ "text": "One" }]
+                },
+                {
+                    "type": "button",
+                    "url": "/page",
+                    "buttonStyle": "primary",
+                    "children": [{ "text": "Two" }]
+                },
+                { "text": " " },
+                { "type": "a", "url": "/other", "children": [{ "text": "A" }] },
+                { "type": "a", "url": "/other", "children": [{ "text": "A" }] }
+            ]
+        }
+    ],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "text": "One",
+                    "link": { "href": "/page", "appearance": "secondary", "openInNewTab": true }
+                },
+                {
+                    "text": "Two",
+                    "link": { "href": "/page", "appearance": "primary", "openInNewTab": true }
+                },
+                { "text": " " },
+                { "text": "AA", "link": { "href": "/other" } }
+            ]
+        }
+    ]
+}

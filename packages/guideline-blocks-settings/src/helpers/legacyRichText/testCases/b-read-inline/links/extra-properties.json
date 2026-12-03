@@ -1,0 +1,36 @@
+{
+    "description": "keep a link with an extra property whole and report each property",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "rel": "nofollow",
+                    "title": "Page",
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "rel": "nofollow",
+                    "title": "Page",
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "diagnostics": [
+        { "code": "unknown-property", "path": [0, 0] },
+        { "code": "unknown-property", "path": [0, 0] }
+    ]
+}

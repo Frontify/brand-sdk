@@ -1,0 +1,5 @@
+{
+    "description": "write the alignment start of the text Lorem as left",
+    "document": [{ "type": "paragraph", "align": "start", "children": [{ "text": "Lorem" }] }],
+    "written": [{ "type": "p", "align": "left", "children": [{ "text": "Lorem" }] }]
+}

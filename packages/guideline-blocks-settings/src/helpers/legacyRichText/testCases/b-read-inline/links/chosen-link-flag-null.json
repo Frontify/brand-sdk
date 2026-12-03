@@ -1,0 +1,20 @@
+{
+    "description": "read the chosen link flag null as new tab false and review it false",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "target": "_self",
+                    "chosenLink": { "searchResult": { "link": "/page" }, "openInNewTab": null },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "document": [
+        { "type": "paragraph", "children": [{ "text": "Page", "link": { "href": "/page" } }] }
+    ]
+}

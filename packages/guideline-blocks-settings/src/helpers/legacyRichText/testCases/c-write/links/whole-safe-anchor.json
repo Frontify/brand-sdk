@@ -1,0 +1,39 @@
+{
+    "description": "write a whole anchor with safe addresses back as stored",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "rel": "nofollow",
+                    "chosenLink": {
+                        "searchResult": { "link": "https://example.com/a" },
+                        "other": 1
+                    },
+                    "children": [{ "text": "Page" }]
+                }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "" },
+                {
+                    "type": "a",
+                    "url": "/page",
+                    "rel": "nofollow",
+                    "chosenLink": {
+                        "searchResult": { "link": "https://example.com/a" },
+                        "other": 1
+                    },
+                    "children": [{ "text": "Page" }]
+                },
+                { "text": "" }
+            ]
+        }
+    ]
+}

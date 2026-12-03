@@ -1,7 +1,0 @@
-{
-    "description": "read a lone line break tag as an empty document",
-    "stored": "<br />",
-    "outcome": "exact",
-    "document": { "version": 1, "blocks": [] },
-    "diagnostics": []
-}

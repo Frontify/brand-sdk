@@ -1,0 +1,37 @@
+{
+    "description": "report the alignment 1 that is not a string and not copy it",
+    "legacy": [
+        { "type": "p", "align": 1, "children": [{ "text": "Lorem" }] },
+        {
+            "type": "ul",
+            "children": [
+                { "type": "li", "children": [{ "type": "lic", "align": 1, "children": [] }] }
+            ]
+        },
+        { "type": "checkbox-item", "align": 1, "children": [{ "text": "Item" }] }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        { "type": "paragraph", "children": [{ "text": "Lorem" }] },
+        {
+            "type": "bulletList",
+            "children": [
+                { "type": "listItem", "children": [{ "type": "paragraph", "children": [] }] }
+            ]
+        },
+        {
+            "type": "checkList",
+            "children": [
+                {
+                    "type": "checkItem",
+                    "children": [{ "type": "paragraph", "children": [{ "text": "Item" }] }]
+                }
+            ]
+        }
+    ],
+    "diagnostics": [
+        { "code": "unknown-property", "path": [0] },
+        { "code": "unknown-property", "path": [1, 0, 0] },
+        { "code": "unknown-property", "path": [2] }
+    ]
+}

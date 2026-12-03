@@ -1,0 +1,18 @@
+{
+    "description": "keep an alignment outside the known values, review it and write it back unchanged",
+    "legacy": [
+        { "type": "p", "align": "synthetic-other-align", "children": [{ "text": "Lorem ipsum" }] }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        {
+            "type": "paragraph",
+            "align": "synthetic-other-align",
+            "children": [{ "text": "Lorem ipsum" }]
+        }
+    ],
+    "diagnostics": [{ "code": "unknown-property", "path": [0] }],
+    "written": [
+        { "type": "p", "align": "synthetic-other-align", "children": [{ "text": "Lorem ipsum" }] }
+    ]
+}

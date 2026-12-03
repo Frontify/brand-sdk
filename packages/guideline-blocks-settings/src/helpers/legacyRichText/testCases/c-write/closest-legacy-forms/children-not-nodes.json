@@ -1,0 +1,15 @@
+{
+    "description": "write a node with children that are not nodes as its text, which it has none of",
+    "document": [
+        { "type": "foo", "children": [null, 5] },
+        { "type": "paragraph", "children": [{ "type": "foo", "children": [null, 5] }] }
+    ],
+    "written": [
+        { "type": "p", "children": [{ "text": "" }] },
+        { "type": "p", "children": [{ "text": "" }] }
+    ],
+    "writeDiagnostics": [
+        { "code": "lost-block", "path": [0] },
+        { "code": "lost-inline", "path": [1, 0] }
+    ]
+}

@@ -1,0 +1,8 @@
+{
+    "description": "convert a custom1 block to a text style and write it back unchanged",
+    "legacy": [{ "type": "custom1", "children": [{ "text": "Lorem ipsum" }] }],
+    "document": [
+        { "type": "textStyle", "style": "custom1", "children": [{ "text": "Lorem ipsum" }] }
+    ],
+    "written": [{ "type": "custom1", "children": [{ "text": "Lorem ipsum" }] }]
+}

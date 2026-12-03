@@ -1,0 +1,6 @@
+{
+    "description": "write an empty tableHeader block as an empty paragraph",
+    "document": [{ "type": "tableHeader", "children": [] }],
+    "written": [{ "type": "p", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [0] }]
+}

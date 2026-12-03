@@ -1,0 +1,9 @@
+{
+    "description": "refuse a column layout of arrays",
+    "legacy": [
+        [{ "type": "p", "children": [{ "text": "Left column" }] }],
+        [{ "type": "p", "children": [{ "text": "Right column" }] }]
+    ],
+    "outcome": "invalid",
+    "diagnostics": [{ "code": "invalid-node", "path": [0] }]
+}

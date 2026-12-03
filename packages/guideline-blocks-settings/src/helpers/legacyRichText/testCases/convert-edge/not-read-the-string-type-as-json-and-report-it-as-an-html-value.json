@@ -1,7 +1,0 @@
-{
-    "description": "not read the string [{\"type\": as JSON and report it as an html value",
-    "stored": "[{\"type\":",
-    "outcome": "unsupported",
-    "document": null,
-    "diagnostics": [{ "code": "html-value", "path": [] }]
-}

@@ -1,0 +1,6 @@
+{
+    "description": "keep the line feed of a leaf, which legacy reads as a break",
+    "document": [{ "type": "paragraph", "children": [{ "text": "a\nb" }] }],
+    "written": [{ "type": "p", "children": [{ "text": "a\nb" }] }],
+    "writeDiagnostics": [{ "code": "lost-inline", "path": [0, 0] }]
+}

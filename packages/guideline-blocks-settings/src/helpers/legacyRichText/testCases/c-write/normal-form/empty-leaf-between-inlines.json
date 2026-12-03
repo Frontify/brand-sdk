@@ -1,0 +1,38 @@
+{
+    "description": "write an empty leaf between two adjacent inline elements",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "a " },
+                { "type": "mention", "id": "user-1", "username": "@one", "name": "One" },
+                { "type": "mention", "id": "user-2", "username": "@two", "name": "Two" },
+                { "text": " b" }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "a " },
+                {
+                    "type": "mention",
+                    "value": "One",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                },
+                { "text": "" },
+                {
+                    "type": "mention",
+                    "value": "Two",
+                    "category": "user",
+                    "id": "user-2",
+                    "children": [{ "text": "" }]
+                },
+                { "text": " b" }
+            ]
+        }
+    ]
+}

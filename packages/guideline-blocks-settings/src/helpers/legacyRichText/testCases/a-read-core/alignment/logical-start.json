@@ -1,0 +1,9 @@
+{
+    "description": "keep an alignment outside the four and review it",
+    "legacy": [{ "type": "p", "align": "start", "children": [{ "text": "Lorem ipsum" }] }],
+    "outcome": "requires-review",
+    "document": [
+        { "type": "paragraph", "align": "start", "children": [{ "text": "Lorem ipsum" }] }
+    ],
+    "diagnostics": [{ "code": "unknown-property", "path": [0] }]
+}

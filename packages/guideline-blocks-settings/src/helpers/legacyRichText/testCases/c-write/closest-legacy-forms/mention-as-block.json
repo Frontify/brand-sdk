@@ -1,0 +1,6 @@
+{
+    "description": "write a mention as a block as the closest legacy block holding its text, since the new format reads that type as its own",
+    "document": [{ "type": "mention", "id": "x", "category": "all", "children": [{ "text": "" }] }],
+    "written": [{ "type": "p", "children": [{ "text": "" }] }],
+    "writeDiagnostics": [{ "code": "lost-block", "path": [0] }]
+}

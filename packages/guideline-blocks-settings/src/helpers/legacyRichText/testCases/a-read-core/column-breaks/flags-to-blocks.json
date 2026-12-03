@@ -1,0 +1,18 @@
+{
+    "description": "convert column break flags to column break blocks",
+    "legacy": [
+        { "type": "p", "breakAfterColumn": "active", "children": [{ "text": "Left column" }] },
+        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Right column" }] }
+    ],
+    "outcome": "requires-review",
+    "document": [
+        { "type": "paragraph", "children": [{ "text": "Left column" }] },
+        { "type": "columnBreak" },
+        {
+            "type": "paragraph",
+            "breakAfterColumn": "inactive",
+            "children": [{ "text": "Right column" }]
+        }
+    ],
+    "diagnostics": [{ "code": "unknown-property", "path": [1] }]
+}

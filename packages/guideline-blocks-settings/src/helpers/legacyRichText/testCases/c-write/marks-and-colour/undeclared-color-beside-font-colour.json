@@ -1,0 +1,12 @@
+{
+    "description": "drop an undeclared color beside a font colour that clashes with a key the writer sets",
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "a", "fontColor": { "color": "#ff0000" }, "color": "blue" }]
+        }
+    ],
+    "columns": 2,
+    "written": [{ "type": "p", "children": [{ "text": "a", "color": "rgba(255, 0, 0, 1.00)" }] }],
+    "writeDiagnostics": [{ "code": "lost-property", "path": [0, 0] }]
+}

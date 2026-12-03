@@ -1,0 +1,51 @@
+{
+    "description": "resolve a user mention in text and write it back unchanged",
+    "legacy": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "mention",
+                    "value": "Ada Lovelace",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                },
+                { "text": ", please check" }
+            ]
+        }
+    ],
+    "mentions": { "user-1": { "username": "Ada Lovelace", "name": "Ada Lovelace" } },
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "mention",
+                    "id": "user-1",
+                    "username": "Ada Lovelace",
+                    "name": "Ada Lovelace"
+                },
+                { "text": ", please check" }
+            ]
+        }
+    ],
+    "written": [
+        {
+            "type": "p",
+            "children": [
+                { "text": "Hi " },
+                {
+                    "type": "mention",
+                    "value": "Ada Lovelace",
+                    "category": "user",
+                    "id": "user-1",
+                    "children": [{ "text": "" }]
+                },
+                { "text": ", please check" }
+            ]
+        }
+    ]
+}

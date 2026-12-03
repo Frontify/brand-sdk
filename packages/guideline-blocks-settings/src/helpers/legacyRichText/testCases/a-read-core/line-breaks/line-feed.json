@@ -1,0 +1,11 @@
+{
+    "description": "convert a line feed to a break",
+    "legacy": [{ "type": "p", "children": [{ "text": "First line\nSecond line" }] }],
+    "document": [
+        {
+            "type": "paragraph",
+            "children": [{ "text": "First line" }, { "type": "break" }, { "text": "Second line" }]
+        }
+    ],
+    "written": [{ "type": "p", "children": [{ "text": "First line\nSecond line" }] }]
+}
