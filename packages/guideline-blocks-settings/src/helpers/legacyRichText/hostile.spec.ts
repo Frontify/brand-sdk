@@ -30,14 +30,13 @@ const COLOR_DIGITS = 1_000_000;
 const REPEATED_PARTS = 125_000;
 const LARGE_MARK_LENGTH = 1000;
 const CHECK_LEVELS_FAR_OVER_LIMIT = 12_500;
+const WRITE_LIMIT_EXCEEDED = { outcome: 'not-reversible', diagnostics: [{ code: 'limit-exceeded', path: [] }] };
 
 const LIMIT_EXCEEDED: ConvertLegacyRichTextResult = {
     outcome: 'unsupported',
     document: null,
     diagnostics: [{ code: 'limit-exceeded', path: [] }],
 };
-
-const WRITE_LIMIT_EXCEEDED = { outcome: 'not-reversible', diagnostics: [{ code: 'limit-exceeded', path: [] }] };
 
 type ScalingOptions = { createValue: (size: number) => string; size: number };
 
@@ -110,20 +109,24 @@ const readScaling = (options: ScalingOptions) => measureScaling(options, convert
 
 describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     it.each([
+        { name: 'a tree', createValue: createNestedValue },
+        { name: 'the children of a text leaf', createValue: createNestedLeafChildren },
+    ])('should refuse $name nested far over the limit before parsing, in linear time', ({ createValue }) => {
+        const parse = vi.spyOn(JSON, 'parse');
+        const { small, large, ratio } = readScaling({ createValue, size: NESTING_SIZE });
+        expect(parse).not.toHaveBeenCalled();
+        parse.mockRestore();
+
+        expect(small).toEqual(LIMIT_EXCEEDED);
+        expect(large).toEqual(LIMIT_EXCEEDED);
+        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
+    });
+
+    it.each([
         {
             name: 'a string over 5 MiB',
             createValue: (size: number) => 'x'.repeat(size),
             size: OVER_LIMIT_MEBIBYTES * BYTES_PER_MEBIBYTE,
-        },
-        {
-            name: 'a tree nested far over the limit without recursing',
-            createValue: createNestedValue,
-            size: NESTING_SIZE,
-        },
-        {
-            name: 'the children of a text leaf nested far over the limit without recursing',
-            createValue: createNestedLeafChildren,
-            size: NESTING_SIZE,
         },
         {
             name: 'check items nested far over the limit',
