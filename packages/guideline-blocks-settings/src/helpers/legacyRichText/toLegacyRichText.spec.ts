@@ -5,7 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { MAX_DEPTH } from './limits';
 import { toLegacyRichText } from './toLegacyRichText';
-import { type LegacyRichTextLostCode, type LegacyRichTextLostDiagnostic, type ToLegacyRichTextOptions } from './types';
+import {
+    type LegacyRichTextLostCode,
+    type LegacyRichTextLostDiagnostic,
+    type ToLegacyRichTextOptions,
+    type ToLegacyRichTextResult,
+} from './types';
 
 type StoredBlock = { type: string; [property: string]: unknown };
 type InlineCase = { name: string; node: object; children: object[]; code: LegacyRichTextLostCode };
@@ -27,8 +32,18 @@ const EMPTY_PARAGRAPH = legacyParagraph({ text: '' });
 const EMPTY_LIST_ITEM = { type: 'li', children: [{ type: 'lic', children: [{ text: '' }] }] };
 const EMPTY_CHECKBOX_ITEM = { type: 'checkbox-item', children: [{ text: '' }] };
 
-const toLegacy = (blocks: StoredBlock[], options?: ToLegacyRichTextOptions) => {
-    return toLegacyRichText({ version: 1, blocks }, options);
+const VALID_DOCUMENT_REFUSED = 'A document with version 1 and a list of blocks was not reversible.';
+
+type WrittenResult = Exclude<ToLegacyRichTextResult, { outcome: 'not-reversible' }>;
+
+/** Writes the blocks as a valid document, which always gives a tree. */
+const toLegacy = (blocks: StoredBlock[], options?: ToLegacyRichTextOptions): WrittenResult => {
+    const result = toLegacyRichText({ version: 1, blocks }, options);
+    if (result.outcome === 'not-reversible') {
+        throw new Error(VALID_DOCUMENT_REFUSED);
+    }
+
+    return result;
 };
 
 const expectExact = (blocks: StoredBlock[], expected: unknown, options?: ToLegacyRichTextOptions): void => {
@@ -1247,28 +1262,20 @@ describe('toLegacyRichText closest legacy forms', () => {
     });
 
     it.each([{ blocks: [] }, { version: 2, blocks: [] }, { version: '1', blocks: [] }, { version: null, blocks: [] }])(
-        'should write the document %j whose version is not 1 as an empty tree',
+        'should write the document %j whose version is not 1 as not reversible',
         (document) => {
             const result: unknown = Reflect.apply(toLegacyRichText, undefined, [document]);
 
-            expect(result).toEqual({
-                outcome: 'lossy',
-                value: [],
-                diagnostics: [{ code: 'lost-document', path: [] }],
-            });
+            expect(result).toEqual({ outcome: 'not-reversible', diagnostics: [{ code: 'lost-document', path: [] }] });
         },
     );
 
     it.each([{ version: 1 }, { version: 1, blocks: 'text' }, { version: 1, blocks: { type: 'paragraph' } }])(
-        'should write the document %j whose blocks are not a list as an empty tree',
+        'should write the document %j whose blocks are not a list as not reversible',
         (document) => {
             const result: unknown = Reflect.apply(toLegacyRichText, undefined, [document]);
 
-            expect(result).toEqual({
-                outcome: 'lossy',
-                value: [],
-                diagnostics: [{ code: 'lost-document', path: [] }],
-            });
+            expect(result).toEqual({ outcome: 'not-reversible', diagnostics: [{ code: 'lost-document', path: [] }] });
         },
     );
 
@@ -1534,6 +1541,55 @@ describe('toLegacyRichText closest legacy forms', () => {
 
         expectExact([paragraph(node)], [{ type: 'p', children: [{ text: '' }, node, { text: '' }] }]);
     });
+
+    it.each(['_blank', '_self'])('should write a whole anchor with the target %s back as stored', (target) => {
+        const node = { type: 'a', url: '/page', target, children: [{ text: 'Page' }] };
+
+        expectExact([paragraph(node)], [{ type: 'p', children: [{ text: '' }, node, { text: '' }] }]);
+    });
+
+    it.each(['_new', '_top', 'javascript:alert(1)', 1])(
+        'should drop the target %s of a whole anchor or button',
+        (target) => {
+            const anchor = { type: 'a', url: '/page', target, children: [{ text: 'Page' }] };
+            const button = { type: 'button', url: '/page', buttonStyle: 'primary', target, children: [{ text: 'Go' }] };
+            const callout = { type: 'callout', children: [{ type: 'p', children: [button] }] };
+
+            expectLossy(
+                [paragraph(anchor), callout],
+                [
+                    {
+                        type: 'p',
+                        children: [
+                            { text: '' },
+                            { type: 'a', url: '/page', children: [{ text: 'Page' }] },
+                            { text: '' },
+                        ],
+                    },
+                    {
+                        type: 'callout',
+                        children: [
+                            {
+                                type: 'p',
+                                children: [
+                                    {
+                                        type: 'button',
+                                        url: '/page',
+                                        buttonStyle: 'primary',
+                                        children: [{ text: 'Go' }],
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+                [
+                    { code: 'lost-property', path: [0, 0] },
+                    { code: 'lost-property', path: [1, 0, 0] },
+                ],
+            );
+        },
+    );
 
     it('should keep the line feed of a leaf, which legacy reads as a break', () => {
         expectLossy(
@@ -1855,7 +1911,7 @@ describe('toLegacyRichText links', () => {
         );
         const written = toLegacyRichText(converted.document ?? { version: 1, blocks: [] });
 
-        expect(written.value).toEqual([
+        expect(written).toHaveProperty('value', [
             {
                 type: 'p',
                 children: [

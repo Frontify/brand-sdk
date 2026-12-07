@@ -108,19 +108,22 @@ Each result has `diagnostics`: a list of `{ code, path }`. The path holds child 
 
 ### Writing back to legacy
 
-`toLegacyRichText` turns a document of the new rich text editor back into a legacy Slate tree, so content can go back to the legacy editor. It always returns a tree. Where the legacy format cannot hold part of the document, it writes the closest legacy form and keeps the text. An unknown block or inline that the legacy format can hold whole is legacy content that `convertLegacyRichText` kept, so it is written back as stored. It never throws, and the same input always gives the same result.
+`toLegacyRichText` turns a document of the new rich text editor back into a legacy Slate tree, so content can go back to the legacy editor. It returns a tree for every document. Where the legacy format cannot hold part of the document, it writes the closest legacy form and keeps the text. An unknown block or inline that the legacy format can hold whole is legacy content that `convertLegacyRichText` kept, so it is written back as stored. It never throws, and the same input always gives the same result.
 
 ```ts
 import { toLegacyRichText } from '@frontify/guideline-blocks-settings';
 
 const written = toLegacyRichText(document, { columns: 2 });
-save(JSON.stringify(written.value));
+if (written.outcome !== 'not-reversible') {
+    save(JSON.stringify(written.value));
+}
 ```
 
 | Outcome | Meaning                                                      |
 | ------- | ------------------------------------------------------------ |
 | `exact` | Nothing was changed or dropped. `diagnostics` is empty.      |
 | `lossy` | Part of the document was changed or dropped. `diagnostics` says where. |
+| `not-reversible` | The value is not a document. There is no tree, so nothing can be saved. `diagnostics` holds one `lost-document`. |
 
 `columns` is the column count of the legacy editor. The first `columns - 1` column breaks are active, the others inactive. The default is `1`.
 
@@ -132,11 +135,11 @@ Each diagnostic is a `{ code, path }`. There is at most one diagnostic per code 
 
 | Code             | Cause |
 | ---------------- | ----- |
-| `lost-document`  | The value is not an object with `version` 1 and a list of blocks. The tree is empty. |
+| `lost-document`  | The value is not an object with `version` 1 and a list of blocks. The outcome is `not-reversible`. |
 | `lost-block`     | An entry in `blocks` that is not a node is skipped. A block the legacy format does not have, such as a table, or a block in a place it does not allow. It becomes the closest legacy block that holds its text. An empty list gets one empty item. A column break with no block before it is dropped. A column break past `columns - 1` becomes an inactive break, which the legacy format does not show. A check list right after another one joins it. |
 | `lost-inline`    | An inline the legacy format does not have, or a text that is not a string. It becomes plain text, or is dropped when it has no text. A line feed in a text stays and shows as a line break. |
 | `lost-mark`      | A mark, colour or link the legacy format cannot hold. It is dropped and the text stays. A link keeps its known tab and appearance and drops only the unknown part: an undeclared key is left out, an `openInNewTab` other than true opens in the same tab, and an unknown appearance makes a plain link. Text that is both subscript and superscript keeps subscript. |
-| `lost-property`  | A key the legacy format cannot hold: one the legacy editor reads with another meaning, one with an unsafe address, a numbered list `start`, or a key on the document, a mention, a break or a column break. It is dropped. A to-do state other than checked becomes unchecked. |
+| `lost-property`  | A key the legacy format cannot hold: one the legacy editor reads with another meaning, one with an unsafe address, a link or button `target` other than `_blank` or `_self`, a numbered list `start`, or a key on the document, a mention, a break or a column break. It is dropped. A to-do state other than checked becomes unchecked. |
 | `lost-alignment` | An alignment that is not text. It is dropped. |
 
 ## Reading legacy rich text as plain text

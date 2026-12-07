@@ -5,7 +5,7 @@ import { copyValueUnbounded, createContainer, isDeepEqual, setOwn } from './copy
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { isLegacyElement } from './legacyNode';
 import { MAX_DEPTH } from './limits';
-import { type LinkParts, isSafeHref, readLinkValue, readSearchResultLink, writeTarget } from './link';
+import { type LinkParts, isSafeHref, isWrittenTarget, readLinkValue, readSearchResultLink, writeTarget } from './link';
 import {
     type LegacyElement,
     type LegacyNode,
@@ -78,7 +78,8 @@ type BlockOptions = {
 type LegacyForm = { legacyType: string; declaredKeys: readonly string[]; legacyKeys: readonly string[] };
 type CheckItemOptions = NestedOptions & { level: number; writes: CheckItemWrite[] };
 type TextFrame = { node: StoredNode; line: number | undefined };
-type CopyFrame = { source: object; target: object };
+type CopyFrame = { source: object; target: object; path: LegacyRichTextPath; isChildList: boolean };
+type WholeCopy = { element: LegacyElement; droppedTargetPaths: LegacyRichTextPath[] };
 
 type TextItem = {
     kind: 'text';
@@ -367,6 +368,12 @@ const writeClosestBlock = (block: StoredNode, options: BlockOptions): LegacyElem
     return [createClosestBlock(closestBlock, readText(block), readBreakEntries(breakAfterColumn))];
 };
 
+const isLegacyLinkElement = (node: object): boolean => {
+    const type: unknown = Reflect.get(node, 'type');
+
+    return type === LEGACY_LINK_TYPE || type === LEGACY_BUTTON_TYPE;
+};
+
 const hasSafeAddresses = (node: object): boolean => {
     for (const key of ADDRESS_KEYS) {
         const value: unknown = Reflect.get(node, key);
@@ -375,8 +382,7 @@ const hasSafeAddresses = (node: object): boolean => {
         }
     }
 
-    const type: unknown = Reflect.get(node, 'type');
-    if ((type === LEGACY_LINK_TYPE || type === LEGACY_BUTTON_TYPE) && !isSafeHref(Reflect.get(node, LEGACY_URL_KEY))) {
+    if (isLegacyLinkElement(node) && !isSafeHref(Reflect.get(node, LEGACY_URL_KEY))) {
         return false;
     }
 
@@ -455,9 +461,13 @@ const keepWritableEntries = (
     return writable;
 };
 
-/** Copies the keys of a node into the target without recursion, or returns null when any object in it has an unsafe address. */
-const copyWithSafeAddresses = (node: StoredNode, target: LegacyElement): LegacyElement | null => {
-    const pending: CopyFrame[] = [{ source: node, target }];
+/**
+ * Copies the keys of a node into the target without recursion, or returns null when any object in it has an unsafe
+ * address. A link or button keeps only a target the writer writes, since legacy serializers print it raw.
+ */
+const copyWithSafeAddresses = (node: StoredNode, target: LegacyElement, path: LegacyRichTextPath): WholeCopy | null => {
+    const droppedTargetPaths: LegacyRichTextPath[] = [];
+    const pending: CopyFrame[] = [{ source: node, target, path, isChildList: false }];
 
     while (pending.length > 0) {
         const frame = pending.pop();
@@ -469,23 +479,37 @@ const copyWithSafeAddresses = (node: StoredNode, target: LegacyElement): LegacyE
             return null;
         }
 
+        const isLink = isLegacyLinkElement(frame.source);
         for (const key of Object.keys(frame.source)) {
             const value: unknown = Reflect.get(frame.source, key);
-            if (typeof value === 'object' && value !== null) {
-                const copy = createContainer(value);
-                setOwn(frame.target, key, copy);
-                pending.push({ source: value, target: copy });
-            } else {
-                setOwn(frame.target, key, value);
+            if (isLink && key === LEGACY_TARGET_KEY && !isWrittenTarget(value)) {
+                droppedTargetPaths.push(frame.path);
+                continue;
             }
+
+            if (typeof value !== 'object' || value === null) {
+                setOwn(frame.target, key, value);
+                continue;
+            }
+
+            const copy = createContainer(value);
+            setOwn(frame.target, key, copy);
+
+            let valuePath = frame.path;
+            if (frame.isChildList) {
+                valuePath = [...frame.path, Number(key)];
+            }
+
+            const isChildList = !frame.isChildList && key === 'children' && Array.isArray(value);
+            pending.push({ source: value, target: copy, path: valuePath, isChildList });
         }
     }
 
-    return target;
+    return { element: target, droppedTargetPaths };
 };
 
 /** Copies a node of a type the new format does not declare as stored, or returns null when legacy cannot hold it whole. */
-const writeWhole = (node: StoredNode, depth: number): LegacyElement | null => {
+const writeWhole = (node: StoredNode, depth: number, options: NestedOptions): LegacyElement | null => {
     const { type, children } = node;
     // A text key makes the legacy reader take the node for a leaf and drop its type and children.
     if (
@@ -506,7 +530,16 @@ const writeWhole = (node: StoredNode, depth: number): LegacyElement | null => {
     // children is removed so it takes the position it has in the stored node.
     Reflect.deleteProperty(element, 'children');
 
-    return copyWithSafeAddresses(node, element);
+    const copied = copyWithSafeAddresses(node, element, options.path);
+    if (copied === null) {
+        return null;
+    }
+
+    for (const droppedPath of copied.droppedTargetPaths) {
+        report(options.context, 'lost-property', droppedPath);
+    }
+
+    return copied.element;
 };
 
 const readColorEntries = (fontColor: unknown, options: NestedOptions): PropertyEntry[] => {
@@ -631,7 +664,7 @@ const readMentionItem = (mention: StoredNode, options: NestedOptions): InlineIte
 };
 
 const readUnknownInline = (node: StoredNode, options: NestedOptions, inlineDepth: number): InlineItem => {
-    const whole = writeWhole(node, inlineDepth);
+    const whole = writeWhole(node, inlineDepth, options);
     if (whole === null) {
         return readLostInline(node, options);
     }
@@ -895,8 +928,8 @@ const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyEleme
 };
 
 const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
-    const { path, breakAfterColumn } = options;
-    const whole = writeWhole(block, path.length);
+    const { path, breakAfterColumn, context } = options;
+    const whole = writeWhole(block, path.length, { path, context });
     if (whole === null) {
         return writeClosestBlock(block, options);
     }
@@ -1195,21 +1228,21 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
     return nodes;
 };
 
-const createLostDocumentResult = (): ToLegacyRichTextResult => {
-    return { outcome: 'lossy', value: [], diagnostics: [{ code: 'lost-document', path: DOCUMENT_PATH }] };
+const createNotReversibleResult = (): ToLegacyRichTextResult => {
+    return { outcome: 'not-reversible', diagnostics: [{ code: 'lost-document', path: DOCUMENT_PATH }] };
 };
 
 /**
  * Writes a document of the new format as the legacy Slate tree the legacy editor stores. Content legacy cannot
  * hold is written in its closest legacy form, with one diagnostic per code and path; one path can have several codes.
  * An unknown block or inline that legacy can hold whole is legacy content the reader kept, so it is written verbatim.
- * A value that is not an object with `version` 1 and a list of blocks gives an empty tree and one
- * `lost-document` diagnostic. It never throws and gives the same result for the same input.
+ * A value that is not an object with `version` 1 and a list of blocks is `not-reversible`: it has no tree to save,
+ * and one `lost-document` diagnostic. It never throws and gives the same result for the same input.
  *
  * @example
  * const result = toLegacyRichText(document, { columns: 2 });
- * if (result.outcome === 'lossy') {
- *     warn(result.diagnostics);
+ * if (result.outcome === 'not-reversible') {
+ *     return;
  * }
  * save(JSON.stringify(result.value));
  */
@@ -1221,11 +1254,11 @@ export const toLegacyRichText = (
     const context: ToLegacyContext = { diagnostics: [], reportedKeys: new Set(), columns, columnBreaks: 0 };
     const root: unknown = document;
     if (!isStoredNode(root) || root.version !== DOCUMENT_VERSION) {
-        return createLostDocumentResult();
+        return createNotReversibleResult();
     }
 
     if (!Array.isArray(root.blocks)) {
-        return createLostDocumentResult();
+        return createNotReversibleResult();
     }
 
     for (const key of Object.keys(root)) {

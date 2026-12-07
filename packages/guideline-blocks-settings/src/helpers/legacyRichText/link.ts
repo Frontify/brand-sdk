@@ -63,6 +63,11 @@ export const readsAsNewTab = (target: unknown): boolean => {
     return typeof target === 'string' && NEW_TAB_TARGETS.includes(target);
 };
 
+/** Whether a legacy `target` is one the writer writes: the new tab or the same tab. */
+export const isWrittenTarget = (target: unknown): boolean => {
+    return target === NEW_TAB_TARGET || target === SAME_TAB_TARGET;
+};
+
 /** Writes the legacy `target`, which the legacy editor always stores. */
 export const writeTarget = (openInNewTab: boolean): string => {
     if (openInNewTab) {

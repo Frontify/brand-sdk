@@ -534,8 +534,7 @@ describe('toLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS 
         });
 
         expect(small.outcome).toBe('exact');
-        expect(large.outcome).toBe('exact');
-        expect(large.value[0].children).toHaveLength(1);
+        expect(large).toMatchObject({ outcome: 'exact', value: [{ children: [expect.any(Object)] }] });
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
     });
 
@@ -576,11 +575,7 @@ describe('toLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS 
         (document) => {
             const result: unknown = Reflect.apply(toLegacyRichText, undefined, [document]);
 
-            expect(result).toEqual({
-                outcome: 'lossy',
-                value: [],
-                diagnostics: [{ code: 'lost-document', path: [] }],
-            });
+            expect(result).toEqual({ outcome: 'not-reversible', diagnostics: [{ code: 'lost-document', path: [] }] });
         },
     );
 });
