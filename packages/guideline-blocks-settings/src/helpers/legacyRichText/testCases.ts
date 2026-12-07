@@ -2,12 +2,7 @@
 
 /// <reference types="vite/client" />
 
-import {
-    type ConvertLegacyRichTextResult,
-    type LegacyRichTextTree,
-    type MentionLookup,
-    type ToLegacyRichTextResult,
-} from './types';
+import { type ConvertLegacyRichTextResult, type LegacyRichTextTree, type MentionLookup } from './types';
 
 const CASE_PATH_PATTERN = /^\.\/testCases\/(([^/]+)\/[^/]+\/[^/]+)\.json$/;
 
@@ -24,10 +19,7 @@ export type RuleId = (typeof RULE_IDS_BY_TAG)[keyof typeof RULE_IDS_BY_TAG][numb
 type ConvertOutcome = ConvertLegacyRichTextResult['outcome'];
 export type CaseFile = { rule: RuleId; description: string };
 
-/**
- * A row file: `legacy` gives it a read side and `written` a write side; an exact outcome is left out. A `written` of
- * null is a value with no legacy tree, which is not reversible.
- */
+/** A row file: `legacy` gives a read side and `written` a write side, null for no tree; exact is left out. */
 type RowFile = CaseFile & {
     legacy?: string | null | LegacyRichTextTree;
     /** What the host's mention lookup answers, by mention id; an id not listed is unknown. */
@@ -44,10 +36,6 @@ type RowFile = CaseFile & {
 };
 export type TestCaseRow = { id: string } & RowFile;
 type ExpectedRead = { outcome: ConvertOutcome; document: unknown; diagnostics: unknown[] };
-type WriteOutcome = ToLegacyRichTextResult['outcome'];
-type ExpectedWrite =
-    | { outcome: Exclude<WriteOutcome, 'not-reversible'>; value: unknown[]; diagnostics: unknown[] }
-    | { outcome: Extract<WriteOutcome, 'not-reversible'>; diagnostics: unknown[] };
 
 // The case files are this suite's own data, so a file that differs from its type fails the assertions that read it.
 const ROW_FILES = import.meta.glob<RowFile>(
@@ -84,19 +72,6 @@ export const toExpectedRead = ({ outcome, document, diagnostics = [] }: TestCase
     }
 
     return { outcome: outcome ?? 'exact', document: { version: 1, blocks: document }, diagnostics };
-};
-
-/** What `toLegacyRichText` gives for the row's write side: a tree, exact without diagnostics, or no tree. */
-export const toExpectedWrite = (written: unknown[] | null, diagnostics: unknown[]): ExpectedWrite => {
-    if (written === null) {
-        return { outcome: 'not-reversible', diagnostics };
-    }
-
-    if (diagnostics.length > 0) {
-        return { outcome: 'lossy', value: written, diagnostics };
-    }
-
-    return { outcome: 'exact', value: written, diagnostics };
 };
 
 export const readRows = (): TestCaseRow[] => readCases(ROW_FILES);

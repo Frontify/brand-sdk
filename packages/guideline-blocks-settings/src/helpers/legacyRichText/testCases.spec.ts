@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
-import { type TestCaseRow, readRows, toExpectedRead, toExpectedWrite, toStoredValue } from './testCases';
+import { type TestCaseRow, readRows, toExpectedRead, toStoredValue } from './testCases';
 import { toLegacyPlainText } from './toLegacyPlainText';
 import { toLegacyRichText } from './toLegacyRichText';
 import { type MentionLookup, type MentionText, type ResolveMention } from './types';
@@ -32,8 +32,7 @@ const expectReadSide = (row: TestCaseRow): void => {
     }
 };
 
-const expectWriteSide = (row: TestCaseRow, written: unknown[] | null): void => {
-    const { writeDiagnostics = [] } = row;
+const expectWriteSide = ({ writeDiagnostics = [], ...row }: TestCaseRow, written: unknown[] | null): void => {
     let storedDocument: unknown = { version: 1, blocks: row.document };
     if ('storedDocument' in row) {
         storedDocument = row.storedDocument;
@@ -42,8 +41,14 @@ const expectWriteSide = (row: TestCaseRow, written: unknown[] | null): void => {
     // Reflect.apply because a stored document can be any JSON, not only the open document type.
     const result: unknown = Reflect.apply(toLegacyRichText, undefined, [storedDocument, { columns: row.columns }]);
 
-    expect(result).toStrictEqual(toExpectedWrite(written, writeDiagnostics));
-    // Walking the stored document as JSON visits every text, link address and colour it holds.
+    if (written === null) {
+        expect(result).toStrictEqual({ outcome: 'not-reversible', diagnostics: writeDiagnostics });
+    } else if (writeDiagnostics.length > 0) {
+        expect(result).toStrictEqual({ outcome: 'lossy', value: written, diagnostics: writeDiagnostics });
+    } else {
+        expect(result).toStrictEqual({ outcome: 'exact', value: written, diagnostics: writeDiagnostics });
+    }
+
     JSON.stringify(storedDocument, (key, value: unknown) => {
         if (SOURCE_TEXT_KEYS.includes(key) && typeof value === 'string' && value !== '') {
             expect(JSON.stringify(writeDiagnostics)).not.toContain(value);
