@@ -150,7 +150,7 @@ Each diagnostic is a `{ code, path }`. There is at most one diagnostic per code 
 
 ## Reading legacy rich text as plain text
 
-`toLegacyPlainText` reads a stored legacy value as plain text. It has no size limit, so it also reads values that `convertLegacyRichText` refuses as `unsupported`. It never throws on a value, and it returns one of two results: `{ status: 'text', text }`, or `{ status: 'no-legacy-tree' }` when the value is HTML, plain text, or JSON that is not an array. An empty value (`null`, `undefined`, `''`, `'null'`, `'<br />'`) gives empty text.
+`toLegacyPlainText` reads a stored legacy value as plain text. It has no size limit, so it also reads values that `convertLegacyRichText` refuses as `unsupported`. It never throws on a value, and it returns one of two results: `{ status: 'text', text }`, or `{ status: 'no-legacy-tree' }` when the value is HTML, plain text, JSON that is not an array, or JSON nested deeper than a legacy tree can be. An empty value (`null`, `undefined`, `''`, `'null'`, `'<br />'`) gives empty text.
 
 ```ts
 import { toLegacyPlainText } from '@frontify/guideline-blocks-settings';
