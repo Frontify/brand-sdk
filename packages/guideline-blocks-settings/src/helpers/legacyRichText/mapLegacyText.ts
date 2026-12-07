@@ -2,6 +2,7 @@
 
 import { parseLegacyColor } from './color';
 import { type CopyBudget, chargeCopyBudget, copyValue, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
+import { isSafeHref, readSearchResultLink } from './link';
 import {
     type LegacyElement,
     type LegacyRichTextPath,
@@ -13,7 +14,15 @@ import {
     type OpenInline,
     type ResolveMention,
 } from './types';
-import { LEGACY_COLOR_KEY, LEGACY_TEXT_STYLE_KEY, LINE_BREAK, TEXT_MARK_KEYS, isReservedType } from './vocabulary';
+import {
+    LEGACY_CHOSEN_LINK_KEY,
+    LEGACY_COLOR_KEY,
+    LEGACY_TEXT_STYLE_KEY,
+    LEGACY_URL_KEY,
+    LINE_BREAK,
+    TEXT_MARK_KEYS,
+    isReservedType,
+} from './vocabulary';
 
 export type OpenNode = OpenBlock & { [property: string]: unknown };
 type OpenText = Extract<OpenInline, { text: string }>;
@@ -39,6 +48,8 @@ type PendingDescendant = { node: unknown; path: LegacyRichTextPath };
 const TYPE_KEY = 'type';
 const CHILDREN_KEY = 'children';
 const FONT_COLOR_KEY = 'fontColor';
+const HREF_KEY = 'href';
+const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
 // Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
 const RESERVED_TEXT_KEYS = [TYPE_KEY, CHILDREN_KEY, FONT_COLOR_KEY, 'link', ...TEXT_MARK_KEYS];
 
@@ -93,12 +104,74 @@ const noteReservedType = (element: LegacyElement, path: LegacyRichTextPath, cont
     }
 };
 
+const hasUnsafeChosenLink = (node: object): boolean => {
+    if (!Object.keys(node).includes(LEGACY_CHOSEN_LINK_KEY)) {
+        return false;
+    }
+
+    const chosenLink: unknown = Reflect.get(node, LEGACY_CHOSEN_LINK_KEY);
+    if (typeof chosenLink !== 'object' || chosenLink === null) {
+        return false;
+    }
+
+    const address = readSearchResultLink(chosenLink);
+
+    return address !== undefined && !isSafeHref(address);
+};
+
+const deleteUnsafeAddresses = (node: object): boolean => {
+    let hasDeleted = false;
+
+    for (const key of ADDRESS_KEYS) {
+        if (Object.keys(node).includes(key) && !isSafeHref(Reflect.get(node, key))) {
+            Reflect.deleteProperty(node, key);
+            hasDeleted = true;
+        }
+    }
+
+    if (hasUnsafeChosenLink(node)) {
+        Reflect.deleteProperty(node, LEGACY_CHOSEN_LINK_KEY);
+        hasDeleted = true;
+    }
+
+    return hasDeleted;
+};
+
+// A kept-whole element is shown as it is, so an address a link would have dropped must not survive in it.
+const dropUnsafeAddresses = (copy: object, path: LegacyRichTextPath, context: MappingContext): void => {
+    const pending: PendingDescendant[] = [{ node: copy, path }];
+
+    while (pending.length > 0) {
+        const next = pending.pop();
+        if (next === undefined) {
+            break;
+        }
+
+        const { node, path: nodePath } = next;
+        if (typeof node !== 'object' || node === null) {
+            continue;
+        }
+
+        if (deleteUnsafeAddresses(node)) {
+            report(context, 'link-unsafe', nodePath);
+        }
+
+        const children: unknown = Reflect.get(node, CHILDREN_KEY);
+        if (Array.isArray(children)) {
+            for (let index = children.length - 1; index >= 0; index--) {
+                pending.push({ node: children[index], path: [...nodePath, index] });
+            }
+        }
+    }
+};
+
 /** Keeps an element the mapping cannot read as it is, and reports it for review. */
 export const keepWhole = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): KeptWholeNode => {
     report(context, 'unknown-element', path);
     noteReservedType(element, path, context);
     const copy: KeptWholeNode = { type: element.type };
     copyElementInto(copy, element, context);
+    dropUnsafeAddresses(copy, path, context);
 
     return copy;
 };
