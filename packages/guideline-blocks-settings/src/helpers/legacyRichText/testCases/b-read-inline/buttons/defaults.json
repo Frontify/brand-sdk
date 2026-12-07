@@ -1,0 +1,4 @@
+{"rule": "read-button-defaults", "description": "default a button to the primary appearance in a new tab, and write it back with both",
+"legacy": [{"type": "p", "children": [{"type": "button", "url": "https://example.com/go", "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "https://example.com/go", "appearance": "primary", "openInNewTab": true}}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "button", "url": "https://example.com/go", "target": "_blank", "buttonStyle": "primary", "children": [{"text": "Lorem"}]}, {"text": ""}]}]}

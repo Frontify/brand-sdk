@@ -1,0 +1,4 @@
+{"rule": "read-mention-resolved", "description": "resolve a user mention without empty leaves around it and write it back with them",
+"legacy": [{"type": "p", "children": [{"type": "mention", "value": "Ada Lovelace", "category": "user", "id": "user-1", "children": [{"text": ""}]}]}], "mentions": {"user-1": {"status": "resolved", "username": "Ada Lovelace", "name": "Ada Lovelace"}},
+"document": [{"type": "paragraph", "children": [{"type": "mention", "id": "user-1", "username": "Ada Lovelace", "name": "Ada Lovelace"}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "mention", "value": "Ada Lovelace", "category": "user", "id": "user-1", "children": [{"text": ""}]}, {"text": ""}]}]}
