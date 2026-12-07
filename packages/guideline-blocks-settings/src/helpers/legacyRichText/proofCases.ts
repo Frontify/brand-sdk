@@ -34,7 +34,11 @@ export const readProofCases = <TFile extends ProofCaseFile>(
     files: Record<string, TFile>,
 ): ({ id: string } & TFile)[] => {
     return Object.entries(files).map(([path, file]) => {
-        const [, id = path] = PROOF_CASE_PATH_PATTERN.exec(path) ?? [];
+        const id = PROOF_CASE_PATH_PATTERN.exec(path)?.[1];
+        if (id === undefined) {
+            throw new Error(`Proof case path ${path} does not match`);
+        }
+
         if (!PROOF_RULE_IDS.includes(file.rule)) {
             throw new Error(`Proof case ${id}: the rule ${file.rule} is not one of the proof rule ids`);
         }
