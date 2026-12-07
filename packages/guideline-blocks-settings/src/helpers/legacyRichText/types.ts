@@ -59,6 +59,11 @@ export type LegacyRichTextLostCode =
     | 'lost-property'
     | 'lost-alignment';
 
+/** Why a write gave no tree: the value is not a document, or the tree would exceed a limit of the reader. */
+export type LegacyRichTextNotReversibleCode =
+    | Extract<LegacyRichTextLostCode, 'lost-document'>
+    | Extract<LegacyRichTextUnsupportedCode, 'limit-exceeded'>;
+
 /** A finding about the input. It holds a code and a path only, never content from the source. */
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
@@ -108,7 +113,7 @@ export type ToLegacyRichTextResult =
       }
     | {
           outcome: 'not-reversible';
-          diagnostics: [LegacyRichTextDiagnostic<Extract<LegacyRichTextLostCode, 'lost-document'>>];
+          diagnostics: [LegacyRichTextDiagnostic<LegacyRichTextNotReversibleCode>];
       };
 
 export type MentionText = (...parameters: Parameters<ResolveMention>) => string;

@@ -53,6 +53,10 @@ type FromLegacyTreeResult =
     | { status: 'reserved-type'; path: LegacyRichTextPath };
 
 type BlockPosition = 'topLevel' | 'nested';
+/** Where a legacy block sits: at the top level, inside a list item, or as a child of a list. */
+export type LegacyBlockPosition = BlockPosition | 'listChild';
+/** The parts of an element that decide whether the reader keeps it whole. */
+type WholeCandidate = { type: string; children: readonly unknown[] };
 type TextBlockSpec = { type: 'paragraph' } | { type: 'quote' } | { type: 'textStyle'; style: TextStyleName };
 type ListType = 'bulletList' | 'numberedList';
 type BlockEntry = { positions: readonly BlockPosition[] } & (
@@ -206,7 +210,7 @@ const readListItemChild = (node: LegacyNode): ListItemChild => {
     return { kind: 'element', element: node };
 };
 
-const readBlockEntry = (element: LegacyElement, position: BlockPosition): BlockEntry | undefined => {
+const readBlockEntry = (element: WholeCandidate, position: BlockPosition): BlockEntry | undefined => {
     const entry = BLOCK_ENTRIES.get(element.type);
     if (entry === undefined || !entry.positions.includes(position)) {
         return undefined;
@@ -215,8 +219,23 @@ const readBlockEntry = (element: LegacyElement, position: BlockPosition): BlockE
     return entry;
 };
 
-const isEmptyList = (entry: BlockEntry, element: LegacyElement): boolean => {
+const isEmptyList = (entry: BlockEntry, element: WholeCandidate): boolean => {
     return entry.kind === 'list' && element.children.length === 0;
+};
+
+/** Whether the reader keeps an element at this position whole, rather than mapping it to a block. */
+export const isKeptWholeAt = (element: WholeCandidate, position: LegacyBlockPosition): boolean => {
+    switch (position) {
+        case 'topLevel':
+            return element.type !== LEGACY_CHECKBOX_ITEM_TYPE && readBlockEntry(element, position) === undefined;
+        case 'nested': {
+            const entry = readBlockEntry(element, position);
+
+            return entry === undefined || isEmptyList(entry, element);
+        }
+        case 'listChild':
+            return element.type !== LEGACY_LIST_ITEM_TYPE;
+    }
 };
 
 const mapBlock = (entry: BlockEntry, element: LegacyElement, options: BlockOptions): OpenNode => {

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
-import { MAX_DEPTH } from './limits';
+import { MAX_COPIED_VALUES, MAX_DEPTH, MAX_NODES, MAX_TEXT_LENGTH } from './limits';
 import { toLegacyRichText } from './toLegacyRichText';
 import { type ToLegacyRichTextResult } from './types';
 
@@ -17,6 +17,10 @@ const DEEPEST_KEPT_LIST_LEVELS = Math.floor((MAX_DEPTH - LIST_ITEM_CONTENT_DEPTH
 // Below a paragraph the writer adds the paragraph and a leaf; below a list item, a list item paragraph too.
 const DEEPEST_INLINE_CHAIN = MAX_DEPTH - 2;
 const DEEPEST_BLOCK_CHAIN_IN_LIST_ITEM = MAX_DEPTH - 3;
+// Each paragraph is two nodes, a paragraph and its text, so one more than half the limit is over it.
+const PARAGRAPHS_OVER_NODE_LIMIT = MAX_NODES / 2 + 1;
+const FAR_OVER_DEPTH = MAX_DEPTH * 2;
+const LIMIT_EXCEEDED = { outcome: 'not-reversible', diagnostics: [{ code: 'limit-exceeded', path: [] }] };
 
 /** Writes the blocks as a valid document, which always gives a tree. */
 const toLegacy = (blocks: StoredBlock[]): WrittenResult => {
@@ -198,4 +202,44 @@ describe('toLegacyRichText depth the reader accepts', () => {
         expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);
         expectReadable(result);
     });
+
+    it.each([
+        { name: 'bullet lists', block: () => nestedBulletList(FAR_OVER_DEPTH) },
+        { name: 'check lists', block: () => nestedCheckList(FAR_OVER_DEPTH) },
+        { name: 'unknown inlines', block: () => paragraph(unknownChain(FAR_OVER_DEPTH)) },
+        { name: 'unknown blocks', block: () => unknownChain(FAR_OVER_DEPTH) },
+    ])('should never reach the depth limit of the reader, however deep the $name nest', ({ block }) => {
+        const result = toLegacy([block()]);
+
+        expect(result.outcome).toBe('lossy');
+        expectReadable(result);
+    });
+});
+
+describe('toLegacyRichText limits of the reader', () => {
+    it.each([
+        {
+            name: 'more nodes',
+            blocks: () => Array.from({ length: PARAGRAPHS_OVER_NODE_LIMIT }, () => paragraph({ text: 'a' })),
+        },
+        {
+            name: 'a longer text',
+            blocks: () => [paragraph({ text: 'a'.repeat(MAX_TEXT_LENGTH) }, { type: 'break' }, { text: 'b' })],
+        },
+        {
+            name: 'more values to copy',
+            blocks: () => [
+                {
+                    type: 'paragraph',
+                    copied: Array.from({ length: MAX_COPIED_VALUES }, () => 0),
+                    children: [{ text: 'a' }],
+                },
+            ],
+        },
+    ])(
+        'should give not-reversible with limit-exceeded for a document whose tree holds $name than the reader accepts',
+        ({ blocks }) => {
+            expect(toLegacyRichText({ version: 1, blocks: blocks() })).toStrictEqual(LIMIT_EXCEEDED);
+        },
+    );
 });

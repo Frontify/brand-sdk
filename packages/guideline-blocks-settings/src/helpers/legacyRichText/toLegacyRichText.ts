@@ -10,14 +10,17 @@ import {
     isDeepEqual,
     setOwn,
 } from './copyValue';
+import { type LegacyBlockPosition, isKeptWholeAt } from './fromLegacyTree';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { isLegacyElement } from './legacyNode';
 import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
 import { type LinkParts, isSafeHref, isWrittenTarget, readLinkValue, readSearchResultLink, writeTarget } from './link';
+import { isInlineKeptWhole } from './mapLegacyInline';
 import {
     type LegacyElement,
     type LegacyNode,
     type LegacyRichTextLostDiagnostic,
+    type LegacyRichTextNotReversibleCode,
     type LegacyRichTextPath,
     type LegacyRichTextTree,
     type LegacyText,
@@ -87,6 +90,9 @@ type ToLegacyContext = {
 /** The legacy block that holds the text of a block with no legacy form, by the place the block sits in. */
 type ClosestBlock = 'paragraph' | 'listItemParagraph' | 'listItem';
 type NestedOptions = { path: LegacyRichTextPath; context: ToLegacyContext };
+/** Where a node kept whole is written, as the reader reads that place back. */
+type WholePosition = LegacyBlockPosition | 'inline';
+type WholeOptions = NestedOptions & { position: WholePosition };
 /** Where the inline content of a block sits: the depth of the block and the style the reader gives it. */
 type InlineBlock = { depth: number; style: string };
 type LostCode = LegacyRichTextLostDiagnostic['code'];
@@ -404,6 +410,17 @@ const createClosestBlock = (closestBlock: ClosestBlock, text: string, declared: 
     }
 };
 
+const readWholePosition = (closestBlock: ClosestBlock): LegacyBlockPosition => {
+    switch (closestBlock) {
+        case 'paragraph':
+            return 'topLevel';
+        case 'listItemParagraph':
+            return 'nested';
+        case 'listItem':
+            return 'listChild';
+    }
+};
+
 const writeClosestBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
     const { path, columnBreak, closestBlock, context } = options;
     report(context, 'lost-block', path);
@@ -523,6 +540,14 @@ const keepWritableEntries = (
  * Copies the keys of a node into the target without recursion, or returns null when any object in it has an unsafe
  * address or the copy budget runs out. An element with an address keeps only a target the writer writes.
  */
+const isKeptWholeByReader = (element: { type: string; children: unknown[] }, position: WholePosition): boolean => {
+    if (position === 'inline') {
+        return isInlineKeptWhole(element.type);
+    }
+
+    return isKeptWholeAt(element, position);
+};
+
 const copyWithSafeAddresses = (node: StoredNode, target: LegacyElement, options: NestedOptions): WholeCopy | null => {
     const { path, context } = options;
     const droppedTargetPaths: LegacyRichTextPath[] = [];
@@ -572,7 +597,7 @@ const copyWithSafeAddresses = (node: StoredNode, target: LegacyElement, options:
 };
 
 /** Copies a node of a type the new format does not declare as stored, or returns null when legacy cannot hold it whole. */
-const writeWhole = (node: StoredNode, depth: number, options: NestedOptions): LegacyElement | null => {
+const writeWhole = (node: StoredNode, depth: number, options: WholeOptions): LegacyElement | null => {
     const { type, children } = node;
     // A text key makes the legacy reader take the node for a leaf and drop its type and children.
     if (
@@ -581,6 +606,11 @@ const writeWhole = (node: StoredNode, depth: number, options: NestedOptions): Le
         !Array.isArray(children) ||
         Object.keys(node).includes('text')
     ) {
+        return null;
+    }
+
+    // A legacy type the reader maps at this position, such as `p` at the top level, would not read back as stored.
+    if (!isKeptWholeByReader({ type, children }, options.position)) {
         return null;
     }
 
@@ -747,7 +777,7 @@ const readMentionItem = (mention: StoredNode, options: NestedOptions): InlineIte
 };
 
 const readUnknownInline = (node: StoredNode, options: NestedOptions, inlineDepth: number): InlineItem => {
-    const whole = writeWhole(node, inlineDepth, options);
+    const whole = writeWhole(node, inlineDepth, { ...options, position: 'inline' });
     if (whole === null) {
         return readLostInline(node, options);
     }
@@ -1007,8 +1037,8 @@ const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyEleme
 };
 
 const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
-    const { path, columnBreak, context } = options;
-    const whole = writeWhole(block, path.length, { path, context });
+    const { path, columnBreak, closestBlock, context } = options;
+    const whole = writeWhole(block, path.length, { path, context, position: readWholePosition(closestBlock) });
     if (whole === null) {
         return writeClosestBlock(block, options);
     }
@@ -1316,20 +1346,26 @@ const isReadableTree = (value: LegacyRichTextTree, budget: CopyBudget): boolean 
     return inspectLegacyTree(value, 0).status === 'valid';
 };
 
-const createNotReversibleResult = (): ToLegacyRichTextResult => {
-    return { outcome: 'not-reversible', diagnostics: [{ code: 'lost-document', path: DOCUMENT_PATH }] };
+const createNotReversibleResult = (code: LegacyRichTextNotReversibleCode): ToLegacyRichTextResult => {
+    return { outcome: 'not-reversible', diagnostics: [{ code, path: DOCUMENT_PATH }] };
 };
 
 /**
  * Writes a document of the new format as the legacy Slate tree the legacy editor stores. Content legacy cannot
  * hold is written in its closest legacy form, with one diagnostic per code and path; one path can have several codes.
  * An unknown block or inline that legacy can hold whole is legacy content the reader kept, so it is written verbatim.
- * A value that is not an object with `version` 1 and a list of blocks is `not-reversible`: it has no tree to save,
- * and one `lost-document` diagnostic. It never throws and gives the same result for the same input.
+ * A value that is not an object with `version` 1 and a list of blocks is `not-reversible` with `lost-document`.
+ * A document whose tree would exceed a limit of the reader is `not-reversible` with `limit-exceeded`, so a very
+ * large document does not write: keep the draft and tell the user it is too large. Neither has a tree to save.
+ * It never throws and gives the same result for the same input.
  *
  * @example
  * const result = toLegacyRichText(document, { columns: 2 });
  * if (result.outcome === 'not-reversible') {
+ *     keepDraft(document);
+ *     if (result.diagnostics[0].code === 'limit-exceeded') {
+ *         showTooLargeMessage();
+ *     }
  *     return;
  * }
  * save(JSON.stringify(result.value));
@@ -1348,11 +1384,11 @@ export const toLegacyRichText = (
     };
     const root: unknown = document;
     if (!isStoredNode(root) || root.version !== DOCUMENT_VERSION) {
-        return createNotReversibleResult();
+        return createNotReversibleResult('lost-document');
     }
 
     if (!Array.isArray(root.blocks)) {
-        return createNotReversibleResult();
+        return createNotReversibleResult('lost-document');
     }
 
     for (const key of Object.keys(root)) {
@@ -1364,7 +1400,7 @@ export const toLegacyRichText = (
     const blocks = readChildren(root.blocks, { path: DOCUMENT_PATH, code: 'lost-block', context });
     const value = mapTopLevel(blocks, context);
     if (!isReadableTree(value, context.copyBudget)) {
-        return createNotReversibleResult();
+        return createNotReversibleResult('limit-exceeded');
     }
 
     const [firstDiagnostic, ...otherDiagnostics] = context.diagnostics;
