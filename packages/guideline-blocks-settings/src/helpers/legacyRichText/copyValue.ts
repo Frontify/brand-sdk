@@ -30,14 +30,6 @@ export const chargeCopyBudget = (budget: CopyBudget, count: number): boolean => 
 };
 
 /**
- * Copies a tree of plain data, such as a parsed document, so the copy is bounded by the size of that tree.
- * It does not guard against shared or cyclic references.
- */
-export const copyValueUnbounded = (value: unknown): unknown => {
-    return copyValue(value, createCopyBudget(Number.POSITIVE_INFINITY));
-};
-
-/**
  * Deep copy without recursion, so a hostile property value cannot exhaust the stack.
  * Every object, array and entry copied is charged to the budget; once it runs out the copy stops and returns undefined.
  */

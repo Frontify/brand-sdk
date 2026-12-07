@@ -13,7 +13,15 @@ import {
     type OpenInline,
     type ResolveMention,
 } from './types';
-import { LEGACY_COLOR_KEY, LEGACY_TEXT_STYLE_KEY, LINE_BREAK, TEXT_MARK_KEYS, isReservedType } from './vocabulary';
+import {
+    LEGACY_COLOR_KEY,
+    LEGACY_TEXT_STYLE_KEY,
+    LINE_BREAK,
+    RESERVED_TEXT_KEYS,
+    TEXT_MARK_KEYS,
+    isReservedType,
+    isSuperscriptBesideSubscript,
+} from './vocabulary';
 
 export type OpenNode = OpenBlock & { [property: string]: unknown };
 export type OpenText = Extract<OpenInline, { text: string }>;
@@ -34,9 +42,6 @@ export type TextLeafOptions = {
 };
 
 type MarkEntry = { key: string; value: unknown };
-
-// Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
-const RESERVED_TEXT_KEYS = ['type', 'children', 'fontColor', 'link', ...TEXT_MARK_KEYS];
 
 export const isOpenText = (inline: OpenInline): inline is OpenText => {
     return inline.type === undefined;
@@ -132,7 +137,7 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
         }
 
         acceptedKeys.push(key);
-        if (key === 'superscript' && leaf.subscript === true) {
+        if (isSuperscriptBesideSubscript(key, leaf.subscript)) {
             report(context, 'excluded-marks', path);
             continue;
         }

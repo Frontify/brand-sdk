@@ -37,6 +37,8 @@ const LIMIT_EXCEEDED: ConvertLegacyRichTextResult = {
 
 type ScalingOptions = { createValue: (size: number) => string; size: number };
 
+type SelfHoldingBlock = { type: string; [key: string]: unknown };
+
 type CpuMeasurement<TResult> = { result: TResult; cpuMilliseconds: number };
 
 type ScalingResult<TResult> = { small: TResult; large: TResult; ratio: number };
@@ -182,6 +184,15 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
 
         expect(large).toMatchObject({ outcome: 'exact', value: [{ children: [expect.any(Object)] }] });
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
+    });
+
+    it('should give not-reversible for a document that holds itself instead of looping', () => {
+        const heldInKey: SelfHoldingBlock = { type: 'x', children: [] };
+        const heldInChildren: SelfHoldingBlock = { type: 'x', children: [] };
+        heldInKey.self = heldInKey;
+        heldInChildren.children = [heldInChildren];
+
+        expect(toLegacyRichText({ version: 1, blocks: [heldInKey, heldInChildren] }).outcome).toBe('not-reversible');
     });
 });
 

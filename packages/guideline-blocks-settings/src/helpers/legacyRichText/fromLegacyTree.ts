@@ -28,6 +28,7 @@ import {
 import {
     ACTIVE_COLUMN_BREAK,
     BASE_CHECK_INDENT,
+    BLOCK_KEYS,
     LEGACY_ALIGN_KEY,
     LEGACY_BREAK_AFTER_COLUMN_KEY,
     LEGACY_BULLET_LIST_TYPE,
@@ -40,6 +41,8 @@ import {
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
+    RESERVED_BLOCK_KEYS,
+    RESERVED_CHECK_ITEM_KEYS,
     TEXT_STYLE_NAME_LIST,
 } from './vocabulary';
 
@@ -78,12 +81,6 @@ type CheckListFrame = { items: OpenBlock[]; itemChildren: OpenBlock[]; indent: n
 type CheckRunMapping = { status: 'mapped'; blocks: OpenBlock[]; nextIndex: number } | { status: 'limit-exceeded' };
 type TopLevelMapping = { status: 'mapped'; blocks: OpenBlock[] } | { status: 'limit-exceeded' };
 type ListItemChild = { kind: 'inline' } | { kind: 'element'; element: LegacyElement };
-
-const BLOCK_KEYS = ['type', 'children'];
-
-// Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
-const RESERVED_BLOCK_KEYS = ['style', 'start'];
-const RESERVED_CHECK_ITEM_KEYS = [...RESERVED_BLOCK_KEYS, 'checked'];
 
 const DEFAULT_BLOCK_STYLE = LEGACY_PARAGRAPH_TYPE;
 const QUOTE_BLOCK_STYLE = LEGACY_QUOTE_TYPE;
