@@ -156,78 +156,59 @@ const writtenTree = (tree: LegacyRichTextTree): LegacyRichTextTree => {
     return written.value;
 };
 
-// Mirrors the server, which notifies the users a comment mentions.
-const extractMentionedUserIds = (tree: LegacyNode[]): unknown[] => {
-    const ids: unknown[] = [];
+type MentionElement = LegacyElement & { type: typeof MENTION_TYPE };
 
-    for (const node of tree) {
-        if (isLegacyText(node)) {
-            continue;
+const isMention = (node: LegacyNode): node is MentionElement => !isLegacyText(node) && node.type === MENTION_TYPE;
+
+/** The nodes in document order, where a mention is one node and its empty leaf is left out. */
+const flattenNodes = (tree: LegacyNode[]): LegacyNode[] => {
+    return tree.flatMap((node) => {
+        if (isLegacyText(node) || isMention(node)) {
+            return [node];
         }
 
-        if (node.type === MENTION_TYPE && node.category === MentionableCategory.USER) {
-            ids.push(node.id);
-        }
-
-        ids.push(...extractMentionedUserIds(node.children));
-    }
-
-    return ids;
+        return [node, ...flattenNodes(node.children)];
+    });
 };
 
-const collectPlainTextParts = (tree: LegacyNode[]): string[] => {
-    const parts: string[] = [];
-
-    for (const node of tree) {
-        if (isLegacyText(node)) {
-            parts.push(node.text);
-        } else if (node.type === MENTION_TYPE) {
-            parts.push(`@${String(node.value)}`);
-        } else {
-            parts.push(...collectPlainTextParts(node.children));
-        }
-    }
-
-    return parts;
+// Mirrors the server, which notifies the users a comment mentions.
+const extractMentionedUserIds = (tree: LegacyNode[]): unknown[] => {
+    return flattenNodes(tree)
+        .filter(isMention)
+        .filter((node) => node.category === MentionableCategory.USER)
+        .map((node) => node.id);
 };
 
 // Mirrors the server, which writes the plain text of a comment into notifications.
 const serializeToPlainText = (tree: LegacyNode[]): string => {
-    return collectPlainTextParts(tree).join(PLAIN_TEXT_SEPARATOR).trim();
+    const parts = flattenNodes(tree).flatMap((node) => {
+        if (isLegacyText(node)) {
+            return [node.text];
+        }
+
+        if (isMention(node)) {
+            return [`@${String(node.value)}`];
+        }
+
+        return [];
+    });
+
+    return parts.join(PLAIN_TEXT_SEPARATOR).trim();
 };
 
 /** The values of the mentions, which the display shows as their text. */
 const collectMentionValues = (tree: LegacyNode[]): unknown[] => {
-    const values: unknown[] = [];
-
-    for (const node of tree) {
-        if (isLegacyText(node)) {
-            continue;
-        }
-
-        if (node.type === MENTION_TYPE) {
-            values.push(node.value);
-        }
-
-        values.push(...collectMentionValues(node.children));
-    }
-
-    return values;
+    return flattenNodes(tree)
+        .filter(isMention)
+        .map((node) => node.value);
 };
 
 /** The lines of the text leaves outside mentions, which the display shows as written. */
 const collectShownLines = (tree: LegacyNode[]): string[] => {
-    const lines: string[] = [];
-
-    for (const node of tree) {
-        if (isLegacyText(node)) {
-            lines.push(...node.text.split(LINE_BREAK).filter((line) => line !== ''));
-        } else if (node.type !== MENTION_TYPE) {
-            lines.push(...collectShownLines(node.children));
-        }
-    }
-
-    return lines;
+    return flattenNodes(tree)
+        .filter(isLegacyText)
+        .flatMap((node) => node.text.split(LINE_BREAK))
+        .filter((line) => line !== '');
 };
 
 const renderCommentEditor = (id: string, tree: LegacyRichTextTree): Mock<ValueChanged> => {
