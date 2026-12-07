@@ -52,6 +52,11 @@ const createNestedValue = (depth: number): string => {
 
 const createNestedLeafChildren = (depth: number): string => `[{"text":"a","children":${createNestedValue(depth)}}]`;
 
+const createLeaves = (count: number): string => `[${Array.from({ length: count }, () => LEAF).join(',')}]`;
+
+const createLongTextLeaf = (length: number): string =>
+    JSON.stringify([{ type: 'p', children: [{ text: 'a'.repeat(length) }] }]);
+
 const createCheckItems = (levels: number): string => {
     const items = Array.from({ length: levels }, (_, index) => ({
         type: 'checkbox-item',
@@ -100,55 +105,31 @@ const measureScaling = ({ createValue, size }: ScalingOptions): ScalingResult =>
 };
 
 describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
-    it('should refuse a string over 5 MiB in linear time', () => {
-        const { small, large, ratio } = measureScaling({
-            createValue: (size) => 'x'.repeat(size),
-            size: OVER_LIMIT_MEBIBYTES * BYTES_PER_MEBIBYTE,
-        });
-
-        expect(small).toEqual(LIMIT_EXCEEDED);
-        expect(large).toEqual(LIMIT_EXCEEDED);
-        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
-    });
-
     it.each([
-        { name: 'a tree', createValue: createNestedValue },
-        { name: 'the children of a text leaf', createValue: createNestedLeafChildren },
-    ])('should refuse $name nested far over the limit without recursing in linear time', ({ createValue }) => {
-        const { small, large, ratio } = measureScaling({ createValue, size: NESTING_SIZE });
-
-        expect(small).toEqual(LIMIT_EXCEEDED);
-        expect(large).toEqual(LIMIT_EXCEEDED);
-        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
-    });
-
-    it('should refuse check items nested far over the limit in linear time', () => {
-        const { small, large, ratio } = measureScaling({
+        {
+            name: 'a string over 5 MiB',
+            createValue: (size: number) => 'x'.repeat(size),
+            size: OVER_LIMIT_MEBIBYTES * BYTES_PER_MEBIBYTE,
+        },
+        {
+            name: 'a tree nested far over the limit without recursing',
+            createValue: createNestedValue,
+            size: NESTING_SIZE,
+        },
+        {
+            name: 'the children of a text leaf nested far over the limit without recursing',
+            createValue: createNestedLeafChildren,
+            size: NESTING_SIZE,
+        },
+        {
+            name: 'check items nested far over the limit',
             createValue: createCheckItems,
             size: CHECK_LEVELS_FAR_OVER_LIMIT,
-        });
-
-        expect(small).toEqual(LIMIT_EXCEEDED);
-        expect(large).toEqual(LIMIT_EXCEEDED);
-        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
-    });
-
-    it('should refuse a tree with more nodes than the limit in linear time', () => {
-        const { small, large, ratio } = measureScaling({
-            createValue: (size) => `[${Array.from({ length: size }, () => LEAF).join(',')}]`,
-            size: NODES_OVER_LIMIT,
-        });
-
-        expect(small).toEqual(LIMIT_EXCEEDED);
-        expect(large).toEqual(LIMIT_EXCEEDED);
-        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
-    });
-
-    it('should refuse a text leaf longer than the limit in linear time', () => {
-        const { small, large, ratio } = measureScaling({
-            createValue: (size) => JSON.stringify([{ type: 'p', children: [{ text: 'a'.repeat(size) }] }]),
-            size: TEXT_LENGTH_OVER_LIMIT,
-        });
+        },
+        { name: 'a tree with more nodes than the limit', createValue: createLeaves, size: NODES_OVER_LIMIT },
+        { name: 'a text leaf longer than the limit', createValue: createLongTextLeaf, size: TEXT_LENGTH_OVER_LIMIT },
+    ])('should refuse $name in linear time', ({ createValue, size }) => {
+        const { small, large, ratio } = measureScaling({ createValue, size });
 
         expect(small).toEqual(LIMIT_EXCEEDED);
         expect(large).toEqual(LIMIT_EXCEEDED);
