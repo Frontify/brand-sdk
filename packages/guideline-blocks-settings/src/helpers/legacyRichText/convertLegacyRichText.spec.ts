@@ -681,6 +681,15 @@ describe('convertLegacyRichText inline elements', () => {
         });
     });
 
+    it('should drop a link whose address holds a delete character and review it', () => {
+        const anchor = { type: 'a', url: 'https://example.com/\u007F', children: [{ text: 'Docs' }] };
+        const result = convertTree([{ type: 'p', children: [anchor] }]);
+
+        expect(result.outcome).toBe('requires-review');
+        expect(result.diagnostics).toEqual([{ code: 'link-unsafe', path: [0, 0] }]);
+        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [{ text: 'Docs' }] }]);
+    });
+
     it('should read a button as a primary link that opens a new tab', () => {
         const button = { type: 'button', url: 'https://example.com', children: [{ text: 'Docs' }] };
         const result = convertTree([{ type: 'p', children: [button] }]);

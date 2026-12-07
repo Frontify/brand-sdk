@@ -13,7 +13,8 @@ const AUTHORITY_PATTERN = /^[^:]*:[/\\]*([^/\\?#]*)/;
 const CREDENTIALS_SEPARATOR = '@';
 // The lookbehind keeps a long run of spaces from being rescanned from every position inside it.
 const EDGE_SPACES_PATTERN = /^ +|(?<! ) +$/g;
-const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u0080-\u009F]/;
+// The same characters the new editor refuses in an href, so a link it would drop is never read as exact.
+const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F-\u009F]/;
 
 type LinkParts = { href: string; openInNewTab: boolean; appearance: LinkAppearance | undefined };
 
