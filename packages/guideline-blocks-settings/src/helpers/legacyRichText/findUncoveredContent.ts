@@ -1,5 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { isOpenText } from './mapLegacyText';
 import {
     type DeclaredRichTextBlock,
     type DeclaredRichTextContent,
@@ -11,16 +12,10 @@ import {
     type UncoveredContent,
 } from './types';
 
-type OpenText = Extract<OpenInline, { text: string }>;
-
 const PARAGRAPH_TYPE: ParagraphBlock['type'] = 'paragraph';
 const BUILT_IN_PARAGRAPH: DeclaredRichTextBlock = { content: 'text', attributes: [] };
 const TEXT_KEY = 'text';
 const STRUCTURE_KEYS = ['type', 'children'];
-
-const isTextRun = (node: OpenInline): node is OpenText => {
-    return TEXT_KEY in node && typeof node.text === 'string';
-};
 
 const readDeclaredBlock = (type: string, declared: DeclaredRichTextContent): DeclaredRichTextBlock | undefined => {
     if (Object.prototype.hasOwnProperty.call(declared.blocks, type)) {
@@ -34,6 +29,15 @@ const readDeclaredBlock = (type: string, declared: DeclaredRichTextContent): Dec
     return undefined;
 };
 
+const isAttributeCovered = (key: string, entry: DeclaredRichTextBlock, declared: DeclaredRichTextContent): boolean => {
+    if (STRUCTURE_KEYS.includes(key) || entry.attributes.includes(key)) {
+        return true;
+    }
+
+    // Fondue gives the shared block attributes only to blocks that hold text.
+    return entry.content === 'text' && declared.blockAttributes.includes(key);
+};
+
 const findUncoveredAttributes = (
     block: OpenBlock,
     entry: DeclaredRichTextBlock,
@@ -42,11 +46,7 @@ const findUncoveredAttributes = (
     found: UncoveredContent[],
 ): void => {
     for (const key of Object.keys(block)) {
-        if (
-            !STRUCTURE_KEYS.includes(key) &&
-            !entry.attributes.includes(key) &&
-            !declared.blockAttributes.includes(key)
-        ) {
+        if (!isAttributeCovered(key, entry, declared)) {
             found.push({ kind: 'attribute', name: key, path });
         }
     }
@@ -61,7 +61,7 @@ const findUncoveredInText = (
     for (const [index, child] of children.entries()) {
         const path = [...parentPath, index];
 
-        if (isTextRun(child)) {
+        if (isOpenText(child)) {
             for (const key of Object.keys(child)) {
                 if (key !== TEXT_KEY && !declared.marks.includes(key)) {
                     found.push({ kind: 'mark', name: key, path });
@@ -82,7 +82,7 @@ const findUncoveredInBlocks = (
     for (const [index, child] of children.entries()) {
         const path = [...parentPath, index];
 
-        if (isTextRun(child)) {
+        if (isOpenText(child)) {
             found.push({ kind: 'text', path });
         } else {
             findUncoveredInBlock(child, path, declared, found);
@@ -116,7 +116,7 @@ const findUncoveredInBlock = (
 };
 
 /**
- * Lists the blocks, inlines, marks and attributes of a document that an editor holding the declared content cannot hold.
+ * Lists the blocks, inlines, marks, attributes and misplaced text runs of a document that an editor holding the declared content cannot hold.
  *
  * @example
  * const result = convertLegacyRichText(storedValue);

@@ -4,7 +4,7 @@
 
 feat: add `findUncoveredContent`
 
-`findUncoveredContent` reports which blocks, inlines, marks and block attributes of a converted rich text document an editor cannot hold, given the content it declares by name. Each finding holds a kind, a name and a path.
+`findUncoveredContent` reports what an editor cannot hold in a converted rich text document: the blocks, inlines, marks and block attributes it does not declare by name, and text runs inside a block that holds blocks. Each finding holds a kind and a path; every kind but `text` also holds a name.
 
 ```ts
 import { convertLegacyRichText, findUncoveredContent } from '@frontify/guideline-blocks-settings';
