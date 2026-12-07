@@ -667,33 +667,44 @@ describe('convertLegacyRichText check items', () => {
 });
 
 describe('convertLegacyRichText inline elements', () => {
-    it('should keep an anchor whole and review it', () => {
+    it('should read an anchor as a link on its text', () => {
         const anchor = { type: 'a', url: 'https://example.com', children: [{ text: 'Docs' }] };
         const result = convertTree([{ type: 'p', children: [anchor] }]);
 
-        expect(result.outcome).toBe('requires-review');
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [anchor] }]);
+        expect(result).toEqual({
+            outcome: 'exact',
+            document: {
+                version: 1,
+                blocks: [{ type: 'paragraph', children: [{ text: 'Docs', link: { href: 'https://example.com' } }] }],
+            },
+            diagnostics: [],
+        });
     });
 
-    it('should keep a button whole and review it', () => {
+    it('should read a button as a primary link that opens a new tab', () => {
         const button = { type: 'button', url: 'https://example.com', children: [{ text: 'Docs' }] };
         const result = convertTree([{ type: 'p', children: [button] }]);
 
-        expect(result.outcome).toBe('requires-review');
-        expect(result.diagnostics).toEqual([{ code: 'unknown-element', path: [0, 0] }]);
-        expect(result.document?.blocks).toEqual([{ type: 'paragraph', children: [button] }]);
+        expect(result.outcome).toBe('exact');
+        expect(result.document?.blocks).toEqual([
+            {
+                type: 'paragraph',
+                children: [
+                    { text: 'Docs', link: { href: 'https://example.com', appearance: 'primary', openInNewTab: true } },
+                ],
+            },
+        ]);
     });
 
-    it('should refuse a mention as a type the new format declares', () => {
+    it('should keep the value of a mention it cannot resolve as its name and review it', () => {
         const mention = { type: 'mention', id: '7', category: 'user', value: 'Ada', children: [{ text: '' }] };
         const result = convertTree([{ type: 'p', children: [mention] }]);
 
-        expect(result).toEqual({
-            outcome: 'unsupported',
-            document: null,
-            diagnostics: [{ code: 'reserved-type', path: [0, 0] }],
-        });
+        expect(result.outcome).toBe('requires-review');
+        expect(result.diagnostics).toEqual([{ code: 'mention-unresolved', path: [0, 0] }]);
+        expect(result.document?.blocks).toEqual([
+            { type: 'paragraph', children: [{ type: 'mention', id: '7', username: '', name: 'Ada' }] },
+        ]);
     });
 });
 

@@ -4,6 +4,7 @@ import { readAlignment } from './alignment';
 import { copyValue, createCopyBudget, setOwn } from './copyValue';
 import { isLegacyText } from './legacyNode';
 import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
+import { appendInlineElement } from './mapLegacyInline';
 import {
     type MappingContext,
     type OpenNode,
@@ -21,6 +22,7 @@ import {
     type LegacyText,
     type OpenBlock,
     type OpenInline,
+    type ResolveMention,
     type TextStyleName,
 } from './types';
 import {
@@ -41,6 +43,7 @@ import {
     TEXT_STYLE_NAME_LIST,
 } from './vocabulary';
 
+type FromLegacyTreeOptions = { resolveMention?: ResolveMention };
 type FromLegacyTreeResult =
     | { status: 'mapped'; blocks: OpenBlock[]; diagnostics: LegacyRichTextReviewDiagnostic[] }
     | { status: 'limit-exceeded' }
@@ -144,8 +147,7 @@ const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] =>
         if (isLegacyText(node)) {
             appendTextLeaf(inlines, node, { path, blockStyle, context });
         } else {
-            report(context, 'unknown-element', path);
-            inlines.push(keepWhole(node, path, context));
+            appendInlineElement(inlines, node, { path, blockStyle, context });
         }
     }
 
@@ -498,10 +500,11 @@ const mapTopLevel = (tree: LegacyRichTextTree, context: MappingContext): TopLeve
 };
 
 /** Maps a validated legacy tree to blocks of the open document, listing every place a human should look at. */
-export const fromLegacyTree = (tree: LegacyRichTextTree): FromLegacyTreeResult => {
+export const fromLegacyTree = (tree: LegacyRichTextTree, options: FromLegacyTreeOptions): FromLegacyTreeResult => {
     const context: MappingContext = {
         diagnostics: [],
         copyBudget: createCopyBudget(MAX_COPIED_VALUES),
+        resolveMention: options.resolveMention,
     };
     const mapping = mapTopLevel(tree, context);
     if (mapping.status === 'limit-exceeded' || context.copyBudget.remaining < 0) {

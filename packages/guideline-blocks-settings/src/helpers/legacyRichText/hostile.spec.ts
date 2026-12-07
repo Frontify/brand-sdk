@@ -1,8 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
+import { isSafeHref } from './link';
 import { type ConvertLegacyRichTextResult } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
@@ -185,7 +186,42 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
     });
 
-    it('should leave no link in any output', () => {
+    it.each([
+        'javascript:alert(1)',
+        'JAVASCRIPT:alert(1)',
+        'data:text/html,<script>alert(1)</script>',
+        'vbscript:msgbox(1)',
+        'java\tscript:alert(1)',
+        'https://user:secret@example.com/path',
+        'http://user@example.com',
+    ])('should drop the unsafe href %j and report the link', (url) => {
+        const value = JSON.stringify([
+            {
+                type: 'p',
+                children: [
+                    { type: 'a', url, children: [{ text: 'Anchor' }] },
+                    { type: 'button', url, buttonStyle: 'primary', children: [{ text: 'Button' }] },
+                    {
+                        type: 'a',
+                        url: '/safe',
+                        chosenLink: { searchResult: { link: url } },
+                        children: [{ text: 'Chosen' }],
+                    },
+                ],
+            },
+        ]);
+        const result = convertLegacyRichText(value);
+
+        expect(result.outcome).toBe('requires-review');
+        expect(result.diagnostics).toEqual([
+            { code: 'link-unsafe', path: [0, 0] },
+            { code: 'link-unsafe', path: [0, 1] },
+            { code: 'link-unsafe', path: [0, 2] },
+        ]);
+        expect(collectLinkHrefs(result.document)).toEqual([]);
+    });
+
+    it('should leave no link in any output whose href fails the safety check', () => {
         const value = JSON.stringify([
             {
                 type: 'p',
@@ -196,8 +232,12 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
                 ],
             },
         ]);
+        const hrefs = collectLinkHrefs(convertLegacyRichText(value).document);
 
-        expect(collectLinkHrefs(convertLegacyRichText(value).document)).toEqual([]);
+        expect(hrefs).toEqual(['https://example.com']);
+        for (const href of hrefs) {
+            expect(isSafeHref(href)).toBe(true);
+        }
     });
 
     it.each(['__proto__', 'constructor', 'prototype', 'toString'])(
@@ -338,7 +378,7 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
     });
 
-    it('should refuse long texts whose parts would each carry marks and a colour in linear time', () => {
+    it('should refuse long texts whose parts would each carry marks, a colour and a link in linear time', () => {
         const createLeaf = (lines: number): Record<string, unknown> => ({
             text: 'a\n'.repeat(lines),
             bold: true,
@@ -351,7 +391,18 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         });
         const { small, large, ratio } = measureScaling({
             createValue: (size) =>
-                JSON.stringify([{ type: 'p', children: [createLeaf(size), createLeaf(size), createLeaf(size)] }]),
+                JSON.stringify([
+                    {
+                        type: 'p',
+                        children: [
+                            {
+                                type: 'a',
+                                url: '/page',
+                                children: [createLeaf(size), createLeaf(size), createLeaf(size)],
+                            },
+                        ],
+                    },
+                ]),
             size: LINES_PER_LEAF,
         });
 
@@ -360,7 +411,7 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
     });
 
-    it('should keep a thousand-line text with marks and a colour exact', () => {
+    it('should keep a thousand-line text with marks, a colour and a link exact', () => {
         const leaf = {
             text: 'a\n'.repeat(LINE_COUNT),
             bold: true,
@@ -371,7 +422,9 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
             subscript: true,
             color: 'rgb(255, 0, 0)',
         };
-        const result = convertLegacyRichText(JSON.stringify([{ type: 'p', children: [leaf] }]));
+        const result = convertLegacyRichText(
+            JSON.stringify([{ type: 'p', children: [{ type: 'a', url: '/page', children: [leaf] }] }]),
+        );
 
         expect(result.outcome).toBe('exact');
     });
@@ -408,5 +461,18 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
 
     it('should still convert check items nested as deep as the limit', () => {
         expect(convertLegacyRichText(createCheckItems(MAX_CHECK_LEVEL)).outcome).toBe('exact');
+    });
+});
+
+describe('isSafeHref with hostile input', () => {
+    it('should read credentials from the authority without URL.canParse', () => {
+        vi.spyOn(URL, 'canParse').mockImplementation(() => {
+            throw new Error('URL.canParse is unavailable');
+        });
+
+        expect(isSafeHref('https://user:secret@example.com/path')).toBe(false);
+        expect(isSafeHref('https:user@example.com')).toBe(false);
+        expect(isSafeHref('https:/\\user@example.com')).toBe(false);
+        expect(isSafeHref('https://example.com/path?next=a@b#c@d')).toBe(true);
     });
 });
