@@ -26,7 +26,7 @@ import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isLegacyText } from './legacyNode';
-import { type CaseFile, readCases } from './testCases';
+import { type ProofCaseFile, readProofCases } from './proofCases';
 import { toLegacyRichText } from './toLegacyRichText';
 import {
     type ConvertLegacyRichTextResult,
@@ -42,14 +42,14 @@ type Mentionable = { id: string; name: string };
 
 type ValueChanged = NonNullable<RichTextEditorProps['onValueChanged']>;
 
-type RollbackProbeFile = CaseFile & { stored: LegacyRichTextTree };
+type RollbackProbeFile = ProofCaseFile & { stored: LegacyRichTextTree };
 type StoredRollbackFile = RollbackProbeFile & {
     convertOutcome: ConvertLegacyRichTextResult['outcome'];
     toLegacyOutcome: ToLegacyRichTextResult['outcome'];
     mentionedUserIds: string[];
 };
 /** A document of the new format and the legacy tree it writes, for content that never was a legacy tree. */
-type DocumentRollbackFile = CaseFile & {
+type DocumentRollbackFile = ProofCaseFile & {
     document: RteBlock[];
     written: LegacyRichTextTree;
     mentionedUserIds: string[];
@@ -68,19 +68,19 @@ const COMMENT_LINE_HEIGHT = '16px';
 const PLAIN_TEXT_SEPARATOR = ' ';
 const EDITOR_SETTLE_MS = 50;
 const UNPADDED_MENTION_ID = 'unpadded-mention';
-const LEAF_SPLIT_CASE_ID = 'd-proofs/rollback/leaves-differing-by-body-text-style';
+const LEAF_SPLIT_CASE_ID = 'proofCases/rollback/leaves-differing-by-body-text-style';
 // Convert merges the leaves of that case, and the server joins leaves with a space, so its plain text loses one space.
 const LEAF_SPLIT_ORIGINAL_PLAIN_TEXT = 'Lorem  ipsum';
 const LEAF_SPLIT_ROLLBACK_PLAIN_TEXT = 'Lorem ipsum';
 
 // The corpus files are this suite's own data, so a file that differs from its type fails the assertions that read it.
-const ROLLBACK_FILES = readCases(
-    import.meta.glob<RollbackFile>('./testCases/d-proofs/rollback/*.json', { eager: true, import: 'default' }),
+const ROLLBACK_FILES = readProofCases(
+    import.meta.glob<RollbackFile>('./proofCases/rollback/*.json', { eager: true, import: 'default' }),
 );
 const ROLLBACK_CASES = ROLLBACK_FILES.filter((file) => 'stored' in file);
 const DOCUMENT_ROLLBACK_CASES = ROLLBACK_FILES.filter((file) => 'document' in file);
-const ROLLBACK_PROBE_CASES = readCases(
-    import.meta.glob<RollbackProbeFile>('./testCases/d-proofs/editor-probe/*.json', { eager: true, import: 'default' }),
+const ROLLBACK_PROBE_CASES = readProofCases(
+    import.meta.glob<RollbackProbeFile>('./proofCases/editor-probe/*.json', { eager: true, import: 'default' }),
 );
 const LEAF_SPLIT_CASE = ROLLBACK_CASES.find((rollbackCase) => rollbackCase.id === LEAF_SPLIT_CASE_ID);
 // Replacing the editor content with an empty tree inserts nothing, so the editor reports no value.

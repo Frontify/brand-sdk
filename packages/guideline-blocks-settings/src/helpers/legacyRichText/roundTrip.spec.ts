@@ -4,6 +4,7 @@ import { type RteBlock, type RteDocument, validateDocument } from '@frontify/fon
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
+import { readProofRows } from './proofCases';
 import { readRows } from './testCases';
 import { toLegacyPlainText } from './toLegacyPlainText';
 import { toLegacyRichText } from './toLegacyRichText';
@@ -523,7 +524,7 @@ const write = (document: OpenRichTextDocument) => toLegacyRichText(document, { c
 const SEEDS = Array.from({ length: SEED_COUNT }, (_, index) => index + 1);
 const LEGACY_VALUES = SEEDS.map((seed) => JSON.stringify(createLegacyTree(createRandom(seed))));
 const DOCUMENTS = SEEDS.map((seed) => createDocument(createRandom(seed + DOCUMENT_SEED_OFFSET)));
-const EXACT_ROW_DOCUMENTS = readRows()
+const EXACT_ROW_DOCUMENTS = [...readRows(), ...readProofRows()]
     .filter((row) => row.legacy !== undefined && row.outcome === undefined)
     .map((row) => ({ id: row.id, document: { version: 1, blocks: row.document } }));
 

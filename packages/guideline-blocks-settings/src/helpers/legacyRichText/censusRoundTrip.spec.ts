@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { type TestCaseRow, readRows, toExpectedRead, toStoredValue } from './testCases';
+import { readProofRows } from './proofCases';
+import { type TestCaseRow, readRows } from './testCases';
 
 const JSON_UNICODE_ESCAPE = String.raw`\u`;
 const ESCAPED_TEXT_ROW_ID = 'a-read-core/emoji-and-text/unicode-escapes';
@@ -12,6 +13,8 @@ const CENSUS_LISTS = ['comments', 'theme'] as const;
 const NORMALISATIONS = ['inline-edge-padding', 'text-style-p-leaf-merge', 'text-style-block-leaf-drop'];
 
 type CensusList = (typeof CENSUS_LISTS)[number];
+/** What the census reads of a row, shared by the converter rows and the proof rows. */
+type CensusRow = Pick<TestCaseRow, 'id' | 'legacy' | 'outcome' | 'written'>;
 
 /** A feature of the production census and the row that covers it. */
 type CensusEntry = { feature: string; row: string } & (
@@ -23,13 +26,13 @@ type CensusEntry = { feature: string; row: string } & (
 type CensusFile = { [list in CensusList]: CensusEntry[] };
 
 // The census file is this suite's own data, so a file that differs from its type fails the assertions that read it.
-const CENSUS_FILES = import.meta.glob<CensusFile>('./testCases/census.json', { eager: true, import: 'default' });
+const CENSUS_FILES = import.meta.glob<CensusFile>('./proofCases/census.json', { eager: true, import: 'default' });
 const CENSUS = Object.values(CENSUS_FILES).flatMap((file) => {
     return CENSUS_LISTS.flatMap((list) => file[list].map((entry) => ({ list, ...entry })));
 });
-const ROWS = readRows();
+const ROWS: CensusRow[] = [...readRows(), ...readProofRows()];
 
-const findRow = (id: string): TestCaseRow => {
+const findRow = (id: string): CensusRow => {
     const row = ROWS.find((candidate) => candidate.id === id);
     if (row === undefined) {
         throw new Error(`The census points at the missing row ${id}`);
@@ -39,19 +42,19 @@ const findRow = (id: string): TestCaseRow => {
 };
 
 /** The stored legacy tree of a row, parsed when the row stores it as JSON text. */
-const readStoredTree = (row: TestCaseRow): unknown => {
-    const stored = toStoredValue(row);
-    if (typeof stored === 'string') {
-        return JSON.parse(stored);
+const readStoredTree = ({ legacy }: CensusRow): unknown => {
+    if (typeof legacy === 'string') {
+        return JSON.parse(legacy);
     }
 
-    return stored;
+    return legacy;
 };
 
-const expectTreatment = (entry: CensusEntry, row: TestCaseRow): void => {
+const expectTreatment = (entry: CensusEntry, row: CensusRow): void => {
     switch (entry.treatment) {
         case 'identity':
-            expect(toExpectedRead(row).outcome).toBe('exact');
+            // A row leaves out the exact outcome.
+            expect(row.outcome).toBeUndefined();
             expect(row.written).toStrictEqual(readStoredTree(row));
             return;
         case 'normalised':
@@ -77,6 +80,6 @@ describe('production census checklist', () => {
     }
 
     it('should store the escaped text row with a JSON unicode escape', () => {
-        expect(toStoredValue(findRow(ESCAPED_TEXT_ROW_ID))).toContain(JSON_UNICODE_ESCAPE);
+        expect(findRow(ESCAPED_TEXT_ROW_ID).legacy).toContain(JSON_UNICODE_ESCAPE);
     });
 });

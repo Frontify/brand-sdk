@@ -14,7 +14,7 @@
         },
         {
             "feature": "Element type outside the known set",
-            "row": "d-proofs/review/paths-diagnosed",
+            "row": "a-read-core/unknown-elements/unknown-block",
             "treatment": "approved-fallback",
             "reason": "The element is kept whole and is flagged for review."
         },
@@ -25,19 +25,19 @@
         },
         {
             "feature": "Empty document",
-            "row": "d-proofs/census/empty-comment",
+            "row": "proofCases/rows/census/empty-comment",
             "treatment": "identity"
         },
         { "feature": "Inline code", "row": "a-read-core/marks/all-marks", "treatment": "identity" },
         { "feature": "Italic", "row": "a-read-core/marks/all-marks", "treatment": "identity" },
         {
             "feature": "Link a",
-            "row": "d-proofs/round-trip/link-and-mention",
+            "row": "proofCases/rows/round-trip/link-and-mention",
             "treatment": "identity"
         },
         {
             "feature": "Link with target _blank",
-            "row": "d-proofs/round-trip/link-and-mention",
+            "row": "proofCases/rows/round-trip/link-and-mention",
             "treatment": "identity"
         },
         {
@@ -47,12 +47,12 @@
         },
         {
             "feature": "Mention category user",
-            "row": "d-proofs/round-trip/link-and-mention",
+            "row": "proofCases/rows/round-trip/link-and-mention",
             "treatment": "identity"
         },
         {
             "feature": "Mention",
-            "row": "b-read-inline/mentions/user-resolved-unpadded",
+            "row": "proofCases/rows/census/mention-resolved",
             "treatment": "normalised",
             "normalisation": "inline-edge-padding"
         },
@@ -73,12 +73,12 @@
         },
         {
             "feature": "Paragraph",
-            "row": "d-proofs/direct-json/markup-stays-text",
+            "row": "a-read-core/paragraphs-and-text-styles/several-blocks",
             "treatment": "identity"
         },
         {
             "feature": "Slate JSON array",
-            "row": "d-proofs/direct-json/markup-stays-text",
+            "row": "a-read-core/paragraphs-and-text-styles/several-blocks",
             "treatment": "identity"
         },
         {
@@ -138,22 +138,22 @@
         },
         {
             "feature": "Button primary",
-            "row": "b-read-inline/buttons/secondary-in-text",
+            "row": "proofCases/rows/census/button-secondary-in-text",
             "treatment": "identity"
         },
         {
             "feature": "Button secondary",
-            "row": "b-read-inline/buttons/secondary-in-text",
+            "row": "proofCases/rows/census/button-secondary-in-text",
             "treatment": "identity"
         },
         {
             "feature": "Button tertiary",
-            "row": "b-read-inline/buttons/secondary-in-text",
+            "row": "proofCases/rows/census/button-secondary-in-text",
             "treatment": "identity"
         },
         {
             "feature": "Button",
-            "row": "b-read-inline/buttons/defaults",
+            "row": "proofCases/rows/census/button-defaults",
             "treatment": "normalised",
             "normalisation": "inline-edge-padding"
         },
@@ -205,7 +205,7 @@
         },
         {
             "feature": "Element type outside the known set",
-            "row": "d-proofs/review/paths-diagnosed",
+            "row": "a-read-core/unknown-elements/unknown-block",
             "treatment": "approved-fallback",
             "reason": "The element is kept whole and is flagged for review."
         },
@@ -216,7 +216,7 @@
         },
         {
             "feature": "Empty document",
-            "row": "d-proofs/census/empty-comment",
+            "row": "proofCases/rows/census/empty-comment",
             "treatment": "identity"
         },
         {
@@ -246,12 +246,12 @@
         },
         {
             "feature": "Link a",
-            "row": "d-proofs/round-trip/link-and-mention",
+            "row": "proofCases/rows/round-trip/link-and-mention",
             "treatment": "identity"
         },
         {
             "feature": "Link target _blank",
-            "row": "d-proofs/round-trip/link-and-mention",
+            "row": "proofCases/rows/round-trip/link-and-mention",
             "treatment": "identity"
         },
         {
@@ -267,7 +267,7 @@
         },
         {
             "feature": "Paragraph p",
-            "row": "d-proofs/direct-json/markup-stays-text",
+            "row": "a-read-core/paragraphs-and-text-styles/several-blocks",
             "treatment": "identity"
         },
         {
@@ -279,7 +279,7 @@
         { "feature": "quote", "row": "a-read-core/paragraphs-and-text-styles/several-blocks", "treatment": "identity" },
         {
             "feature": "Slate JSON",
-            "row": "d-proofs/direct-json/markup-stays-text",
+            "row": "a-read-core/paragraphs-and-text-styles/several-blocks",
             "treatment": "identity"
         },
         {
