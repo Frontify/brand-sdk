@@ -1,6 +1,12 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type LinkAppearance, type LinkValue } from './types';
+import { LEGACY_URL_KEY } from './vocabulary';
+
+/** The key of the address in a new-format link value. */
+export const HREF_KEY = 'href';
+/** The keys that hold an address on any stored node, legacy or new, so each must be a safe link wherever it sits. */
+export const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
 
 const LINK_VALUE_KEYS = ['href', 'openInNewTab', 'appearance'];
 const NEW_TAB_TARGET = '_blank';

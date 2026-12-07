@@ -2,9 +2,11 @@
 
 import { type RteBlock, type RteDocument, type parseHtml } from '@frontify/fondue/rich-text-editor';
 
-export type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
+export { type RteDocument };
+
+type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
 type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;
-export type OfficialInline = ParagraphBlock['children'][number];
+type OfficialInline = ParagraphBlock['children'][number];
 export type RteText = Extract<OfficialInline, { text: string }>;
 export type MentionInline = Extract<OfficialInline, { type: 'mention' }>;
 export type LinkValue = NonNullable<RteText['link']>;
@@ -59,18 +61,26 @@ export type LegacyRichTextLostCode =
     | 'lost-property'
     | 'lost-alignment';
 
+/** Why a write gave no tree: the value is not a document, or the tree would exceed a limit of the reader. */
+export type LegacyRichTextNotReversibleCode =
+    | Extract<LegacyRichTextLostCode, 'lost-document'>
+    | Extract<LegacyRichTextUnsupportedCode, 'limit-exceeded'>;
+
 /** A finding about the input. It holds a code and a path only, never content from the source. */
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
-export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextLostCode>;
+/** A loss inside a written tree; `lost-document` comes only with `not-reversible`, which has no tree. */
+export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<Exclude<LegacyRichTextLostCode, 'lost-document'>>;
 
-export type MentionLookup = ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>) | { status: 'unknown' };
+export type MentionLookup =
+    | ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>)
+    | { status: 'unresolved' };
 export type ResolveMention = (kind: MentionInline['kind'], id: string) => MentionLookup;
 
 export type ConvertLegacyRichTextOptions = {
     /**
      * Looks up a mention's display names.
-     * Unknown or absent: an empty username, the legacy `value` as the name and a mention-unresolved review.
+     * Unresolved or absent: an empty username, the legacy `value` as the name and a mention-unresolved review.
      */
     resolveMention?: ResolveMention;
 };
@@ -107,7 +117,7 @@ export type ToLegacyRichTextResult =
       }
     | {
           outcome: 'not-reversible';
-          diagnostics: [LegacyRichTextDiagnostic<Extract<LegacyRichTextLostCode, 'lost-document'>>];
+          diagnostics: [LegacyRichTextDiagnostic<LegacyRichTextNotReversibleCode>];
       };
 
 export type MentionText = (...parameters: Parameters<ResolveMention>) => string;

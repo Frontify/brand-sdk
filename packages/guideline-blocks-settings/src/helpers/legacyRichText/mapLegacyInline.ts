@@ -34,7 +34,7 @@ import {
     LEGACY_URL_KEY,
     LEGACY_VALUE_KEY,
     LINE_BREAK,
-    readMentionKind,
+    readMentionReference,
 } from './vocabulary';
 
 export type InlineElementOptions = Pick<TextLeafOptions, 'path' | 'blockStyle' | 'context'>;
@@ -45,6 +45,7 @@ type LinkReading =
     | { status: 'chosen-link-dropped'; link: LinkValue }
     | { status: 'link-conflict'; link: LinkValue }
     | { status: 'unsafe' };
+type LinkDecision = { status: 'link' } | { status: 'kept-whole'; diagnostics: LegacyRichTextReviewDiagnostic[] };
 type EditorView = { url: unknown; target: unknown; searchResultLink: unknown; chosenOpenInNewTab: unknown };
 
 const LINK_KEYS = ['type', 'children', LEGACY_URL_KEY, LEGACY_TARGET_KEY, LEGACY_CHOSEN_LINK_KEY];
@@ -94,15 +95,16 @@ const readAnchor = (element: LegacyElement): LinkReading => {
             href = searchResultLink;
         }
 
-        let flag: unknown;
+        let chosenOpenInNewTab: unknown;
         if ('openInNewTab' in chosenLink) {
-            flag = chosenLink.openInNewTab;
+            chosenOpenInNewTab = chosenLink.openInNewTab;
         }
 
         // The legacy display opens a new tab for any truthy value; only the boolean ones are the stored shape.
-        openInNewTab = Boolean(flag);
-        hasKnownChosenLink = flag === true || flag === false || flag === undefined || flag === null;
-        hasEditorConflict = editorViewDiffers({ url, target, searchResultLink, chosenOpenInNewTab: flag });
+        openInNewTab = Boolean(chosenOpenInNewTab);
+        hasKnownChosenLink =
+            typeof chosenOpenInNewTab === 'boolean' || chosenOpenInNewTab === undefined || chosenOpenInNewTab === null;
+        hasEditorConflict = editorViewDiffers({ url, target, searchResultLink, chosenOpenInNewTab });
     } else if (Boolean(chosenLink)) {
         // The legacy display takes any truthy chosenLink for a chosen link: no search result and no new tab.
         openInNewTab = false;
@@ -114,11 +116,9 @@ const readAnchor = (element: LegacyElement): LinkReading => {
     }
 
     const link = createLinkValue({ href, openInNewTab, appearance: undefined });
-    if (!hasKnownChosenLink) {
-        return { status: 'chosen-link-dropped', link };
-    }
 
-    if (hasEditorConflict) {
+    // An unreadable chosen link is reviewed as dropped, not as a conflict.
+    if (hasEditorConflict && hasKnownChosenLink) {
         return { status: 'link-conflict', link };
     }
 
@@ -164,23 +164,19 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
         report(context, 'unknown-property', path);
     }
 
-    const id = element[LEGACY_ID_KEY];
-    const category = readMentionKind(element[LEGACY_CATEGORY_KEY]);
-    if ((typeof id !== 'string' && typeof id !== 'number') || category.status === 'unknown') {
-        report(context, 'unknown-element', path);
-
+    const reference = readMentionReference(element);
+    if (reference.status === 'unknown') {
         return keepWhole(element, path, context);
     }
 
-    const mentionId = String(id);
-    const mention: MentionInline = { type: 'mention', id: mentionId, username: '', name: '' };
+    const mention: MentionInline = { type: 'mention', id: reference.id, username: '', name: '' };
     if (typeof legacyValue === 'string') {
         mention.name = legacyValue;
     }
 
-    let lookup: MentionLookup = { status: 'unknown' };
+    let lookup: MentionLookup = { status: 'unresolved' };
     if (context.resolveMention !== undefined) {
-        lookup = context.resolveMention(category.kind, mentionId);
+        lookup = context.resolveMention(reference.kind, reference.id);
     }
 
     switch (lookup.status) {
@@ -188,30 +184,16 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
             mention.username = lookup.username;
             mention.name = lookup.name;
             break;
-        case 'unknown':
+        case 'unresolved':
             report(context, 'mention-unresolved', path);
             break;
     }
 
-    if (category.kind !== undefined) {
-        mention.kind = category.kind;
+    if (reference.kind !== undefined) {
+        mention.kind = reference.kind;
     }
 
     return mention;
-};
-
-// The new format's mention carries no link, so a link around one has no form there.
-const readMentionPaths = (element: LegacyElement, path: LegacyRichTextPath): LegacyRichTextPath[] => {
-    const paths: LegacyRichTextPath[] = [];
-
-    for (let index = 0; index < element.children.length; index++) {
-        const child = element.children[index];
-        if (!isLegacyText(child) && child.type === LEGACY_MENTION_TYPE) {
-            paths.push([...path, index]);
-        }
-    }
-
-    return paths;
 };
 
 // A link lives on text leaves, so one with no text to put it on would lose its url and style.
@@ -241,12 +223,12 @@ const repeatsPreviousButton = (output: OpenInline[], element: LegacyElement, rea
 };
 
 // The first reason that applies wins; any reason keeps the whole element.
-const readKeepWholeDiagnostics = (
+const readLinkDecision = (
     output: OpenInline[],
     element: LegacyElement,
     reading: LinkReading,
     path: LegacyRichTextPath,
-): LegacyRichTextReviewDiagnostic[] => {
+): LinkDecision => {
     let allowedKeys = LINK_KEYS;
     if (element.type === LEGACY_BUTTON_TYPE) {
         allowedKeys = BUTTON_KEYS;
@@ -260,22 +242,14 @@ const readKeepWholeDiagnostics = (
     }
 
     if (diagnostics.length > 0) {
-        return diagnostics;
-    }
-
-    for (const mentionPath of readMentionPaths(element, path)) {
-        diagnostics.push({ code: 'unknown-element', path: mentionPath });
-    }
-
-    if (diagnostics.length > 0) {
-        return diagnostics;
+        return { status: 'kept-whole', diagnostics };
     }
 
     if (!hasLinkableText(element) || hasButtonLineBreak(element) || repeatsPreviousButton(output, element, reading)) {
-        diagnostics.push({ code: 'unknown-element', path });
+        return { status: 'kept-whole', diagnostics };
     }
 
-    return diagnostics;
+    return { status: 'link' };
 };
 
 const appendLink = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
@@ -287,9 +261,9 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
         reading = readAnchor(element);
     }
 
-    const keepWholeDiagnostics = readKeepWholeDiagnostics(output, element, reading, path);
-    if (keepWholeDiagnostics.length > 0) {
-        for (const diagnostic of keepWholeDiagnostics) {
+    const decision = readLinkDecision(output, element, reading, path);
+    if (decision.status === 'kept-whole') {
+        for (const diagnostic of decision.diagnostics) {
             report(context, diagnostic.code, diagnostic.path);
         }
 
@@ -314,10 +288,16 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
         if (isLegacyText(child)) {
             appendTextLeaf(output, child, { path: childPath, blockStyle, link, context });
         } else {
-            report(context, 'unknown-element', childPath);
             output.push(keepWhole(child, childPath, context));
         }
     }
+};
+
+const MAPPED_INLINE_TYPES = [LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_MENTION_TYPE];
+
+/** Whether the reader keeps an inline element of this type whole, as `appendInlineElement` does for its default. */
+export const isInlineKeptWhole = (type: string): boolean => {
+    return !MAPPED_INLINE_TYPES.includes(type);
 };
 
 export const appendInlineElement = (
@@ -337,7 +317,6 @@ export const appendInlineElement = (
             return;
         default:
             // The element type is an arbitrary stored string, not a union: any other type is kept whole.
-            report(context, 'unknown-element', path);
             output.push(keepWhole(element, path, context));
     }
 };
