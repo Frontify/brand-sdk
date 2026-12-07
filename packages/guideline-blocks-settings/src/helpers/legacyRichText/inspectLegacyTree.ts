@@ -97,7 +97,7 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
             return { status: 'limit-exceeded' };
         }
 
-        let childRun = readLeafChildren(value);
+        let childRun: ChildRun;
         if (role === 'node') {
             if (!isLegacyNode(value)) {
                 return { status: 'invalid-node', path };
@@ -107,6 +107,8 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
                 if (value.text.length > MAX_TEXT_LENGTH) {
                     return { status: 'limit-exceeded' };
                 }
+
+                childRun = readLeafChildren(value);
             } else {
                 childRun = { role: 'node', children: value.children };
             }
@@ -114,6 +116,8 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
             if (path.length === 1) {
                 roots.push(value);
             }
+        } else {
+            childRun = readLeafChildren(value);
         }
 
         discovered += childRun.children.length;

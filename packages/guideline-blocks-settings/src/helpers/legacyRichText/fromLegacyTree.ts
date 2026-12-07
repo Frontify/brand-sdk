@@ -26,6 +26,7 @@ import {
 import {
     ACTIVE_COLUMN_BREAK,
     BASE_CHECK_INDENT,
+    MAX_INDENT_STEP,
     LEGACY_ALIGN_KEY,
     LEGACY_BREAK_AFTER_COLUMN_KEY,
     LEGACY_BULLET_LIST_TYPE,
@@ -336,13 +337,11 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
         acceptedKeys.push(LEGACY_INDENT_KEY);
     }
 
-    if (checked === true) {
-        node.checked = true;
+    if (typeof checked === 'boolean') {
         acceptedKeys.push(LEGACY_CHECKED_KEY);
-    }
-
-    if (checked === false) {
-        acceptedKeys.push(LEGACY_CHECKED_KEY);
+        if (checked) {
+            node.checked = true;
+        }
     }
 
     const breaksColumn = startsNewColumn(element, 'topLevel');
@@ -415,7 +414,7 @@ const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: Mapp
                 const items: OpenBlock[] = [item.node];
                 frame.itemChildren.push({ type: 'checkList', children: items });
 
-                if (item.indent - frame.indent > 1) {
+                if (item.indent - frame.indent > MAX_INDENT_STEP) {
                     report(context, 'indent-jump', path);
                 }
 

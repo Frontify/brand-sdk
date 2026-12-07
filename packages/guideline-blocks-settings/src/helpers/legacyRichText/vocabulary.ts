@@ -33,6 +33,8 @@ export const LEGACY_TEXT_STYLE_KEY = 'textStyle';
 
 export const LINE_BREAK = '\n';
 export const BASE_CHECK_INDENT = 0;
+/** The deepest a check item may go below the one before it without skipping a level. */
+export const MAX_INDENT_STEP = 1;
 
 export const TEXT_MARK_KEYS = [
     'bold',
