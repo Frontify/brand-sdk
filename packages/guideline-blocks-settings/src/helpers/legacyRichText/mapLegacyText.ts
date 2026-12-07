@@ -48,10 +48,11 @@ type PendingDescendant = { node: unknown; path: LegacyRichTextPath };
 const TYPE_KEY = 'type';
 const CHILDREN_KEY = 'children';
 const FONT_COLOR_KEY = 'fontColor';
+const LINK_KEY = 'link';
 const HREF_KEY = 'href';
 const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
 // Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
-const RESERVED_TEXT_KEYS = [TYPE_KEY, CHILDREN_KEY, FONT_COLOR_KEY, 'link', ...TEXT_MARK_KEYS];
+const RESERVED_TEXT_KEYS = [TYPE_KEY, CHILDREN_KEY, FONT_COLOR_KEY, LINK_KEY, ...TEXT_MARK_KEYS];
 
 export const isOpenText = (inline: OpenInline): inline is OpenText => {
     return inline.type === undefined;
@@ -104,17 +105,25 @@ const noteReservedType = (element: LegacyElement, path: LegacyRichTextPath, cont
     }
 };
 
-const hasUnsafeChosenLink = (node: object): boolean => {
-    if (!Object.keys(node).includes(LEGACY_CHOSEN_LINK_KEY)) {
+const readLinkHref = (link: object): unknown => Reflect.get(link, HREF_KEY);
+
+// Keys whose object value holds an address: the legacy chosen link, and the new format's link of a text.
+const NESTED_ADDRESS_READERS = [
+    { key: LEGACY_CHOSEN_LINK_KEY, readAddress: readSearchResultLink },
+    { key: LINK_KEY, readAddress: readLinkHref },
+];
+
+const hasUnsafeNestedAddress = (node: object, key: string, readAddress: (value: object) => unknown): boolean => {
+    if (!Object.keys(node).includes(key)) {
         return false;
     }
 
-    const chosenLink: unknown = Reflect.get(node, LEGACY_CHOSEN_LINK_KEY);
-    if (typeof chosenLink !== 'object' || chosenLink === null) {
+    const value: unknown = Reflect.get(node, key);
+    if (typeof value !== 'object' || value === null) {
         return false;
     }
 
-    const address = readSearchResultLink(chosenLink);
+    const address = readAddress(value);
 
     return address !== undefined && !isSafeHref(address);
 };
@@ -129,9 +138,11 @@ const deleteUnsafeAddresses = (node: object): boolean => {
         }
     }
 
-    if (hasUnsafeChosenLink(node)) {
-        Reflect.deleteProperty(node, LEGACY_CHOSEN_LINK_KEY);
-        hasDeleted = true;
+    for (const { key, readAddress } of NESTED_ADDRESS_READERS) {
+        if (hasUnsafeNestedAddress(node, key, readAddress)) {
+            Reflect.deleteProperty(node, key);
+            hasDeleted = true;
+        }
     }
 
     return hasDeleted;
