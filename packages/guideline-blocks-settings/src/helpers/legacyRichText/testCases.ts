@@ -22,23 +22,28 @@ const RULE_IDS_BY_TAG = {
 type RuleId = (typeof RULE_IDS_BY_TAG)[keyof typeof RULE_IDS_BY_TAG][number];
 type ConvertOutcome = ConvertLegacyRichTextResult['outcome'];
 
-/** A row file: `legacy` gives a read side and `written` a write side, null for no tree; exact is left out. */
-type RowFile = {
-    rule: RuleId;
-    description: string;
-    legacy?: string | null | LegacyRichTextTree;
+/** What the reader gives for the stored legacy value; an exact outcome is left out. */
+type ReadSide = {
+    legacy: string | null | LegacyRichTextTree;
     outcome?: Exclude<ConvertOutcome, 'exact'>;
     document?: unknown[];
     diagnostics?: unknown[];
     /** What the host's mention lookup answers, by mention id; an id not listed is unknown. */
     mentions?: Partial<Record<string, MentionLookup>>;
     plainText?: ToLegacyPlainTextResult;
+};
+/** What the writer gives for `storedDocument`, or else for `document`; `written` is null for no tree. */
+type WriteSide = {
+    document?: unknown[];
     storedDocument?: unknown;
     columns?: number;
-    written?: unknown[] | null;
+    written: unknown[] | null;
     writeDiagnostics?: unknown[];
 };
+type RowFile = { rule: RuleId; description: string } & (ReadSide | WriteSide | (ReadSide & WriteSide));
 export type TestCaseRow = { id: string } & RowFile;
+export type ReadRow = TestCaseRow & ReadSide;
+export type WriteRow = TestCaseRow & WriteSide;
 type ExpectedRead = { outcome: ConvertOutcome; document: unknown; diagnostics: unknown[] };
 
 // The case files are this suite's own data, so a file that differs from its type fails the assertions that read it.
@@ -58,7 +63,7 @@ const readCases = (files: Record<string, RowFile>): TestCaseRow[] => {
 };
 
 /** The value as the host stores it: a tree as its JSON text. */
-export const toStoredValue = ({ legacy }: TestCaseRow): string | null | undefined => {
+export const toStoredValue = ({ legacy }: ReadRow): string | null => {
     if (Array.isArray(legacy)) {
         return JSON.stringify(legacy);
     }
@@ -67,7 +72,7 @@ export const toStoredValue = ({ legacy }: TestCaseRow): string | null | undefine
 };
 
 /** What `convertLegacyRichText` gives for the row's read side; a refused value has no document. */
-export const toExpectedRead = ({ outcome, document, diagnostics = [] }: TestCaseRow): ExpectedRead => {
+export const toExpectedRead = ({ outcome, document, diagnostics = [] }: ReadRow): ExpectedRead => {
     if (outcome === 'unsupported' || outcome === 'invalid') {
         return { outcome, document: null, diagnostics };
     }

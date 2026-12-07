@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isSafeHref } from './link';
 import { toLegacyRichText } from './toLegacyRichText';
-import { type ConvertLegacyRichTextResult } from './types';
+import { type ConvertLegacyRichTextResult, type LegacyElement } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const OVER_LIMIT_MEBIBYTES = 6;
@@ -37,15 +37,12 @@ const LIMIT_EXCEEDED: ConvertLegacyRichTextResult = {
 
 type ScalingOptions = { createValue: (size: number) => string; size: number };
 
-type SelfHoldingBlock = { type: string; [key: string]: unknown };
-
 type CpuMeasurement<TResult> = { result: TResult; cpuMilliseconds: number };
 
 type ScalingResult<TResult> = { small: TResult; large: TResult; ratio: number };
 
-const createNestedValue = (depth: number): string => {
-    return `[${NESTED_OPEN.repeat(depth)}${LEAF}${NESTED_CLOSE.repeat(depth)}]`;
-};
+const createNestedValue = (depth: number): string =>
+    `[${NESTED_OPEN.repeat(depth)}${LEAF}${NESTED_CLOSE.repeat(depth)}]`;
 
 const createNestedLeafChildren = (depth: number): string => `[{"text":"a","children":${createNestedValue(depth)}}]`;
 
@@ -59,18 +56,16 @@ const createDeepMarkLeaves = (size: number): string =>
 
 const DEEP_MARK_SCALING: ScalingOptions = { createValue: createDeepMarkLeaves, size: MARK_NESTING };
 
+const createLongColor = (size: number): string =>
+    JSON.stringify([{ type: 'p', children: [{ text: 'Lorem', color: `rgba(0,0,0,${'1'.repeat(size)}x` }] }]);
+
 const convertThenWrite = (value: string) =>
     toLegacyRichText(convertLegacyRichText(value).document ?? { version: 1, blocks: [] });
 
-const createCheckItems = (levels: number): string => {
-    const items = Array.from({ length: levels }, (_, index) => ({
-        type: 'checkbox-item',
-        indent: index,
-        children: [{ text: 'a' }],
-    }));
+const createCheckItem = (indent: number) => ({ type: 'checkbox-item', indent, children: [{ text: 'a' }] });
 
-    return JSON.stringify(items);
-};
+const createCheckItems = (levels: number): string =>
+    JSON.stringify(Array.from({ length: levels }, (_, index) => createCheckItem(index)));
 
 /** Measures the CPU time of this process, so other processes on a loaded machine do not decide the result. */
 const measureCpu = <TResult>(run: () => TResult): CpuMeasurement<TResult> => {
@@ -102,11 +97,9 @@ const measureScaling = <TResult>(options: ScalingOptions, run: (value: string) =
     const small = measureFastest(() => run(smallValue));
     const large = measureFastest(() => run(largeValue));
 
-    return {
-        small: small.result,
-        large: large.result,
-        ratio: large.cpuMilliseconds / Math.max(small.cpuMilliseconds, MIN_MEASURED_MILLISECONDS),
-    };
+    const ratio = large.cpuMilliseconds / Math.max(small.cpuMilliseconds, MIN_MEASURED_MILLISECONDS);
+
+    return { small: small.result, large: large.result, ratio };
 };
 
 const readScaling = (options: ScalingOptions) => measureScaling(options, convertLegacyRichText);
@@ -156,14 +149,7 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
     });
 
     it('should refuse a long unparsable colour without backtracking in linear time', () => {
-        const { small, large, ratio } = readScaling({
-            createValue: (size) => {
-                const color = `rgba(0,0,0,${'1'.repeat(size)}x`;
-
-                return JSON.stringify([{ type: 'p', children: [{ text: 'Lorem', color }] }]);
-            },
-            size: COLOR_DIGITS,
-        });
+        const { small, large, ratio } = readScaling({ createValue: createLongColor, size: COLOR_DIGITS });
 
         expect(small.diagnostics).toEqual([{ code: 'color-unparsed', path: [0, 0] }]);
         expect(large.diagnostics).toEqual([{ code: 'color-unparsed', path: [0, 0] }]);
@@ -187,8 +173,8 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
     });
 
     it('should give not-reversible for a document that holds itself instead of looping', () => {
-        const heldInKey: SelfHoldingBlock = { type: 'x', children: [] };
-        const heldInChildren: SelfHoldingBlock = { type: 'x', children: [] };
+        const heldInKey: LegacyElement = { type: 'x', children: [] };
+        const heldInChildren: LegacyElement = { type: 'x', children: [] };
         heldInKey.self = heldInKey;
         heldInChildren.children = [heldInChildren];
 
