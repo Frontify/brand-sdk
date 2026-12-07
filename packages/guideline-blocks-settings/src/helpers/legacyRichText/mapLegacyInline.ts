@@ -45,6 +45,7 @@ type LinkReading =
     | { status: 'chosen-link-dropped'; link: LinkValue }
     | { status: 'link-conflict'; link: LinkValue }
     | { status: 'unsafe' };
+type LinkDecision = { status: 'link' } | { status: 'kept-whole'; diagnostics: LegacyRichTextReviewDiagnostic[] };
 type EditorView = { url: unknown; target: unknown; searchResultLink: unknown; chosenOpenInNewTab: unknown };
 
 const LINK_KEYS = ['type', 'children', LEGACY_URL_KEY, LEGACY_TARGET_KEY, LEGACY_CHOSEN_LINK_KEY];
@@ -165,8 +166,6 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
 
     const reference = readMentionReference(element);
     if (reference.status === 'unknown') {
-        report(context, 'unknown-element', path);
-
         return keepWhole(element, path, context);
     }
 
@@ -197,20 +196,6 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
     return mention;
 };
 
-// The new format's mention carries no link, so a link around one has no form there.
-const readMentionPaths = (element: LegacyElement, path: LegacyRichTextPath): LegacyRichTextPath[] => {
-    const paths: LegacyRichTextPath[] = [];
-
-    for (let index = 0; index < element.children.length; index++) {
-        const child = element.children[index];
-        if (!isLegacyText(child) && child.type === LEGACY_MENTION_TYPE) {
-            paths.push([...path, index]);
-        }
-    }
-
-    return paths;
-};
-
 // A link lives on text leaves, so one with no text to put it on would lose its url and style.
 const hasLinkableText = (element: LegacyElement): boolean => {
     return element.children.some((child) => {
@@ -238,12 +223,12 @@ const repeatsPreviousButton = (output: OpenInline[], element: LegacyElement, rea
 };
 
 // The first reason that applies wins; any reason keeps the whole element.
-const readKeepWholeDiagnostics = (
+const readLinkDecision = (
     output: OpenInline[],
     element: LegacyElement,
     reading: LinkReading,
     path: LegacyRichTextPath,
-): LegacyRichTextReviewDiagnostic[] => {
+): LinkDecision => {
     let allowedKeys = LINK_KEYS;
     if (element.type === LEGACY_BUTTON_TYPE) {
         allowedKeys = BUTTON_KEYS;
@@ -257,22 +242,14 @@ const readKeepWholeDiagnostics = (
     }
 
     if (diagnostics.length > 0) {
-        return diagnostics;
-    }
-
-    for (const mentionPath of readMentionPaths(element, path)) {
-        diagnostics.push({ code: 'unknown-element', path: mentionPath });
-    }
-
-    if (diagnostics.length > 0) {
-        return diagnostics;
+        return { status: 'kept-whole', diagnostics };
     }
 
     if (!hasLinkableText(element) || hasButtonLineBreak(element) || repeatsPreviousButton(output, element, reading)) {
-        diagnostics.push({ code: 'unknown-element', path });
+        return { status: 'kept-whole', diagnostics };
     }
 
-    return diagnostics;
+    return { status: 'link' };
 };
 
 const appendLink = (output: OpenInline[], element: LegacyElement, options: InlineElementOptions): void => {
@@ -284,9 +261,9 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
         reading = readAnchor(element);
     }
 
-    const keepWholeDiagnostics = readKeepWholeDiagnostics(output, element, reading, path);
-    if (keepWholeDiagnostics.length > 0) {
-        for (const diagnostic of keepWholeDiagnostics) {
+    const decision = readLinkDecision(output, element, reading, path);
+    if (decision.status === 'kept-whole') {
+        for (const diagnostic of decision.diagnostics) {
             report(context, diagnostic.code, diagnostic.path);
         }
 
@@ -311,7 +288,6 @@ const appendLink = (output: OpenInline[], element: LegacyElement, options: Inlin
         if (isLegacyText(child)) {
             appendTextLeaf(output, child, { path: childPath, blockStyle, link, context });
         } else {
-            report(context, 'unknown-element', childPath);
             output.push(keepWhole(child, childPath, context));
         }
     }
@@ -334,7 +310,6 @@ export const appendInlineElement = (
             return;
         default:
             // The element type is an arbitrary stored string, not a union: any other type is kept whole.
-            report(context, 'unknown-element', path);
             output.push(keepWhole(element, path, context));
     }
 };

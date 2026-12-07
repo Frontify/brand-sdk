@@ -91,7 +91,7 @@ Each result has `diagnostics`: a list of `{ code, path }`. The path holds child 
 
 | Code                   | Outcome           | Cause                                                                               |
 | ---------------------- | ----------------- | ----------------------------------------------------------------------------------- |
-| `unknown-element`      | `requires-review` | An element type the new format does not have, or an element in the wrong place, is kept as stored. So is a link or button without text or around a mention, a button with a line break or next to an equal button, and a mention without a usable id or category. |
+| `unknown-element`      | `requires-review` | An element type the new format does not have, or an element in the wrong place, is kept as stored. So is a link or button without text, and a button with a line break or next to an equal button. |
 | `unknown-property`     | `requires-review` | A property the new format does not have. It is kept as stored where the format allows it. The `chosenLink` of a link or button is not kept. |
 | `mention-unresolved`   | `requires-review` | The resolver does not know the mention. Its id stays; its name is the legacy label, its username is empty.          |
 | `link-unsafe`          | `requires-review` | A link or button address that is missing, empty, longer than 2048 characters, not http, https, mailto, tel or relative, or that holds a control character, `"`, `<`, `>` or credentials. The text stays without the link. |
@@ -101,7 +101,7 @@ Each result has `diagnostics`: a list of `{ code, path }`. The path holds child 
 | `excluded-marks`       | `requires-review` | Text that is both subscript and superscript. It keeps subscript.                    |
 | `indent-jump`          | `requires-review` | A to-do item indented more than one level below the item before it.                |
 | `html-value`           | `unsupported`     | The value is HTML or plain text, not JSON.                                          |
-| `reserved-type`        | `unsupported`     | An element that cannot be converted has the type name of a new-format block or inline, so it cannot be kept as stored. |
+| `reserved-type`        | `unsupported`     | An element that cannot be converted, or a node inside it, has the type name of a new-format block or inline, so it cannot be kept as stored. |
 | `limit-exceeded`       | `unsupported`     | The value is over 5 MiB, 50,000 nodes, 64 levels deep or 1,000,000 characters in one text. |
 | `invalid-value`        | `invalid`         | The value is JSON, but not an array.                                                |
 | `invalid-node`         | `invalid`         | A node in the array is not a text or an element.                                    |

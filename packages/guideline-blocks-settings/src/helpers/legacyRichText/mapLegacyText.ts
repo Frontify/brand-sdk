@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { parseLegacyColor } from './color';
-import { type CopyBudget, chargeCopyBudget, copyValue, isDeepEqual, setOwn } from './copyValue';
+import { type CopyBudget, chargeCopyBudget, copyValue, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
 import {
     type LegacyElement,
     type LegacyRichTextPath,
@@ -16,7 +16,7 @@ import {
 import { LEGACY_COLOR_KEY, LEGACY_TEXT_STYLE_KEY, LINE_BREAK, TEXT_MARK_KEYS, isReservedType } from './vocabulary';
 
 export type OpenNode = OpenBlock & { [property: string]: unknown };
-export type OpenText = Extract<OpenInline, { text: string }>;
+type OpenText = Extract<OpenInline, { text: string }>;
 type OpenInlineElement = Exclude<OpenInline, OpenText>;
 type KeptWholeNode = OpenNode & OpenInlineElement;
 
@@ -34,9 +34,13 @@ export type TextLeafOptions = {
 };
 
 type MarkEntry = { key: string; value: unknown };
+type PendingDescendant = { node: unknown; path: LegacyRichTextPath };
 
+const TYPE_KEY = 'type';
+const CHILDREN_KEY = 'children';
+const FONT_COLOR_KEY = 'fontColor';
 // Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
-const RESERVED_TEXT_KEYS = ['type', 'children', 'fontColor', 'link', ...TEXT_MARK_KEYS];
+const RESERVED_TEXT_KEYS = [TYPE_KEY, CHILDREN_KEY, FONT_COLOR_KEY, 'link', ...TEXT_MARK_KEYS];
 
 export const isOpenText = (inline: OpenInline): inline is OpenText => {
     return inline.type === undefined;
@@ -52,14 +56,46 @@ const copyElementInto = (target: object, element: LegacyElement, context: Mappin
     }
 };
 
-// A node kept whole keeps its type, so a type the new format declares would be read as a real node of it.
+// A node kept whole keeps its type and its descendants' types, so a type the new format declares would be read as a real node of it.
+const findReservedType = (element: LegacyElement, path: LegacyRichTextPath): LegacyRichTextPath | undefined => {
+    const pending: PendingDescendant[] = [{ node: element, path }];
+
+    while (pending.length > 0) {
+        const next = pending.pop();
+        if (next === undefined) {
+            break;
+        }
+
+        const { node, path: nodePath } = next;
+        if (typeof node !== 'object' || node === null) {
+            continue;
+        }
+
+        const type: unknown = Reflect.get(node, TYPE_KEY);
+        if (typeof type === 'string' && isReservedType(type)) {
+            return nodePath;
+        }
+
+        const children: unknown = Reflect.get(node, CHILDREN_KEY);
+        if (Array.isArray(children)) {
+            for (let index = children.length - 1; index >= 0; index--) {
+                pending.push({ node: children[index], path: [...nodePath, index] });
+            }
+        }
+    }
+
+    return undefined;
+};
+
 const noteReservedType = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): void => {
-    if (isReservedType(element.type) && context.reservedTypePath === undefined) {
-        context.reservedTypePath = path;
+    if (context.reservedTypePath === undefined) {
+        context.reservedTypePath = findReservedType(element, path);
     }
 };
 
+/** Keeps an element the mapping cannot read as it is, and reports it for review. */
 export const keepWhole = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): KeptWholeNode => {
+    report(context, 'unknown-element', path);
     noteReservedType(element, path, context);
     const copy: KeptWholeNode = { type: element.type };
     copyElementInto(copy, element, context);
@@ -146,7 +182,7 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
         if (color === null) {
             report(context, 'color-unparsed', path);
         } else {
-            entries.push({ key: 'fontColor', value: { color } });
+            entries.push({ key: FONT_COLOR_KEY, value: { color } });
         }
     }
 
@@ -173,16 +209,16 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
 };
 
 export const appendTextLeaf = (output: OpenInline[], leaf: LegacyText, options: TextLeafOptions): void => {
+    const marks = readTextMarks(leaf, options);
     if (leaf.text === '') {
         return;
     }
 
     const { context } = options;
-    const marks = readTextMarks(leaf, options);
     const parts = leaf.text.split(LINE_BREAK);
 
     for (let index = 0; index < parts.length; index++) {
-        if (context.copyBudget.remaining < 0) {
+        if (isCopyBudgetExhausted(context.copyBudget)) {
             return;
         }
 

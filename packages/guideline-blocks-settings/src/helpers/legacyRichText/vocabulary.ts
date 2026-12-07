@@ -47,6 +47,8 @@ export const LEGACY_TEXT_STYLE_KEY = 'textStyle';
 
 export const LINE_BREAK = '\n';
 export const BASE_CHECK_INDENT = 0;
+/** The deepest a check item may go below the one before it without skipping a level. */
+export const MAX_INDENT_STEP = 1;
 
 export const TEXT_MARK_KEYS = [
     'bold',
@@ -109,7 +111,7 @@ const KIND_BY_LEGACY_CATEGORY: Record<LegacyMentionCategory, MentionInline['kind
 
 export const ACTIVE_COLUMN_BREAK = 'active';
 
-export const isTextStyleName = (type: string): type is TextStyleName => {
+const isTextStyleName = (type: string): type is TextStyleName => {
     return Object.keys(TEXT_STYLE_NAMES).includes(type);
 };
 

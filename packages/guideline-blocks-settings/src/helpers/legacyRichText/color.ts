@@ -2,14 +2,15 @@
 
 import { TinyColor } from '@ctrl/tinycolor';
 
-type ColorFormat = { pattern: RegExp; hasAlpha: boolean };
+/** `hasAlphaGroup` says the pattern captures an alpha value that must be checked against MAX_ALPHA. */
+type ColorFormat = { pattern: RegExp; hasAlphaGroup: boolean };
 
 const COLOR_FORMATS: ColorFormat[] = [
-    { pattern: /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/, hasAlpha: false },
-    { pattern: /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/, hasAlpha: false },
+    { pattern: /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/, hasAlphaGroup: false },
+    { pattern: /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/, hasAlphaGroup: false },
     {
         pattern: /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d+(?:\.\d+)?|\.\d+)\s*\)$/,
-        hasAlpha: true,
+        hasAlphaGroup: true,
     },
 ];
 const MAX_COLOR_LENGTH = 64;
@@ -33,7 +34,7 @@ const matchesFormat = (input: string, format: ColorFormat): boolean => {
         }
     }
 
-    if (format.hasAlpha) {
+    if (format.hasAlphaGroup) {
         return Number(match[ALPHA_GROUP]) <= MAX_ALPHA;
     }
 
