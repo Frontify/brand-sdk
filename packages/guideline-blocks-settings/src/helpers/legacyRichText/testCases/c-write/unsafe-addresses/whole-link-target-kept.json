@@ -1,0 +1,5 @@
+{"rule": "write-unsafe-address", "description": "write the target _blank or _self of a link and a button kept whole back as stored",
+"document": [{"type": "paragraph", "children": [{"type": "a", "url": "/page", "target": "_blank", "children": [{"text": "Lorem"}]}]},
+    {"type": "callout", "children": [{"type": "button", "url": "/page", "target": "_self", "children": [{"text": "ipsum"}]}]}],
+"written": [{"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "target": "_blank", "children": [{"text": "Lorem"}]}, {"text": ""}]},
+    {"type": "callout", "children": [{"type": "button", "url": "/page", "target": "_self", "children": [{"text": "ipsum"}]}]}]}
