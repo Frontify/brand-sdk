@@ -17,6 +17,8 @@ const CREDENTIALS_SEPARATOR = '@';
 const EDGE_SPACES_PATTERN = /^ +|(?<! ) +$/g;
 // The same characters the new editor refuses in an href, so a link it would drop is never read as exact.
 const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F-\u009F]/;
+// A browser never needs these raw in an address, and they can end the attribute or tag a link is written into.
+const MARKUP_CHARACTER_PATTERN = /["<>]/;
 
 /** What a link of the new format carries, in the shape both directions work with. */
 export type LinkParts = { href: string; openInNewTab: boolean; appearance: LinkAppearance | undefined };
@@ -103,9 +105,13 @@ const isCredentialFree = (authority: RegExpExecArray | null): boolean => {
     return !authority[1].includes(CREDENTIALS_SEPARATOR);
 };
 
-/** Accepts a non-empty relative reference or an http, https, mailto or tel link, without control characters or credentials. */
+/** Accepts a non-empty relative reference or an http, https, mailto or tel link, without control characters, `"`, `<`, `>` or credentials. */
 export const isSafeHref = (href: unknown): href is string => {
     if (typeof href !== 'string' || href === '' || href.length > MAX_HREF_LENGTH || hasControlCharacter(href)) {
+        return false;
+    }
+
+    if (MARKUP_CHARACTER_PATTERN.test(href)) {
         return false;
     }
 
