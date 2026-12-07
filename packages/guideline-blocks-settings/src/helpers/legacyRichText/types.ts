@@ -62,7 +62,8 @@ export type LegacyRichTextLostCode =
 /** A finding about the input. It holds a code and a path only, never content from the source. */
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
-export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextLostCode>;
+/** A loss inside a written tree; `lost-document` comes only with `not-reversible`, which has no tree. */
+export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<Exclude<LegacyRichTextLostCode, 'lost-document'>>;
 
 export type MentionLookup = ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>) | { status: 'unknown' };
 export type ResolveMention = (kind: MentionInline['kind'], id: string) => MentionLookup;

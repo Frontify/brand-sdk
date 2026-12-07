@@ -9,7 +9,6 @@ import { type LinkParts, isSafeHref, isWrittenTarget, readLinkValue, readSearchR
 import {
     type LegacyElement,
     type LegacyNode,
-    type LegacyRichTextLostCode,
     type LegacyRichTextLostDiagnostic,
     type LegacyRichTextPath,
     type LegacyRichTextTree,
@@ -67,7 +66,8 @@ type ToLegacyContext = {
 /** The legacy block that holds the text of a block with no legacy form, by the place the block sits in. */
 type ClosestBlock = 'paragraph' | 'listItemParagraph' | 'listItem';
 type NestedOptions = { path: LegacyRichTextPath; context: ToLegacyContext };
-type ChildrenOptions = { path: LegacyRichTextPath; code: LegacyRichTextLostCode; context: ToLegacyContext };
+type LostCode = LegacyRichTextLostDiagnostic['code'];
+type ChildrenOptions = { path: LegacyRichTextPath; code: LostCode; context: ToLegacyContext };
 type BlockOptions = {
     path: LegacyRichTextPath;
     breakAfterColumn: ColumnBreakValue | undefined;
@@ -171,7 +171,7 @@ const CHECK_ITEM_PARAGRAPH_INDEX = 0;
 const CHECK_ITEM_NESTED_LIST_INDEX = 1;
 
 // One diagnostic per kind of loss and path, however many keys or nodes that path lost.
-const report = (context: ToLegacyContext, code: LegacyRichTextLostCode, path: LegacyRichTextPath): void => {
+const report = (context: ToLegacyContext, code: LostCode, path: LegacyRichTextPath): void => {
     const key = `${code}${DIAGNOSTIC_KEY_SEPARATOR}${path.join(PATH_SEPARATOR)}`;
     if (context.reportedKeys.has(key)) {
         return;
