@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { isOpenText } from './mapLegacyText';
+import { type OpenText, isOpenText } from './mapLegacyText';
 import {
     type DeclaredRichTextBlock,
     type DeclaredRichTextContent,
@@ -52,6 +52,19 @@ const findUncoveredAttributes = (
     }
 };
 
+const findUncoveredMarks = (
+    run: OpenText,
+    path: RichTextDocumentPath,
+    declared: DeclaredRichTextContent,
+    found: UncoveredContent[],
+): void => {
+    for (const key of Object.keys(run)) {
+        if (key !== TEXT_KEY && !declared.marks.includes(key)) {
+            found.push({ kind: 'mark', name: key, path });
+        }
+    }
+};
+
 const findUncoveredInText = (
     children: readonly OpenInline[],
     parentPath: RichTextDocumentPath,
@@ -62,12 +75,11 @@ const findUncoveredInText = (
         const path = [...parentPath, index];
 
         if (isOpenText(child)) {
-            for (const key of Object.keys(child)) {
-                if (key !== TEXT_KEY && !declared.marks.includes(key)) {
-                    found.push({ kind: 'mark', name: key, path });
-                }
-            }
-        } else if (!declared.inlines.includes(child.type)) {
+            findUncoveredMarks(child, path, declared, found);
+            continue;
+        }
+
+        if (!declared.inlines.includes(child.type)) {
             found.push({ kind: 'inline', name: child.type, path });
         }
     }

@@ -138,7 +138,10 @@ export type DeclaredRichTextContent = {
     blockAttributes: readonly string[];
 };
 
-/** Content an editor cannot hold. A mark's path is its text run's; an attribute's path is its block's. */
+/**
+ * Content an editor cannot hold. A mark's path is its text run's; an attribute's path is its block's.
+ * Any child of a block that holds text, other than a text run, is checked as an inline.
+ */
 export type UncoveredContent =
     | { kind: 'block' | 'inline' | 'mark' | 'attribute'; name: string; path: RichTextDocumentPath }
     /** A text run inside a block that holds blocks. */
