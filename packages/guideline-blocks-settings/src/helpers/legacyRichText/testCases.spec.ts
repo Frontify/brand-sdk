@@ -3,24 +3,23 @@
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
-import { type ReadRow, type WriteRow, readRows, toExpectedRead, toStoredValue } from './testCases';
+import {
+    type ReadRow,
+    type WriteRow,
+    readRows,
+    toExpectedRead,
+    toExpectedWrite,
+    toResolveMention,
+    toStoredValue,
+} from './testCases';
 import { toLegacyPlainText } from './toLegacyPlainText';
 import { toLegacyRichText } from './toLegacyRichText';
-import { type MentionLookup, type MentionText, type ResolveMention } from './types';
+import { type MentionText } from './types';
 
 const PERSON_KIND = 'person';
-const UNKNOWN_MENTION: MentionLookup = { status: 'unknown' };
 const SOURCE_TEXT_KEYS = ['text', 'href', 'color'];
 
 const mentionText: MentionText = (kind, id) => `${kind ?? PERSON_KIND}:${id}`;
-
-const toResolveMention = ({ mentions }: ReadRow): ResolveMention | undefined => {
-    if (mentions === undefined) {
-        return undefined;
-    }
-
-    return (_kind, id) => mentions[id] ?? UNKNOWN_MENTION;
-};
 
 const expectReadSide = (row: ReadRow): void => {
     const result = convertLegacyRichText(toStoredValue(row), { resolveMention: toResolveMention(row) });
@@ -40,13 +39,7 @@ const expectWriteSide = ({ written, writeDiagnostics = [], ...row }: WriteRow): 
     // Reflect.apply because a stored document can be any JSON, not only the open document type.
     const result: unknown = Reflect.apply(toLegacyRichText, undefined, [storedDocument, { columns: row.columns }]);
 
-    if (written === null) {
-        expect(result).toStrictEqual({ outcome: 'not-reversible', diagnostics: writeDiagnostics });
-    } else if (writeDiagnostics.length > 0) {
-        expect(result).toStrictEqual({ outcome: 'lossy', value: written, diagnostics: writeDiagnostics });
-    } else {
-        expect(result).toStrictEqual({ outcome: 'exact', value: written, diagnostics: writeDiagnostics });
-    }
+    expect(result).toStrictEqual(toExpectedWrite(written, writeDiagnostics));
 
     JSON.stringify(storedDocument, (key, value: unknown) => {
         if (SOURCE_TEXT_KEYS.includes(key) && typeof value === 'string' && value !== '') {

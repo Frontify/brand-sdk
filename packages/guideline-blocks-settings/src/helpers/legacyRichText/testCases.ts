@@ -6,9 +6,11 @@ import {
     type ConvertLegacyRichTextResult,
     type LegacyRichTextTree,
     type MentionLookup,
+    type ResolveMention,
     type ToLegacyPlainTextResult,
 } from './types';
 
+const UNKNOWN_MENTION: MentionLookup = { status: 'unknown' };
 const CASE_PATH_PATTERN = /^\.\/testCases\/(([^/]+)\/[^/]+\/[^/]+)\.json$/;
 
 // The rule list lives outside this repository, so its ids are copied here under the tag folder of their rows.
@@ -45,6 +47,9 @@ export type TestCaseRow = { id: string } & RowFile;
 export type ReadRow = TestCaseRow & ReadSide;
 export type WriteRow = TestCaseRow & WriteSide;
 type ExpectedRead = { outcome: ConvertOutcome; document: unknown; diagnostics: unknown[] };
+type ExpectedWrite =
+    | { outcome: 'exact' | 'lossy'; value: unknown[]; diagnostics: unknown[] }
+    | { outcome: 'not-reversible'; diagnostics: unknown[] };
 
 // The case files are this suite's own data, so a file that differs from its type fails the assertions that read it.
 const ROW_FILES = import.meta.glob<RowFile>('./testCases/*/*/*.json', { eager: true, import: 'default' });
@@ -63,7 +68,7 @@ const readCases = (files: Record<string, RowFile>): TestCaseRow[] => {
 };
 
 /** The value as the host stores it: a tree as its JSON text. */
-export const toStoredValue = ({ legacy }: ReadRow): string | null => {
+export const toStoredValue = ({ legacy }: Pick<ReadRow, 'legacy'>): string | null => {
     if (Array.isArray(legacy)) {
         return JSON.stringify(legacy);
     }
@@ -72,12 +77,35 @@ export const toStoredValue = ({ legacy }: ReadRow): string | null => {
 };
 
 /** What `convertLegacyRichText` gives for the row's read side; a refused value has no document. */
-export const toExpectedRead = ({ outcome, document, diagnostics = [] }: ReadRow): ExpectedRead => {
+export const toExpectedRead = (row: Pick<ReadRow, 'outcome' | 'document' | 'diagnostics'>): ExpectedRead => {
+    const { outcome, document, diagnostics = [] } = row;
     if (outcome === 'unsupported' || outcome === 'invalid') {
         return { outcome, document: null, diagnostics };
     }
 
     return { outcome: outcome ?? 'exact', document: { version: 1, blocks: document }, diagnostics };
+};
+
+/** What `toLegacyRichText` gives for a write side; a null tree means no tree, and diagnostics make it lossy. */
+export const toExpectedWrite = (written: unknown[] | null, diagnostics: unknown[]): ExpectedWrite => {
+    if (written === null) {
+        return { outcome: 'not-reversible', diagnostics };
+    }
+
+    if (diagnostics.length > 0) {
+        return { outcome: 'lossy', value: written, diagnostics };
+    }
+
+    return { outcome: 'exact', value: written, diagnostics };
+};
+
+/** Answers the row's mention lookup by mention id; an id not listed is unknown. */
+export const toResolveMention = ({ mentions }: Pick<ReadRow, 'mentions'>): ResolveMention | undefined => {
+    if (mentions === undefined) {
+        return undefined;
+    }
+
+    return (_kind, id) => mentions[id] ?? UNKNOWN_MENTION;
 };
 
 export const readRows = (): TestCaseRow[] => readCases(ROW_FILES);
