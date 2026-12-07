@@ -16,15 +16,15 @@ import {
     type LinkValue,
     type MentionInline,
     type MentionText,
-    type OfficialInline,
     type OpenRichTextDocument,
-    type ParagraphBlock,
     type ResolveMention,
     type RteText,
 } from './types';
 import { BASE_CHECK_INDENT, TEXT_MARK_KEYS, TEXT_STYLE_NAME_LIST, isReservedType } from './vocabulary';
 
 type Random = () => number;
+type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
+type OfficialInline = ParagraphBlock['children'][number];
 type ListBlock = Extract<RteBlock, { type: 'bulletList' | 'numberedList' }>;
 type ListItemBlock = ListBlock['children'][number];
 type CheckListBlock = Extract<RteBlock, { type: 'checkList' }>;
@@ -623,7 +623,7 @@ const DOCUMENTS = SEEDS.map((seed) => createDocument(createRandom(seed + DOCUMEN
 const EXACT_READ_SEEDS = SEEDS.filter((seed) => read(LEGACY_VALUES[seed - 1]).outcome === 'exact');
 const EXACT_WRITE_SEEDS = SEEDS.filter((seed) => write(DOCUMENTS[seed - 1]).outcome === 'exact');
 const EXACT_ROW_DOCUMENTS = readAllRows()
-    .filter((row) => row.legacy !== undefined && row.outcome === undefined)
+    .filter((row) => 'legacy' in row && row.legacy !== undefined && row.outcome === undefined)
     .map((row) => ({ id: row.id, document: { version: 1, blocks: row.document } }));
 
 describe('legacy rich text properties over generated legacy trees', () => {

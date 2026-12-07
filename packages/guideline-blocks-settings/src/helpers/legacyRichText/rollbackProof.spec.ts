@@ -115,7 +115,7 @@ const createCommentPlugins = (): PluginComposer => {
 const resolveFromDirectory: ResolveMention = (_kind, id) => {
     const mentionable = MENTIONABLES.find((candidate) => candidate.id === id);
     if (mentionable === undefined) {
-        return { status: 'unknown' };
+        return { status: 'unresolved' };
     }
 
     return { status: 'resolved', username: mentionable.name, name: mentionable.name };

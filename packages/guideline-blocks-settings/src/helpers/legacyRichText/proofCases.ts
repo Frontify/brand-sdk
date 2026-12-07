@@ -2,8 +2,8 @@
 
 /// <reference types="vite/client" />
 
-import { type TestCaseRow, readRows } from './testCases';
-import { type ConvertLegacyRichTextResult, type LegacyRichTextDiagnostic, type LegacyRichTextTree } from './types';
+import { type ReadRow, type TestCaseRow, type WriteRow, readRows } from './testCases';
+import { type LegacyRichTextDiagnostic } from './types';
 
 const PROOF_CASE_PATH_PATTERN = /^\.\/(proofCases\/.+)\.json$/;
 
@@ -15,10 +15,9 @@ export type ProofCaseFile = { rule: (typeof PROOF_RULE_IDS)[number]; description
 
 /** A proof row: `legacy` gives it a read side and `written` a write side, null for no tree; exact is left out. */
 type ProofRowFile = ProofCaseFile &
-    Pick<TestCaseRow, 'mentions' | 'document' | 'written'> & {
-        legacy?: string | LegacyRichTextTree;
-        outcome?: Exclude<ConvertLegacyRichTextResult['outcome'], 'exact'>;
-        diagnostics?: LegacyRichTextDiagnostic<string>[];
+    Pick<ReadRow, 'outcome' | 'document' | 'diagnostics' | 'mentions'> & {
+        legacy?: Exclude<ReadRow['legacy'], null>;
+        written?: WriteRow['written'];
         writeDiagnostics?: LegacyRichTextDiagnostic<string>[];
     };
 export type ProofRow = { id: string } & ProofRowFile;

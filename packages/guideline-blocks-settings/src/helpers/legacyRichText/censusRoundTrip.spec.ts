@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { readAllRows } from './proofCases';
-import { type TestCaseRow } from './testCases';
+import { type ReadRow, type WriteRow } from './testCases';
 import { type ConvertLegacyRichTextResult } from './types';
 
 const JSON_UNICODE_ESCAPE = String.raw`\u`;
@@ -16,7 +16,7 @@ const NORMALISATIONS = ['inline-edge-padding', 'text-style-p-leaf-merge', 'text-
 
 type CensusList = (typeof CENSUS_LISTS)[number];
 /** What the census reads of a row, shared by the converter rows and the proof rows. */
-type CensusRow = Pick<TestCaseRow, 'id' | 'legacy' | 'outcome' | 'written'>;
+type CensusRow = Pick<ReadRow, 'id' | 'outcome'> & Partial<Pick<ReadRow, 'legacy'> & Pick<WriteRow, 'written'>>;
 
 /** A feature of the production census and the row that covers it; `witness` is JSON the row's legacy value must hold. */
 type CensusEntry = { feature: string; row: string; witness: string } & (
