@@ -8,14 +8,7 @@ import {
     type ToLegacyPlainTextOptions,
     type ToLegacyPlainTextResult,
 } from './types';
-import {
-    LEGACY_CATEGORY_KEY,
-    LEGACY_ID_KEY,
-    LEGACY_MENTION_TYPE,
-    LEGACY_SAME_LINE_TYPES,
-    LINE_BREAK,
-    readMentionKind,
-} from './vocabulary';
+import { LEGACY_MENTION_TYPE, LEGACY_SAME_LINE_TYPES, LINE_BREAK, readMentionReference } from './vocabulary';
 
 type ElementReading = { kind: 'block' } | { kind: 'inline' } | { kind: 'mention'; text: string };
 
@@ -43,11 +36,10 @@ const readElement = (element: LegacyElement, mentionText: MentionText): ElementR
     }
 
     if (element.type === LEGACY_MENTION_TYPE) {
-        const id = element[LEGACY_ID_KEY];
-        const mentionKind = readMentionKind(element[LEGACY_CATEGORY_KEY]);
+        const reference = readMentionReference(element);
 
-        if ((typeof id === 'string' || typeof id === 'number') && mentionKind.status === 'known') {
-            return { kind: 'mention', text: mentionText(mentionKind.kind, String(id)) };
+        if (reference.status === 'known') {
+            return { kind: 'mention', text: mentionText(reference.kind, reference.id) };
         }
     }
 

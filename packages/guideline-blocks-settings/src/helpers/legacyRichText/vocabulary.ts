@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import {
+    type LegacyElement,
     type MentionInline,
     type NewFormatBlockType,
     type NewFormatInlineType,
@@ -16,7 +17,7 @@ export const LEGACY_BULLET_LIST_TYPE = 'ul';
 export const LEGACY_NUMBERED_LIST_TYPE = 'ol';
 export const LEGACY_LINK_TYPE = 'a';
 /** A link stored under the element type `link` instead of `a`. */
-const LEGACY_LINK_ELEMENT_TYPE = 'link';
+export const LEGACY_LINK_ELEMENT_TYPE = 'link';
 const LEGACY_EMOJI_TYPE = 'emoji';
 export const LEGACY_BUTTON_TYPE = 'button';
 export const LEGACY_MENTION_TYPE = 'mention';
@@ -46,6 +47,8 @@ export const LEGACY_TEXT_STYLE_KEY = 'textStyle';
 
 export const LINE_BREAK = '\n';
 export const BASE_CHECK_INDENT = 0;
+/** The deepest a check item may go below the one before it without skipping a level. */
+export const MAX_INDENT_STEP = 1;
 
 export const TEXT_MARK_KEYS = [
     'bold',
@@ -56,6 +59,26 @@ export const TEXT_MARK_KEYS = [
     'subscript',
     'superscript',
 ] satisfies readonly (keyof RteText)[];
+
+const SUPERSCRIPT_MARK = 'superscript';
+
+/** Legacy cannot show both scripts on one leaf, so a superscript beside a subscript is not kept. */
+export const isSuperscriptBesideSubscript = (key: string, subscript: unknown): boolean => {
+    return key === SUPERSCRIPT_MARK && subscript === true;
+};
+
+export const BLOCK_KEYS = ['type', 'children'];
+export const NEW_FORMAT_ALIGN_KEY = 'align';
+export const NEW_FORMAT_STYLE_KEY = 'style';
+export const NEW_FORMAT_START_KEY = 'start';
+export const NEW_FORMAT_CHECKED_KEY = 'checked';
+/** The keys of a text leaf that the new format declares, besides its text. */
+export const NEW_FORMAT_TEXT_KEYS = ['type', 'fontColor', 'link', ...TEXT_MARK_KEYS];
+
+// Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
+export const RESERVED_BLOCK_KEYS = [NEW_FORMAT_STYLE_KEY, NEW_FORMAT_START_KEY];
+export const RESERVED_CHECK_ITEM_KEYS = [...RESERVED_BLOCK_KEYS, NEW_FORMAT_CHECKED_KEY];
+export const RESERVED_TEXT_KEYS = ['children', ...NEW_FORMAT_TEXT_KEYS];
 
 // Every text style the new format has; a release that adds one fails typecheck here.
 const TEXT_STYLE_NAMES: Record<TextStyleName, true> = {
@@ -97,6 +120,7 @@ const NEW_FORMAT_INLINE_TYPES: Record<NewFormatInlineType, true> = {
 
 type LegacyMentionCategory = 'user' | 'group' | 'all';
 type MentionKindReading = { status: 'known'; kind: MentionInline['kind'] } | { status: 'unknown' };
+type MentionReference = { status: 'known'; id: string; kind: MentionInline['kind'] } | { status: 'unknown' };
 
 // A person has no kind in the new format, as in documents written before kinds existed.
 const KIND_BY_LEGACY_CATEGORY: Record<LegacyMentionCategory, MentionInline['kind']> = {
@@ -152,4 +176,16 @@ export const writeMentionCategory = (kind: unknown): LegacyMentionCategory | und
     }
 
     return undefined;
+};
+
+/** Reads a legacy mention's id and category; unknown when the id is neither text nor a number or the category is unknown. */
+export const readMentionReference = (element: LegacyElement): MentionReference => {
+    const id = element[LEGACY_ID_KEY];
+    const mentionKind = readMentionKind(element[LEGACY_CATEGORY_KEY]);
+
+    if ((typeof id !== 'string' && typeof id !== 'number') || mentionKind.status === 'unknown') {
+        return { status: 'unknown' };
+    }
+
+    return { status: 'known', id: String(id), kind: mentionKind.kind };
 };

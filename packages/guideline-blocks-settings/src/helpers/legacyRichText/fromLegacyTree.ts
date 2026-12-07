@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { readAlignment } from './alignment';
-import { copyValue, createCopyBudget, setOwn } from './copyValue';
+import { copyValue, createCopyBudget, isCopyBudgetExhausted, setOwn } from './copyValue';
 import { isLegacyText } from './legacyNode';
 import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
 import { appendInlineElement } from './mapLegacyInline';
@@ -28,6 +28,8 @@ import {
 import {
     ACTIVE_COLUMN_BREAK,
     BASE_CHECK_INDENT,
+    BLOCK_KEYS,
+    MAX_INDENT_STEP,
     LEGACY_ALIGN_KEY,
     LEGACY_BREAK_AFTER_COLUMN_KEY,
     LEGACY_BULLET_LIST_TYPE,
@@ -40,6 +42,8 @@ import {
     LEGACY_PARAGRAPH_TYPE,
     LEGACY_QUOTE_TYPE,
     LEGACY_SAME_LINE_TYPES,
+    RESERVED_BLOCK_KEYS,
+    RESERVED_CHECK_ITEM_KEYS,
     TEXT_STYLE_NAME_LIST,
 } from './vocabulary';
 
@@ -50,6 +54,10 @@ type FromLegacyTreeResult =
     | { status: 'reserved-type'; path: LegacyRichTextPath };
 
 type BlockPosition = 'topLevel' | 'nested';
+/** Where a legacy block sits: at the top level, inside a list item, or as a child of a list. */
+export type LegacyBlockPosition = BlockPosition | 'listChild';
+/** The parts of an element that decide whether the reader keeps it whole. */
+type WholeCandidate = { type: string; children: readonly unknown[] };
 type TextBlockSpec = { type: 'paragraph' } | { type: 'quote' } | { type: 'textStyle'; style: TextStyleName };
 type ListType = 'bulletList' | 'numberedList';
 type BlockEntry = { positions: readonly BlockPosition[] } & (
@@ -78,12 +86,6 @@ type CheckListFrame = { items: OpenBlock[]; itemChildren: OpenBlock[]; indent: n
 type CheckRunMapping = { status: 'mapped'; blocks: OpenBlock[]; nextIndex: number } | { status: 'limit-exceeded' };
 type TopLevelMapping = { status: 'mapped'; blocks: OpenBlock[] } | { status: 'limit-exceeded' };
 type ListItemChild = { kind: 'inline' } | { kind: 'element'; element: LegacyElement };
-
-const BLOCK_KEYS = ['type', 'children'];
-
-// Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
-const RESERVED_BLOCK_KEYS = ['style', 'start'];
-const RESERVED_CHECK_ITEM_KEYS = [...RESERVED_BLOCK_KEYS, 'checked'];
 
 const DEFAULT_BLOCK_STYLE = LEGACY_PARAGRAPH_TYPE;
 const QUOTE_BLOCK_STYLE = LEGACY_QUOTE_TYPE;
@@ -209,7 +211,7 @@ const readListItemChild = (node: LegacyNode): ListItemChild => {
     return { kind: 'element', element: node };
 };
 
-const readBlockEntry = (element: LegacyElement, position: BlockPosition): BlockEntry | undefined => {
+const readBlockEntry = (element: WholeCandidate, position: BlockPosition): BlockEntry | undefined => {
     const entry = BLOCK_ENTRIES.get(element.type);
     if (entry === undefined || !entry.positions.includes(position)) {
         return undefined;
@@ -218,8 +220,23 @@ const readBlockEntry = (element: LegacyElement, position: BlockPosition): BlockE
     return entry;
 };
 
-const isEmptyList = (entry: BlockEntry, element: LegacyElement): boolean => {
+const isEmptyList = (entry: BlockEntry, element: WholeCandidate): boolean => {
     return entry.kind === 'list' && element.children.length === 0;
+};
+
+/** Whether the reader keeps an element at this position whole, rather than mapping it to a block. */
+export const isKeptWholeAt = (element: WholeCandidate, position: LegacyBlockPosition): boolean => {
+    switch (position) {
+        case 'topLevel':
+            return element.type !== LEGACY_CHECKBOX_ITEM_TYPE && readBlockEntry(element, position) === undefined;
+        case 'nested': {
+            const entry = readBlockEntry(element, position);
+
+            return entry === undefined || isEmptyList(entry, element);
+        }
+        case 'listChild':
+            return element.type !== LEGACY_LIST_ITEM_TYPE;
+    }
 };
 
 const mapBlock = (entry: BlockEntry, element: LegacyElement, options: BlockOptions): OpenNode => {
@@ -285,8 +302,6 @@ const mapListItem = (element: LegacyElement, path: LegacyRichTextPath, context: 
 const mapListItemElement = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock => {
     const entry = readBlockEntry(element, 'nested');
     if (entry === undefined || isEmptyList(entry, element)) {
-        report(context, 'unknown-element', path);
-
         return keepWhole(element, path, context);
     }
 
@@ -320,7 +335,6 @@ const mapList = (element: LegacyElement, listType: ListType, options: BlockOptio
         } else if (child.type === LEGACY_LIST_ITEM_TYPE) {
             children.push(mapListItem(child, childPath, context));
         } else {
-            report(context, 'unknown-element', childPath);
             children.push(keepWhole(child, childPath, context));
         }
     }
@@ -342,13 +356,11 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
         acceptedKeys.push(LEGACY_INDENT_KEY);
     }
 
-    if (checked === true) {
-        node.checked = true;
+    if (typeof checked === 'boolean') {
         acceptedKeys.push(LEGACY_CHECKED_KEY);
-    }
-
-    if (checked === false) {
-        acceptedKeys.push(LEGACY_CHECKED_KEY);
+        if (checked) {
+            node.checked = true;
+        }
     }
 
     const breaksColumn = startsNewColumn(element, 'topLevel');
@@ -421,7 +433,7 @@ const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: Mapp
                 const items: OpenBlock[] = [item.node];
                 frame.itemChildren.push({ type: 'checkList', children: items });
 
-                if (item.indent - frame.indent > 1) {
+                if (item.indent - frame.indent > MAX_INDENT_STEP) {
                     report(context, 'indent-jump', path);
                 }
 
@@ -445,15 +457,12 @@ const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: Mapp
 const mapTopLevelBlock = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock[] => {
     const entry = readBlockEntry(element, 'topLevel');
     if (entry === undefined) {
-        report(context, 'unknown-element', path);
-
         return [keepWhole(element, path, context)];
     }
 
     const blocks: OpenBlock[] = [];
     if (isEmptyList(entry, element)) {
         // The legacy view still draws an empty list's box, and with it the list's column break.
-        report(context, 'unknown-element', path);
         blocks.push(keepWhole(element, path, context));
     } else {
         blocks.push(mapBlock(entry, element, { path, position: 'topLevel', context }));
@@ -507,7 +516,7 @@ export const fromLegacyTree = (tree: LegacyRichTextTree, options: FromLegacyTree
         resolveMention: options.resolveMention,
     };
     const mapping = mapTopLevel(tree, context);
-    if (mapping.status === 'limit-exceeded' || context.copyBudget.remaining < 0) {
+    if (mapping.status === 'limit-exceeded' || isCopyBudgetExhausted(context.copyBudget)) {
         return { status: 'limit-exceeded' };
     }
 

@@ -29,12 +29,9 @@ export const chargeCopyBudget = (budget: CopyBudget, count: number): boolean => 
     return budget.remaining >= 0;
 };
 
-/**
- * Copies a tree of plain data, such as a parsed document, so the copy is bounded by the size of that tree.
- * It does not guard against shared or cyclic references.
- */
-export const copyValueUnbounded = (value: unknown): unknown => {
-    return copyValue(value, createCopyBudget(Number.POSITIVE_INFINITY));
+/** Whether a conversion asked for more copies than the budget allows. */
+export const isCopyBudgetExhausted = (budget: CopyBudget): boolean => {
+    return budget.remaining < 0;
 };
 
 /**

@@ -4,27 +4,27 @@ import { type RteBlock, type RteDocument, validateDocument } from '@frontify/fon
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
-import { readProofRows } from './proofCases';
-import { readRows } from './testCases';
+import { readAllRows } from './proofCases';
 import { toLegacyPlainText } from './toLegacyPlainText';
 import { toLegacyRichText } from './toLegacyRichText';
 import {
     type Alignment,
     type LegacyElement,
     type LegacyNode,
+    type LegacyRichTextDiagnostic,
     type LegacyRichTextTree,
     type LinkValue,
     type MentionInline,
     type MentionText,
-    type OfficialInline,
     type OpenRichTextDocument,
-    type ParagraphBlock,
     type ResolveMention,
     type RteText,
 } from './types';
-import { TEXT_MARK_KEYS, TEXT_STYLE_NAME_LIST, isReservedType } from './vocabulary';
+import { BASE_CHECK_INDENT, TEXT_MARK_KEYS, TEXT_STYLE_NAME_LIST, isReservedType } from './vocabulary';
 
 type Random = () => number;
+type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
+type OfficialInline = ParagraphBlock['children'][number];
 type ListBlock = Extract<RteBlock, { type: 'bulletList' | 'numberedList' }>;
 type ListItemBlock = ListBlock['children'][number];
 type CheckListBlock = Extract<RteBlock, { type: 'checkList' }>;
@@ -56,7 +56,8 @@ const LEGACY_TARGETS = ['_blank', '_self', '_new', '_top', undefined];
 const LEGACY_BUTTON_STYLES = ['primary', 'secondary', 'tertiary', undefined];
 const LINK_APPEARANCES = ['primary', 'secondary', 'tertiary', undefined] as const;
 const SAFE_URLS = ['https://example.com/a', '/relative/path', 'mailto:info@example.com', 'tel:+41445520222'];
-const UNSAFE_URL = 'javascript:alert(1)';
+const UNSAFE_SCHEME = 'javascript:';
+const UNSAFE_URL = `${UNSAFE_SCHEME}alert(1)`;
 const LEGACY_MENTION_CATEGORIES = ['user', 'group', 'all'];
 const LEGACY_MENTION_IDS = ['user-1', 7, 'group-2'];
 const LEGACY_MENTION_VALUE = 'Ada Lovelace';
@@ -93,6 +94,45 @@ const ODDS = {
     link: 0.25,
 } as const;
 
+type Weighted<TKind extends string> = { kind: TKind; weight: number };
+
+const WEIGHT_TOTAL = 100;
+
+/** The chance in percent of each kind, in the order the roll walks them; each table adds up to WEIGHT_TOTAL. */
+const LEGACY_INLINE_NODE_WEIGHTS = [
+    { kind: 'leaf', weight: 62 },
+    { kind: 'anchor', weight: 12 },
+    { kind: 'button', weight: 12 },
+    { kind: 'mention', weight: 9 },
+    { kind: 'emptyLeaf', weight: 5 },
+] as const;
+const LEGACY_LIST_ITEM_WEIGHTS = [
+    { kind: 'inline', weight: 20 },
+    { kind: 'textBlock', weight: 30 },
+    { kind: 'textBlockWithSublist', weight: 30 },
+    { kind: 'textBlock', weight: 20 },
+] as const;
+const LEGACY_BLOCK_WEIGHTS = [
+    { kind: 'emptyList', weight: 4 },
+    { kind: 'paragraph', weight: 26 },
+    { kind: 'textStyle', weight: 15 },
+    { kind: 'quote', weight: 10 },
+    { kind: 'list', weight: 25 },
+    { kind: 'checkRun', weight: 20 },
+] as const;
+const INLINE_WEIGHTS = [
+    { kind: 'break', weight: 15 },
+    { kind: 'mention', weight: 15 },
+    { kind: 'text', weight: 70 },
+] as const;
+const BLOCK_WEIGHTS = [
+    { kind: 'paragraph', weight: 30 },
+    { kind: 'textStyle', weight: 15 },
+    { kind: 'quote', weight: 10 },
+    { kind: 'list', weight: 25 },
+    { kind: 'checkList', weight: 20 },
+] as const;
+
 const resolveEveryMention: ResolveMention = (_kind, id) => ({ status: 'resolved', username: `@${id}`, name: id });
 
 const mentionText: MentionText = (kind, id) => `${kind}:${id}`;
@@ -114,6 +154,20 @@ const chance = (random: Random, probability: number): boolean => random() < prob
 const pick = <TItem>(random: Random, items: readonly TItem[]): TItem => items[Math.floor(random() * items.length)];
 
 const integer = (random: Random, min: number, max: number): number => min + Math.floor(random() * (max - min + 1));
+
+const pickWeighted = <TKind extends string>(random: Random, weights: readonly Weighted<TKind>[]): TKind => {
+    const roll = random() * WEIGHT_TOTAL;
+    let upperBound = 0;
+
+    for (const { kind, weight } of weights) {
+        upperBound += weight;
+        if (roll < upperBound) {
+            return kind;
+        }
+    }
+
+    throw new Error(`The weights do not add up to ${WEIGHT_TOTAL}`);
+};
 
 const createText = (random: Random, separators: readonly string[]): string => {
     const words = Array.from({ length: integer(random, 1, 3) }, () => pick(random, WORDS));
@@ -211,25 +265,23 @@ const createLegacyMention = (random: Random): LegacyElement => ({
 });
 
 const createLegacyInlineNode = (random: Random): LegacyNode => {
-    const roll = random();
-
-    if (roll < 0.62) {
-        return createLegacyLeaf(random);
+    switch (pickWeighted(random, LEGACY_INLINE_NODE_WEIGHTS)) {
+        case 'leaf': {
+            return createLegacyLeaf(random);
+        }
+        case 'anchor': {
+            return createLegacyAnchor(random);
+        }
+        case 'button': {
+            return createLegacyButton(random);
+        }
+        case 'mention': {
+            return createLegacyMention(random);
+        }
+        case 'emptyLeaf': {
+            return { text: '' };
+        }
     }
-
-    if (roll < 0.74) {
-        return createLegacyAnchor(random);
-    }
-
-    if (roll < 0.86) {
-        return createLegacyButton(random);
-    }
-
-    if (roll < 0.95) {
-        return createLegacyMention(random);
-    }
-
-    return { text: '' };
 };
 
 const createLegacyInline = (random: Random): LegacyNode[] => {
@@ -248,23 +300,34 @@ const createLegacyTextBlock = (random: Random, type: string): LegacyElement => {
 const createLegacyList = (random: Random, depth: number): LegacyElement => {
     const items: LegacyElement[] = [];
 
-    for (let index = 0; index < integer(random, 1, 2); index++) {
+    const count = integer(random, 1, 2);
+
+    for (let index = 0; index < count; index++) {
         const children: LegacyNode[] = [];
-        const roll = random();
+        const kind = pickWeighted(random, LEGACY_LIST_ITEM_WEIGHTS);
 
         if (chance(random, ODDS.emptyListItem)) {
             items.push({ type: 'li', children });
             continue;
         }
 
-        if (roll < 0.2) {
-            children.push(...createLegacyInline(random));
-        } else {
-            children.push(createLegacyTextBlock(random, 'lic'));
-        }
+        switch (kind) {
+            case 'inline': {
+                children.push(...createLegacyInline(random));
+                break;
+            }
+            case 'textBlock': {
+                children.push(createLegacyTextBlock(random, 'lic'));
+                break;
+            }
+            case 'textBlockWithSublist': {
+                children.push(createLegacyTextBlock(random, 'lic'));
+                if (depth < MAX_LIST_DEPTH) {
+                    children.push(createLegacyList(random, depth + 1));
+                }
 
-        if (roll >= 0.5 && roll < 0.8 && depth < MAX_LIST_DEPTH) {
-            children.push(createLegacyList(random, depth + 1));
+                break;
+            }
         }
 
         items.push({ type: 'li', children });
@@ -274,11 +337,21 @@ const createLegacyList = (random: Random, depth: number): LegacyElement => {
 };
 
 const createLegacyCheckRun = (random: Random): LegacyElement[] => {
-    return Array.from({ length: integer(random, 1, 4) }, () => {
-        const item: LegacyElement = { type: 'checkbox-item', children: createLegacyInline(random) };
+    const length = integer(random, 1, 4);
+    const items: LegacyElement[] = [];
+    let previousIndent = BASE_CHECK_INDENT;
 
-        if (chance(random, ODDS.indent)) {
-            item.indent = integer(random, 1, MAX_INDENT);
+    for (let index = 0; index < length; index++) {
+        const item: LegacyElement = { type: 'checkbox-item', children: createLegacyInline(random) };
+        let indent = BASE_CHECK_INDENT;
+
+        // The reader accepts an item at most one level deeper than the item before it, and the first at the base.
+        if (index > 0 && chance(random, ODDS.indent)) {
+            indent = integer(random, BASE_CHECK_INDENT, Math.min(previousIndent + 1, MAX_INDENT));
+        }
+
+        if (indent > BASE_CHECK_INDENT) {
+            item.indent = indent;
         }
 
         if (chance(random, ODDS.checked)) {
@@ -289,40 +362,42 @@ const createLegacyCheckRun = (random: Random): LegacyElement[] => {
             item.align = pick(random, LEGACY_ALIGNMENTS);
         }
 
-        return item;
-    });
+        items.push(item);
+        previousIndent = indent;
+    }
+
+    return items;
 };
 
 const createLegacyBlocks = (random: Random): LegacyElement[] => {
-    const roll = random();
-
-    if (roll < 0.04) {
-        return [{ type: pick(random, LEGACY_LIST_TYPES), children: [] }];
+    switch (pickWeighted(random, LEGACY_BLOCK_WEIGHTS)) {
+        case 'emptyList': {
+            return [{ type: pick(random, LEGACY_LIST_TYPES), children: [] }];
+        }
+        case 'paragraph': {
+            return [createLegacyTextBlock(random, 'p')];
+        }
+        case 'textStyle': {
+            return [createLegacyTextBlock(random, pick(random, TEXT_STYLE_NAME_LIST))];
+        }
+        case 'quote': {
+            return [createLegacyTextBlock(random, 'quote')];
+        }
+        case 'list': {
+            return [createLegacyList(random, 0)];
+        }
+        case 'checkRun': {
+            return createLegacyCheckRun(random);
+        }
     }
-
-    if (roll < 0.3) {
-        return [createLegacyTextBlock(random, 'p')];
-    }
-
-    if (roll < 0.45) {
-        return [createLegacyTextBlock(random, pick(random, TEXT_STYLE_NAME_LIST))];
-    }
-
-    if (roll < 0.55) {
-        return [createLegacyTextBlock(random, 'quote')];
-    }
-
-    if (roll < 0.8) {
-        return [createLegacyList(random, 0)];
-    }
-
-    return createLegacyCheckRun(random);
 };
 
 const createLegacyTree = (random: Random): LegacyRichTextTree => {
     const tree: LegacyRichTextTree = [];
 
-    for (let index = 0; index < integer(random, 1, 4); index++) {
+    const count = integer(random, 1, 4);
+
+    for (let index = 0; index < count; index++) {
         const blocks = createLegacyBlocks(random);
 
         if (chance(random, ODDS.columnBreak)) {
@@ -337,9 +412,12 @@ const createLegacyTree = (random: Random): LegacyRichTextTree => {
 
 const createLink = (random: Random): LinkValue => {
     const appearance = pick(random, LINK_APPEARANCES);
-    let link: LinkValue = { href: pick(random, SAFE_URLS) };
-    if (appearance !== undefined) {
-        link = { href: link.href, appearance };
+    const href = pick(random, SAFE_URLS);
+    let link: LinkValue;
+    if (appearance === undefined) {
+        link = { href };
+    } else {
+        link = { href, appearance };
     }
 
     if (chance(random, ODDS.newTab)) {
@@ -381,35 +459,45 @@ const createMention = (random: Random): MentionInline => {
     return mention;
 };
 
+const toggleBold = (formatting: FormattedText): void => {
+    if (formatting.bold === true) {
+        delete formatting.bold;
+    } else {
+        formatting.bold = true;
+    }
+};
+
 /** Text runs, breaks and mentions as the reader gives them: no empty run and no two neighbouring runs alike. */
 const createInline = (random: Random): OfficialInline[] => {
     const inline: OfficialInline[] = [];
     let previousFormatting: string | undefined;
 
-    for (let index = 0; index < integer(random, 0, 4); index++) {
-        const roll = random();
+    const count = integer(random, 0, 4);
 
-        if (roll < 0.15) {
-            inline.push({ type: 'break' });
-            previousFormatting = undefined;
-            continue;
+    for (let index = 0; index < count; index++) {
+        switch (pickWeighted(random, INLINE_WEIGHTS)) {
+            case 'break': {
+                inline.push({ type: 'break' });
+                previousFormatting = undefined;
+                break;
+            }
+            case 'mention': {
+                inline.push(createMention(random));
+                previousFormatting = undefined;
+                break;
+            }
+            case 'text': {
+                const formatting = createFormatting(random);
+                const repeatsPrevious = JSON.stringify(formatting) === previousFormatting;
+                if (repeatsPrevious) {
+                    toggleBold(formatting);
+                }
+
+                inline.push({ text: createText(random, [' ']), ...formatting });
+                previousFormatting = JSON.stringify(formatting);
+                break;
+            }
         }
-
-        if (roll < 0.3) {
-            inline.push(createMention(random));
-            previousFormatting = undefined;
-            continue;
-        }
-
-        const formatting = createFormatting(random);
-        if (JSON.stringify(formatting) === previousFormatting && formatting.bold === true) {
-            delete formatting.bold;
-        } else if (JSON.stringify(formatting) === previousFormatting) {
-            formatting.bold = true;
-        }
-
-        inline.push({ text: createText(random, [' ']), ...formatting });
-        previousFormatting = JSON.stringify(formatting);
     }
 
     return inline;
@@ -455,32 +543,32 @@ const createCheckList = (random: Random, depth: number): CheckListBlock => {
 };
 
 const createBlock = (random: Random): RteBlock => {
-    const roll = random();
-
-    if (roll < 0.3) {
-        return createParagraph(random);
+    switch (pickWeighted(random, BLOCK_WEIGHTS)) {
+        case 'paragraph': {
+            return createParagraph(random);
+        }
+        case 'textStyle': {
+            return { ...createParagraph(random), type: 'textStyle', style: pick(random, TEXT_STYLE_NAME_LIST) };
+        }
+        case 'quote': {
+            return { ...createParagraph(random), type: 'quote' };
+        }
+        case 'list': {
+            return createList(random, 0);
+        }
+        case 'checkList': {
+            return createCheckList(random, 0);
+        }
     }
-
-    if (roll < 0.45) {
-        return { ...createParagraph(random), type: 'textStyle', style: pick(random, TEXT_STYLE_NAME_LIST) };
-    }
-
-    if (roll < 0.55) {
-        return { ...createParagraph(random), type: 'quote' };
-    }
-
-    if (roll < 0.8) {
-        return createList(random, 0);
-    }
-
-    return createCheckList(random, 0);
 };
 
 /** A document in the form the reader gives: no two check lists in a row, a column break only between blocks. */
 const createDocument = (random: Random): RteDocument => {
     const blocks: RteBlock[] = [];
 
-    for (let index = 0; index < integer(random, 1, 4); index++) {
+    const count = integer(random, 1, 4);
+
+    for (let index = 0; index < count; index++) {
         const block = createBlock(random);
         const previous: RteBlock | undefined = blocks[blocks.length - 1];
         if (previous?.type === 'checkList' && block.type === 'checkList') {
@@ -521,11 +609,21 @@ const read = (value: string) => convertLegacyRichText(value, { resolveMention: r
 
 const write = (document: OpenRichTextDocument) => toLegacyRichText(document, { columns: COLUMNS_FOR_EVERY_BREAK });
 
+const expectNumericPaths = (diagnostics: LegacyRichTextDiagnostic<string>[]): void => {
+    for (const diagnostic of diagnostics) {
+        for (const element of diagnostic.path) {
+            expect(typeof element).toBe('number');
+        }
+    }
+};
+
 const SEEDS = Array.from({ length: SEED_COUNT }, (_, index) => index + 1);
 const LEGACY_VALUES = SEEDS.map((seed) => JSON.stringify(createLegacyTree(createRandom(seed))));
 const DOCUMENTS = SEEDS.map((seed) => createDocument(createRandom(seed + DOCUMENT_SEED_OFFSET)));
-const EXACT_ROW_DOCUMENTS = [...readRows(), ...readProofRows()]
-    .filter((row) => row.legacy !== undefined && row.outcome === undefined)
+const EXACT_READ_SEEDS = SEEDS.filter((seed) => read(LEGACY_VALUES[seed - 1]).outcome === 'exact');
+const EXACT_WRITE_SEEDS = SEEDS.filter((seed) => write(DOCUMENTS[seed - 1]).outcome === 'exact');
+const EXACT_ROW_DOCUMENTS = readAllRows()
+    .filter((row) => 'legacy' in row && row.legacy !== undefined && row.outcome === undefined)
     .map((row) => ({ id: row.id, document: { version: 1, blocks: row.document } }));
 
 describe('legacy rich text properties over generated legacy trees', () => {
@@ -542,67 +640,87 @@ describe('legacy rich text properties over generated legacy trees', () => {
         }
     });
 
-    it.each(SEEDS)(
+    it.each(EXACT_READ_SEEDS)(
         'should write the exact read of seed %i in a normal form that reads and writes to itself',
         (seed) => {
             const converted = read(LEGACY_VALUES[seed - 1]);
             if (converted.outcome !== 'exact') {
-                return;
+                expect.unreachable(`The read of seed ${seed} is ${converted.outcome}`);
             }
 
             const written = write(converted.document);
-            expect(written.outcome).toBe('exact');
-            if (written.outcome === 'not-reversible') {
-                return;
+            if (written.outcome !== 'exact') {
+                expect.unreachable(`The write of the read of seed ${seed} is ${written.outcome}`);
             }
 
             const reread = read(JSON.stringify(written.value));
-            expect(reread.outcome).toBe('exact');
             if (reread.outcome !== 'exact') {
-                return;
+                expect.unreachable(`The read of the write of seed ${seed} is ${reread.outcome}`);
             }
 
             expect(write(reread.document)).toStrictEqual(written);
         },
     );
 
-    it.each(SEEDS)('should read the tree of seed %i, when exact, as a valid document of known types', (seed) => {
+    it.each(EXACT_READ_SEEDS)('should read the tree of seed %i as a valid document of known types', (seed) => {
         const converted = read(LEGACY_VALUES[seed - 1]);
         if (converted.outcome !== 'exact') {
-            return;
+            expect.unreachable(`The read of seed ${seed} is ${converted.outcome}`);
         }
 
         expectValidDocument(converted.document);
     });
 
-    it('should read enough generated trees exactly for the properties to hold over many of them', () => {
-        const exactCount = LEGACY_VALUES.filter((value) => read(value).outcome === 'exact').length;
+    it.each(SEEDS)('should leave the unsafe scheme out of the read of the tree of seed %i', (seed) => {
+        expect(JSON.stringify(read(LEGACY_VALUES[seed - 1]))).not.toContain(UNSAFE_SCHEME);
+    });
 
-        expect(exactCount).toBeGreaterThanOrEqual(MIN_EXACT_COUNT);
+    it.each(SEEDS)('should leave the unsafe scheme out of the write of the read of the tree of seed %i', (seed) => {
+        const converted = read(LEGACY_VALUES[seed - 1]);
+        if (converted.document === null) {
+            return;
+        }
+
+        expect(JSON.stringify(write(converted.document))).not.toContain(UNSAFE_SCHEME);
+    });
+
+    it.each(SEEDS)('should give only numbers in the diagnostic paths of the read and write of seed %i', (seed) => {
+        const converted = read(LEGACY_VALUES[seed - 1]);
+
+        expectNumericPaths(converted.diagnostics);
+        if (converted.document !== null) {
+            expectNumericPaths(write(converted.document).diagnostics);
+        }
+    });
+
+    it('should read enough generated trees exactly for the properties to hold over many of them', () => {
+        expect(EXACT_READ_SEEDS.length).toBeGreaterThanOrEqual(MIN_EXACT_COUNT);
     });
 });
 
 describe('legacy rich text properties over generated documents', () => {
-    it.each(SEEDS)('should write the document of seed %i the same way twice', (seed) => {
-        const document = DOCUMENTS[seed - 1];
+    it.each(EXACT_WRITE_SEEDS)(
+        'should read the exact write of the document of seed %i back as the document',
+        (seed) => {
+            const document = DOCUMENTS[seed - 1];
+            const written = write(document);
+            if (written.outcome !== 'exact') {
+                expect.unreachable(`The write of the document of seed ${seed} is ${written.outcome}`);
+            }
 
-        expect(JSON.stringify(write(document))).toBe(JSON.stringify(write(document)));
-    });
+            expect(read(JSON.stringify(written.value))).toStrictEqual({ outcome: 'exact', document, diagnostics: [] });
+        },
+    );
 
-    it.each(SEEDS)('should read the exact write of the document of seed %i back as the document', (seed) => {
-        const document = DOCUMENTS[seed - 1];
-        const written = write(document);
-        if (written.outcome !== 'exact') {
-            return;
-        }
-
-        expect(read(JSON.stringify(written.value))).toStrictEqual({ outcome: 'exact', document, diagnostics: [] });
-    });
+    it.each(SEEDS)(
+        'should give only numbers in the diagnostic paths of the write of the document of seed %i',
+        (seed) => {
+            expectNumericPaths(write(DOCUMENTS[seed - 1]).diagnostics);
+        },
+    );
 
     it('should write enough generated documents exactly for the properties to hold over many of them', () => {
-        const exactCount = DOCUMENTS.filter((document) => write(document).outcome === 'exact').length;
-
-        expect(exactCount).toBeGreaterThanOrEqual(MIN_EXACT_COUNT);
+        expect(EXACT_WRITE_SEEDS.length).toBeGreaterThanOrEqual(MIN_EXACT_COUNT);
     });
 });
 

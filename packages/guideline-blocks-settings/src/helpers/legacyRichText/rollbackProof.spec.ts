@@ -115,7 +115,7 @@ const createCommentPlugins = (): PluginComposer => {
 const resolveFromDirectory: ResolveMention = (_kind, id) => {
     const mentionable = MENTIONABLES.find((candidate) => candidate.id === id);
     if (mentionable === undefined) {
-        return { status: 'unknown' };
+        return { status: 'unresolved' };
     }
 
     return { status: 'resolved', username: mentionable.name, name: mentionable.name };
@@ -156,78 +156,63 @@ const writtenTree = (tree: LegacyRichTextTree): LegacyRichTextTree => {
     return written.value;
 };
 
-// Mirrors the server, which notifies the users a comment mentions.
-const extractMentionedUserIds = (tree: LegacyNode[]): unknown[] => {
-    const ids: unknown[] = [];
+type MentionElement = LegacyElement & { type: typeof MENTION_TYPE };
 
-    for (const node of tree) {
-        if (isLegacyText(node)) {
-            continue;
+const isMention = (node: LegacyNode): node is MentionElement => !isLegacyText(node) && node.type === MENTION_TYPE;
+
+/** The nodes in document order, where a mention is one node and its empty leaf is left out. */
+const flattenNodes = (tree: LegacyNode[]): LegacyNode[] => {
+    return tree.flatMap((node) => {
+        if (isLegacyText(node) || isMention(node)) {
+            return [node];
         }
 
-        if (node.type === MENTION_TYPE && node.category === MentionableCategory.USER) {
-            ids.push(node.id);
-        }
-
-        ids.push(...extractMentionedUserIds(node.children));
-    }
-
-    return ids;
+        return [node, ...flattenNodes(node.children)];
+    });
 };
 
-const collectPlainTextParts = (tree: LegacyNode[]): string[] => {
-    const parts: string[] = [];
-
-    for (const node of tree) {
-        if (isLegacyText(node)) {
-            parts.push(node.text);
-        } else if (node.type === MENTION_TYPE) {
-            parts.push(`@${String(node.value)}`);
-        } else {
-            parts.push(...collectPlainTextParts(node.children));
-        }
-    }
-
-    return parts;
+// Mirrors the server, which notifies the users a comment mentions.
+const extractMentionedUserIds = (tree: LegacyNode[]): unknown[] => {
+    return flattenNodes(tree)
+        .filter(isMention)
+        .filter((node) => node.category === MentionableCategory.USER)
+        .map((node) => node.id);
 };
 
 // Mirrors the server, which writes the plain text of a comment into notifications.
 const serializeToPlainText = (tree: LegacyNode[]): string => {
-    return collectPlainTextParts(tree).join(PLAIN_TEXT_SEPARATOR).trim();
+    const parts = flattenNodes(tree).flatMap((node) => {
+        if (isLegacyText(node)) {
+            return [node.text];
+        }
+
+        if (isMention(node)) {
+            return [`@${String(node.value)}`];
+        }
+
+        return [];
+    });
+
+    return parts.join(PLAIN_TEXT_SEPARATOR).trim();
 };
 
 /** The values of the mentions, which the display shows as their text. */
 const collectMentionValues = (tree: LegacyNode[]): unknown[] => {
-    const values: unknown[] = [];
-
-    for (const node of tree) {
-        if (isLegacyText(node)) {
-            continue;
-        }
-
-        if (node.type === MENTION_TYPE) {
-            values.push(node.value);
-        }
-
-        values.push(...collectMentionValues(node.children));
-    }
-
-    return values;
+    return flattenNodes(tree)
+        .filter(isMention)
+        .map((node) => node.value);
 };
 
 /** The lines of the text leaves outside mentions, which the display shows as written. */
 const collectShownLines = (tree: LegacyNode[]): string[] => {
-    const lines: string[] = [];
+    return flattenNodes(tree)
+        .filter(isLegacyText)
+        .flatMap((node) => node.text.split(LINE_BREAK))
+        .filter((line) => line !== '');
+};
 
-    for (const node of tree) {
-        if (isLegacyText(node)) {
-            lines.push(...node.text.split(LINE_BREAK).filter((line) => line !== ''));
-        } else if (node.type !== MENTION_TYPE) {
-            lines.push(...collectShownLines(node.children));
-        }
-    }
-
-    return lines;
+const toLegacyHtml = (tree: LegacyRichTextTree): Promise<string> => {
+    return serializeRawToHtmlAsync(JSON.stringify(tree), createCommentPlugins());
 };
 
 const renderCommentEditor = (id: string, tree: LegacyRichTextTree): Mock<ValueChanged> => {
@@ -267,127 +252,129 @@ describe('rollback of comments to the legacy editor', () => {
         expect(LEAF_SPLIT_CASE).toBeDefined();
     });
 
-    for (const { id, description, stored, convertOutcome, toLegacyOutcome } of ROLLBACK_CASES) {
-        it(`should convert ${description} as ${convertOutcome} and write it back as ${toLegacyOutcome} (a) (${id})`, () => {
-            const converted = convertStored(stored);
+    describe('convert and write outcomes', () => {
+        for (const { id, description, stored, convertOutcome, toLegacyOutcome } of ROLLBACK_CASES) {
+            it(`should convert ${description} as ${convertOutcome} and write it back as ${toLegacyOutcome} (${id})`, () => {
+                const converted = convertStored(stored);
 
-            expect(converted.outcome).toBe(convertOutcome);
-            expect(writeBack(converted).outcome).toBe(toLegacyOutcome);
-        });
-    }
-
-    for (const { id, document, written } of DOCUMENT_ROLLBACK_CASES) {
-        it(`should write the document exactly as the written tree and read that back as the document (a) (${id})`, () => {
-            expect(toLegacyRichText({ version: 1, blocks: document })).toStrictEqual({
-                outcome: 'exact',
-                value: written,
-                diagnostics: [],
+                expect(converted.outcome).toBe(convertOutcome);
+                expect(writeBack(converted).outcome).toBe(toLegacyOutcome);
             });
-            expect(convertStored(written)).toStrictEqual({
-                outcome: 'exact',
-                document: { version: 1, blocks: document },
-                diagnostics: [],
-            });
-        });
-    }
-
-    for (const { id, description, stored } of NON_EMPTY_CASES) {
-        it(`should show ${description} in the legacy display as the original does (b) (${id})`, async () => {
-            const originalHtml = await serializeRawToHtmlAsync(JSON.stringify(stored), createCommentPlugins());
-            const writtenHtml = await serializeRawToHtmlAsync(
-                JSON.stringify(writtenTree(stored)),
-                createCommentPlugins(),
-            );
-
-            expect(writtenHtml).not.toBe('');
-            expect(writtenHtml).toBe(originalHtml);
-            for (const line of collectShownLines(stored)) {
-                expect(writtenHtml).toContain(line);
-            }
-        });
-    }
-
-    for (const { id, description, stored } of EMPTY_CASES) {
-        it(`should show ${description} in the legacy display as nothing, as the original does (b) (${id})`, async () => {
-            const originalHtml = await serializeRawToHtmlAsync(JSON.stringify(stored), createCommentPlugins());
-            const writtenHtml = await serializeRawToHtmlAsync(
-                JSON.stringify(writtenTree(stored)),
-                createCommentPlugins(),
-            );
-
-            expect(originalHtml).toBe('');
-            expect(writtenHtml).toBe(originalHtml);
-        });
-    }
-
-    for (const { id, written } of DOCUMENT_ROLLBACK_CASES) {
-        it(`should show the written tree in the legacy display with its text and mentions (b) (${id})`, async () => {
-            const writtenHtml = await serializeRawToHtmlAsync(JSON.stringify(written), createCommentPlugins());
-            const mentionValues = collectMentionValues(written);
-
-            expect(writtenHtml).not.toBe('');
-            expect(mentionValues).not.toEqual([]);
-            for (const shown of [...collectShownLines(written), ...mentionValues]) {
-                expect(writtenHtml).toContain(shown);
-            }
-        });
-    }
-
-    it('should report the padded tree for a mention without empty leaves in the legacy comment editor (c)', async () => {
-        const onValueChanged = renderCommentEditor(UNPADDED_MENTION_ID, UNPADDED_MENTION_TREE);
-
-        await expectSettledValue(onValueChanged, PADDED_MENTION_TREE);
-    });
-
-    for (const { id, description, stored } of NON_EMPTY_CASES) {
-        it(`should normalize ${description} in the legacy comment editor to the written tree (c) (${id})`, async () => {
-            const written = writtenTree(stored);
-            const onValueChanged = renderCommentEditor(id, written);
-
-            await expectSettledValue(onValueChanged, written);
-        });
-    }
-
-    for (const { id, description, stored } of ROLLBACK_PROBE_CASES) {
-        it(`should keep ${description} without empty leaves around it in the legacy comment editor (c) (${id})`, async () => {
-            const onValueChanged = renderCommentEditor(id, stored);
-
-            await expectSettledValue(onValueChanged, stored);
-        });
-    }
-
-    for (const { id, description, stored, mentionedUserIds } of ROLLBACK_CASES) {
-        it(`should keep the mentioned user ids ${JSON.stringify(mentionedUserIds)} of ${description} (d) (${id})`, () => {
-            expect(extractMentionedUserIds(stored)).toEqual(mentionedUserIds);
-            expect(extractMentionedUserIds(writtenTree(stored))).toEqual(mentionedUserIds);
-        });
-    }
-
-    for (const { id, written, mentionedUserIds } of DOCUMENT_ROLLBACK_CASES) {
-        it(`should keep the mentioned user ids ${JSON.stringify(mentionedUserIds)} in the written tree (d) (${id})`, () => {
-            expect(extractMentionedUserIds(written)).toEqual(mentionedUserIds);
-        });
-    }
-
-    for (const { id, description, stored } of SAME_LEAF_SPLIT_CASES) {
-        it(`should keep the plain text of ${description} (d) (${id})`, () => {
-            expect(serializeToPlainText(writtenTree(stored))).toEqual(serializeToPlainText(stored));
-        });
-    }
-
-    it('should join leaves with a space at their boundaries on the server and give the display text after rollback (d)', async () => {
-        if (LEAF_SPLIT_CASE === undefined) {
-            expect.unreachable(`The case ${LEAF_SPLIT_CASE_ID} is missing`);
         }
 
-        const { stored } = LEAF_SPLIT_CASE;
-        const written = writtenTree(stored);
-        const originalHtml = await serializeRawToHtmlAsync(JSON.stringify(stored), createCommentPlugins());
-        const writtenHtml = await serializeRawToHtmlAsync(JSON.stringify(written), createCommentPlugins());
+        for (const { id, document, written } of DOCUMENT_ROLLBACK_CASES) {
+            it(`should write the document exactly as the written tree and read that back as the document (${id})`, () => {
+                expect(toLegacyRichText({ version: 1, blocks: document })).toStrictEqual({
+                    outcome: 'exact',
+                    value: written,
+                    diagnostics: [],
+                });
+                expect(convertStored(written)).toStrictEqual({
+                    outcome: 'exact',
+                    document: { version: 1, blocks: document },
+                    diagnostics: [],
+                });
+            });
+        }
+    });
 
-        expect(serializeToPlainText(stored)).toBe(LEAF_SPLIT_ORIGINAL_PLAIN_TEXT);
-        expect(serializeToPlainText(written)).toBe(LEAF_SPLIT_ROLLBACK_PLAIN_TEXT);
-        expect(writtenHtml).toBe(originalHtml);
-        expect(writtenHtml).toContain(LEAF_SPLIT_ROLLBACK_PLAIN_TEXT);
+    describe('legacy display', () => {
+        for (const { id, description, stored } of NON_EMPTY_CASES) {
+            it(`should show ${description} in the legacy display as the original does (${id})`, async () => {
+                const originalHtml = await toLegacyHtml(stored);
+                const writtenHtml = await toLegacyHtml(writtenTree(stored));
+
+                expect(writtenHtml).not.toBe('');
+                expect(writtenHtml).toBe(originalHtml);
+                for (const line of collectShownLines(stored)) {
+                    expect(writtenHtml).toContain(line);
+                }
+            });
+        }
+
+        for (const { id, description, stored } of EMPTY_CASES) {
+            it(`should show ${description} in the legacy display as nothing, as the original does (${id})`, async () => {
+                const originalHtml = await toLegacyHtml(stored);
+                const writtenHtml = await toLegacyHtml(writtenTree(stored));
+
+                expect(originalHtml).toBe('');
+                expect(writtenHtml).toBe(originalHtml);
+            });
+        }
+
+        for (const { id, written } of DOCUMENT_ROLLBACK_CASES) {
+            it(`should show the written tree in the legacy display with its text and mentions (${id})`, async () => {
+                const writtenHtml = await toLegacyHtml(written);
+                const mentionValues = collectMentionValues(written);
+
+                expect(writtenHtml).not.toBe('');
+                expect(mentionValues).not.toEqual([]);
+                for (const shown of [...collectShownLines(written), ...mentionValues]) {
+                    expect(writtenHtml).toContain(shown);
+                }
+            });
+        }
+    });
+
+    describe('legacy comment editor', () => {
+        it('should report the padded tree for a mention without empty leaves in the legacy comment editor', async () => {
+            const onValueChanged = renderCommentEditor(UNPADDED_MENTION_ID, UNPADDED_MENTION_TREE);
+
+            await expectSettledValue(onValueChanged, PADDED_MENTION_TREE);
+        });
+
+        for (const { id, description, stored } of NON_EMPTY_CASES) {
+            it(`should report the written tree of ${description} unchanged in the legacy comment editor (${id})`, async () => {
+                const written = writtenTree(stored);
+                const onValueChanged = renderCommentEditor(id, written);
+
+                await expectSettledValue(onValueChanged, written);
+            });
+        }
+
+        for (const { id, description, stored } of ROLLBACK_PROBE_CASES) {
+            it(`should keep ${description} without empty leaves around it in the legacy comment editor (${id})`, async () => {
+                const onValueChanged = renderCommentEditor(id, stored);
+
+                await expectSettledValue(onValueChanged, stored);
+            });
+        }
+    });
+
+    describe('server mirror', () => {
+        for (const { id, description, stored, mentionedUserIds } of ROLLBACK_CASES) {
+            it(`should extract the mentioned user ids ${JSON.stringify(mentionedUserIds)} of ${description} from the stored and the written tree with the mirror of the server (${id})`, () => {
+                expect(extractMentionedUserIds(stored)).toEqual(mentionedUserIds);
+                expect(extractMentionedUserIds(writtenTree(stored))).toEqual(mentionedUserIds);
+            });
+        }
+
+        for (const { id, written, mentionedUserIds } of DOCUMENT_ROLLBACK_CASES) {
+            it(`should extract the mentioned user ids ${JSON.stringify(mentionedUserIds)} from the written tree with the mirror of the server (${id})`, () => {
+                expect(extractMentionedUserIds(written)).toEqual(mentionedUserIds);
+            });
+        }
+
+        for (const { id, description, stored } of SAME_LEAF_SPLIT_CASES) {
+            it(`should give the written tree of ${description} the plain text of the stored tree with the mirror of the server (${id})`, () => {
+                expect(serializeToPlainText(writtenTree(stored))).toEqual(serializeToPlainText(stored));
+            });
+        }
+
+        it('should give the mirror of the plain text of the server one space fewer for the written tree of the leaves that differ by text style', async () => {
+            if (LEAF_SPLIT_CASE === undefined) {
+                expect.unreachable(`The case ${LEAF_SPLIT_CASE_ID} is missing`);
+            }
+
+            const { stored } = LEAF_SPLIT_CASE;
+            const written = writtenTree(stored);
+            const originalHtml = await toLegacyHtml(stored);
+            const writtenHtml = await toLegacyHtml(written);
+
+            expect(serializeToPlainText(stored)).toBe(LEAF_SPLIT_ORIGINAL_PLAIN_TEXT);
+            expect(serializeToPlainText(written)).toBe(LEAF_SPLIT_ROLLBACK_PLAIN_TEXT);
+            expect(writtenHtml).toBe(originalHtml);
+            expect(writtenHtml).toContain(LEAF_SPLIT_ROLLBACK_PLAIN_TEXT);
+        });
     });
 });
