@@ -1,8 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
+import { isSafeHref } from './link';
 import { type ConvertLegacyRichTextResult } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
@@ -196,5 +197,18 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         expect(large.outcome).toBe('requires-review');
         expect(Reflect.get(large.document?.blocks[0] ?? {}, 'children')).toHaveLength(1);
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
+    });
+});
+
+describe('isSafeHref with hostile input', () => {
+    it('should read credentials from the authority without URL.canParse', () => {
+        vi.spyOn(URL, 'canParse').mockImplementation(() => {
+            throw new Error('URL.canParse is unavailable');
+        });
+
+        expect(isSafeHref('https://user:secret@example.com/path')).toBe(false);
+        expect(isSafeHref('https:user@example.com')).toBe(false);
+        expect(isSafeHref('https:/\\user@example.com')).toBe(false);
+        expect(isSafeHref('https://example.com/path?next=a@b#c@d')).toBe(true);
     });
 });
