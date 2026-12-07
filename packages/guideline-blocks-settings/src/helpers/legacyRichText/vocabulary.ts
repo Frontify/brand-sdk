@@ -8,12 +8,12 @@ export const LEGACY_LIST_ITEM_PARAGRAPH_TYPE = 'lic';
 export const LEGACY_LIST_ITEM_TYPE = 'li';
 export const LEGACY_BULLET_LIST_TYPE = 'ul';
 export const LEGACY_NUMBERED_LIST_TYPE = 'ol';
-export const LEGACY_LINK_TYPE = 'a';
+const LEGACY_LINK_TYPE = 'a';
 /** A link stored under the element type `link` instead of `a`. */
 const LEGACY_LINK_ELEMENT_TYPE = 'link';
 const LEGACY_EMOJI_TYPE = 'emoji';
-export const LEGACY_BUTTON_TYPE = 'button';
-export const LEGACY_MENTION_TYPE = 'mention';
+const LEGACY_BUTTON_TYPE = 'button';
+const LEGACY_MENTION_TYPE = 'mention';
 export const LEGACY_CHECKBOX_ITEM_TYPE = 'checkbox-item';
 /** The element types the legacy editors render inside a line of text. */
 export const LEGACY_SAME_LINE_TYPES = [
@@ -84,7 +84,7 @@ const NEW_FORMAT_INLINE_TYPES: Record<NewFormatInlineType, true> = {
 
 export const ACTIVE_COLUMN_BREAK = 'active';
 
-export const isTextStyleName = (type: string): type is TextStyleName => {
+const isTextStyleName = (type: string): type is TextStyleName => {
     return Object.keys(TEXT_STYLE_NAMES).includes(type);
 };
 

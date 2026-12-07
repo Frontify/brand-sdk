@@ -14,7 +14,7 @@ type StoredValue =
 type ParsedStoredValue = Exclude<StoredValue, { kind: 'oversized' }>;
 
 /** Parses the stored string at any size. */
-export const parseStoredValue = (value: string | null | undefined): ParsedStoredValue => {
+const parseStoredValue = (value: string | null | undefined): ParsedStoredValue => {
     if (value === null || value === undefined || EMPTY_STORED_VALUES.includes(value)) {
         return { kind: 'empty' };
     }

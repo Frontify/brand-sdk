@@ -1,11 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type RteDocument } from '@frontify/fondue/rich-text-editor';
-
 import { fromLegacyTree } from './fromLegacyTree';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { readStoredValue } from './readStoredValue';
-import { type ConvertLegacyRichTextResult, type LegacyRichTextPath } from './types';
+import { type ConvertLegacyRichTextResult, type LegacyRichTextPath, type RteDocument } from './types';
 
 type RefusedResult = Extract<ConvertLegacyRichTextResult, { document: null }>;
 type Refusal = {
@@ -63,12 +61,13 @@ export const convertLegacyRichText = (value: string | null | undefined): Convert
     }
 
     const mapping = fromLegacyTree(inspection.tree);
-    if (mapping.status === 'limit-exceeded') {
-        return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
-    }
-
-    if (mapping.status === 'reserved-type') {
-        return refuse({ outcome: 'unsupported', code: 'reserved-type' }, mapping.path);
+    switch (mapping.status) {
+        case 'limit-exceeded':
+            return refuse({ outcome: 'unsupported', code: 'limit-exceeded' }, DOCUMENT_PATH);
+        case 'reserved-type':
+            return refuse({ outcome: 'unsupported', code: 'reserved-type' }, mapping.path);
+        case 'mapped':
+            break;
     }
 
     const { blocks, diagnostics } = mapping;

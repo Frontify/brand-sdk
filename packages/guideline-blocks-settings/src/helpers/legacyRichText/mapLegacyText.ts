@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { parseLegacyColor } from './color';
-import { type CopyBudget, chargeCopyBudget, copyValue, isDeepEqual, setOwn } from './copyValue';
+import { type CopyBudget, chargeCopyBudget, copyValue, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
 import {
     type LegacyElement,
     type LegacyRichTextPath,
@@ -14,7 +14,7 @@ import {
 import { LEGACY_COLOR_KEY, LEGACY_TEXT_STYLE_KEY, LINE_BREAK, TEXT_MARK_KEYS, isReservedType } from './vocabulary';
 
 export type OpenNode = OpenBlock & { [property: string]: unknown };
-export type OpenText = Extract<OpenInline, { text: string }>;
+type OpenText = Extract<OpenInline, { text: string }>;
 type OpenInlineElement = Exclude<OpenInline, OpenText>;
 type KeptWholeNode = OpenNode & OpenInlineElement;
 
@@ -23,7 +23,7 @@ export type MappingContext = {
     copyBudget: CopyBudget;
     reservedTypePath?: LegacyRichTextPath;
 };
-export type TextLeafOptions = {
+type TextLeafOptions = {
     path: LegacyRichTextPath;
     blockStyle: string;
     context: MappingContext;
@@ -31,10 +31,11 @@ export type TextLeafOptions = {
 
 type MarkEntry = { key: string; value: unknown };
 
+const FONT_COLOR_KEY = 'fontColor';
 // Keys the new format gives a meaning of its own; a legacy value under them must not read as that meaning.
-const RESERVED_TEXT_KEYS = ['type', 'children', 'fontColor', 'link', ...TEXT_MARK_KEYS];
+const RESERVED_TEXT_KEYS = ['type', 'children', FONT_COLOR_KEY, 'link', ...TEXT_MARK_KEYS];
 
-export const isOpenText = (inline: OpenInline): inline is OpenText => {
+const isOpenText = (inline: OpenInline): inline is OpenText => {
     return inline.type === undefined;
 };
 
@@ -55,7 +56,9 @@ const noteReservedType = (element: LegacyElement, path: LegacyRichTextPath, cont
     }
 };
 
+/** Keeps an element the mapping cannot read as it is, and reports it for review. */
 export const keepWhole = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): KeptWholeNode => {
+    report(context, 'unknown-element', path);
     noteReservedType(element, path, context);
     const copy: KeptWholeNode = { type: element.type };
     copyElementInto(copy, element, context);
@@ -142,7 +145,7 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
         if (color === null) {
             report(context, 'color-unparsed', path);
         } else {
-            entries.push({ key: 'fontColor', value: { color } });
+            entries.push({ key: FONT_COLOR_KEY, value: { color } });
         }
     }
 
@@ -174,7 +177,7 @@ export const appendTextLeaf = (output: OpenInline[], leaf: LegacyText, options: 
     const parts = leaf.text.split(LINE_BREAK);
 
     for (let index = 0; index < parts.length; index++) {
-        if (context.copyBudget.remaining < 0) {
+        if (isCopyBudgetExhausted(context.copyBudget)) {
             return;
         }
 

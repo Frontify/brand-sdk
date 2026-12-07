@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { readAlignment } from './alignment';
-import { copyValue, createCopyBudget, setOwn } from './copyValue';
+import { copyValue, createCopyBudget, isCopyBudgetExhausted, setOwn } from './copyValue';
 import { isLegacyText } from './legacyNode';
 import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
 import {
@@ -144,7 +144,6 @@ const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] =>
         if (isLegacyText(node)) {
             appendTextLeaf(inlines, node, { path, blockStyle, context });
         } else {
-            report(context, 'unknown-element', path);
             inlines.push(keepWhole(node, path, context));
         }
     }
@@ -283,8 +282,6 @@ const mapListItem = (element: LegacyElement, path: LegacyRichTextPath, context: 
 const mapListItemElement = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock => {
     const entry = readBlockEntry(element, 'nested');
     if (entry === undefined || isEmptyList(entry, element)) {
-        report(context, 'unknown-element', path);
-
         return keepWhole(element, path, context);
     }
 
@@ -318,7 +315,6 @@ const mapList = (element: LegacyElement, listType: ListType, options: BlockOptio
         } else if (child.type === LEGACY_LIST_ITEM_TYPE) {
             children.push(mapListItem(child, childPath, context));
         } else {
-            report(context, 'unknown-element', childPath);
             children.push(keepWhole(child, childPath, context));
         }
     }
@@ -443,15 +439,12 @@ const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: Mapp
 const mapTopLevelBlock = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenBlock[] => {
     const entry = readBlockEntry(element, 'topLevel');
     if (entry === undefined) {
-        report(context, 'unknown-element', path);
-
         return [keepWhole(element, path, context)];
     }
 
     const blocks: OpenBlock[] = [];
     if (isEmptyList(entry, element)) {
         // The legacy view still draws an empty list's box, and with it the list's column break.
-        report(context, 'unknown-element', path);
         blocks.push(keepWhole(element, path, context));
     } else {
         blocks.push(mapBlock(entry, element, { path, position: 'topLevel', context }));
@@ -504,7 +497,7 @@ export const fromLegacyTree = (tree: LegacyRichTextTree): FromLegacyTreeResult =
         copyBudget: createCopyBudget(MAX_COPIED_VALUES),
     };
     const mapping = mapTopLevel(tree, context);
-    if (mapping.status === 'limit-exceeded' || context.copyBudget.remaining < 0) {
+    if (mapping.status === 'limit-exceeded' || isCopyBudgetExhausted(context.copyBudget)) {
         return { status: 'limit-exceeded' };
     }
 

@@ -24,7 +24,7 @@ type RowFile = {
     document?: unknown[];
     diagnostics?: unknown[];
 };
-export type TestCaseRow = { id: string } & RowFile;
+type TestCaseRow = { id: string } & RowFile;
 type ExpectedRead = { outcome: ConvertOutcome; document: unknown; diagnostics: unknown[] };
 
 // The case files are this suite's own data, so a file that differs from its type fails the assertions that read it.
