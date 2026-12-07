@@ -10,7 +10,6 @@ import { type MentionLookup, type MentionText, type ResolveMention } from './typ
 
 const PERSON_KIND = 'person';
 const UNKNOWN_MENTION: MentionLookup = { status: 'unknown' };
-/** The keys whose values are source content that a diagnostic must never hold. */
 const SOURCE_TEXT_KEYS = ['text', 'href', 'color'];
 
 const mentionText: MentionText = (kind, id) => `${kind ?? PERSON_KIND}:${id}`;
