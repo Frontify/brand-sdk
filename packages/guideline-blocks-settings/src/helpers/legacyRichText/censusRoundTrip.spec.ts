@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { readProofRows } from './proofCases';
-import { type TestCaseRow, readRows } from './testCases';
+import { readAllRows } from './proofCases';
+import { type TestCaseRow } from './testCases';
 
 const JSON_UNICODE_ESCAPE = String.raw`\u`;
 const ESCAPED_TEXT_ROW_ID = 'a-read-core/emoji-and-text/unicode-escapes';
@@ -30,7 +30,7 @@ const CENSUS_FILES = import.meta.glob<CensusFile>('./proofCases/census.json', { 
 const CENSUS = Object.values(CENSUS_FILES).flatMap((file) => {
     return CENSUS_LISTS.flatMap((list) => file[list].map((entry) => ({ list, ...entry })));
 });
-const ROWS: CensusRow[] = [...readRows(), ...readProofRows()];
+const ROWS: CensusRow[] = readAllRows();
 
 const findRow = (id: string): CensusRow => {
     const row = ROWS.find((candidate) => candidate.id === id);

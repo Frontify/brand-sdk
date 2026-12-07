@@ -2,12 +2,8 @@
 
 /// <reference types="vite/client" />
 
-import {
-    type ConvertLegacyRichTextResult,
-    type LegacyRichTextDiagnostic,
-    type LegacyRichTextTree,
-    type MentionLookup,
-} from './types';
+import { type TestCaseRow, readRows } from './testCases';
+import { type ConvertLegacyRichTextResult, type LegacyRichTextDiagnostic, type LegacyRichTextTree } from './types';
 
 const PROOF_CASE_PATH_PATTERN = /^\.\/(proofCases\/.+)\.json$/;
 
@@ -18,16 +14,13 @@ const PROOF_RULE_IDS = ['proof-hostile-inputs', 'proof-deterministic', 'proof-di
 export type ProofCaseFile = { rule: (typeof PROOF_RULE_IDS)[number]; description: string };
 
 /** A proof row: `legacy` gives it a read side and `written` a write side, null for no tree; exact is left out. */
-type ProofRowFile = ProofCaseFile & {
-    legacy?: LegacyRichTextTree;
-    /** What the host's mention lookup answers, by mention id; an id not listed is unknown. */
-    mentions?: Partial<Record<string, MentionLookup>>;
-    outcome?: Extract<ConvertLegacyRichTextResult['outcome'], 'requires-review'>;
-    document?: unknown[];
-    diagnostics?: LegacyRichTextDiagnostic<string>[];
-    written?: unknown[] | null;
-    writeDiagnostics?: LegacyRichTextDiagnostic<string>[];
-};
+type ProofRowFile = ProofCaseFile &
+    Pick<TestCaseRow, 'mentions' | 'document' | 'written'> & {
+        legacy?: LegacyRichTextTree;
+        outcome?: Extract<ConvertLegacyRichTextResult['outcome'], 'requires-review'>;
+        diagnostics?: LegacyRichTextDiagnostic<string>[];
+        writeDiagnostics?: LegacyRichTextDiagnostic<string>[];
+    };
 export type ProofRow = { id: string } & ProofRowFile;
 
 // The case files are this suite's own data, so a file that differs from its type fails the assertions that read it.
@@ -51,3 +44,6 @@ export const readProofCases = <TFile extends ProofCaseFile>(
 };
 
 export const readProofRows = (): ProofRow[] => readProofCases(PROOF_ROW_FILES);
+
+/** The case rows and the proof rows together, for the proofs that hold for every row. */
+export const readAllRows = (): (TestCaseRow | ProofRow)[] => [...readRows(), ...readProofRows()];
