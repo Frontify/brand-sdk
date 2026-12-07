@@ -1,0 +1,13 @@
+{
+    "description": "report a block, an inline and a mark that no plugin declares, each with its path",
+    "document": [
+        { "type": "paragraph", "children": [{ "text": "Lorem", "bold": true }, { "type": "break" }] },
+        { "type": "quote", "children": [{ "text": "Ipsum" }] }
+    ],
+    "declared": { "blocks": {}, "marks": [], "inlines": [], "blockAttributes": [] },
+    "uncovered": [
+        { "kind": "mark", "name": "bold", "path": [0, 0] },
+        { "kind": "inline", "name": "break", "path": [0, 1] },
+        { "kind": "block", "name": "quote", "path": [1] }
+    ]
+}

@@ -62,3 +62,23 @@ export type ConvertLegacyRichTextResult =
           diagnostics: LegacyRichTextDiagnostic<LegacyRichTextUnsupportedCode>[];
       }
     | { outcome: 'invalid'; document: null; diagnostics: LegacyRichTextDiagnostic<LegacyRichTextInvalidCode>[] };
+
+/** Child indexes from the document's `blocks` array. */
+export type RichTextDocumentPath = readonly number[];
+
+/** A block type an editor holds: whether its children are text (runs and inlines) or blocks, and the attributes it stores. */
+export type DeclaredRichTextBlock = { content: 'text' | 'blocks'; attributes: readonly string[] };
+
+/** What an editor holds, by the name each is stored under. Mirrors a Fondue plugin's `content.blocks`, `marks`, `inlines` and `blockAttributes`; the `blocks` record is keyed by block type. */
+export type DeclaredRichTextContent = {
+    blocks: Readonly<Record<string, DeclaredRichTextBlock>>;
+    marks: readonly string[];
+    inlines: readonly string[];
+    blockAttributes: readonly string[];
+};
+
+/** Content an editor cannot hold. A mark's path is its text run's; an attribute's path is its block's. */
+export type UncoveredContent =
+    | { kind: 'block' | 'inline' | 'mark' | 'attribute'; name: string; path: RichTextDocumentPath }
+    /** A text run inside a block that holds blocks. */
+    | { kind: 'text'; path: RichTextDocumentPath };

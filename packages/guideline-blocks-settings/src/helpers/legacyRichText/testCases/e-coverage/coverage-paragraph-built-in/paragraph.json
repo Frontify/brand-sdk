@@ -1,0 +1,6 @@
+{
+    "description": "cover a paragraph when declared blocks is empty",
+    "document": [{ "type": "paragraph", "children": [{ "text": "Lorem" }] }],
+    "declared": { "blocks": {}, "marks": [], "inlines": [], "blockAttributes": [] },
+    "uncovered": []
+}

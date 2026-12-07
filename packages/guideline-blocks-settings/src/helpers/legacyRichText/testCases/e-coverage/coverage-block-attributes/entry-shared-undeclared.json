@@ -1,0 +1,6 @@
+{
+    "description": "report a block attribute that neither its own entry nor the shared block attributes declare",
+    "document": [{ "type": "paragraph", "align": "center", "indent": 1, "dir": "rtl", "children": [{ "text": "Lorem" }] }],
+    "declared": { "blocks": { "paragraph": { "content": "text", "attributes": ["align"] } }, "marks": [], "inlines": [], "blockAttributes": ["indent"] },
+    "uncovered": [{ "kind": "attribute", "name": "dir", "path": [0] }]
+}
