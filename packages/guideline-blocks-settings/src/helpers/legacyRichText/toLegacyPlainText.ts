@@ -101,6 +101,7 @@ const readLines = (tree: unknown[], mentionText: MentionText): string[] => {
 
 /**
  * Reads a stored legacy value as plain text, one line per block, at any size.
+ * A value nested deeper than a legacy tree can be gives no tree, so it never reaches the parser.
  *
  * @example
  * const result = toLegacyPlainText(storedValue, { mentionText: (kind, id) => `@${id}` });
@@ -121,6 +122,7 @@ export const toLegacyPlainText = (
         case 'legacyTree': {
             return { status: 'text', text: readLines(stored.tree, mentionText).join(LINE_BREAK) };
         }
+        case 'nested-too-deep':
         case 'html':
         case 'invalid': {
             return { status: 'no-legacy-tree' };

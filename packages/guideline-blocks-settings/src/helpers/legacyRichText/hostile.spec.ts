@@ -4,11 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isSafeHref } from './link';
+import { toLegacyPlainText } from './toLegacyPlainText';
 import { type ConvertLegacyRichTextResult } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const OVER_LIMIT_MEBIBYTES = 6;
 const NESTING_SIZE = 25_000;
+const PLAIN_TEXT_NESTING = 200;
 const NODES_OVER_LIMIT = 60_000;
 const TEXT_LENGTH_OVER_LIMIT = 1_000_001;
 const SCALE_FACTOR = 4;
@@ -192,5 +194,16 @@ describe('isSafeHref with hostile input', () => {
         expect(isSafeHref('https:user@example.com')).toBe(false);
         expect(isSafeHref('https:/\\user@example.com')).toBe(false);
         expect(isSafeHref('https://example.com/path?next=a@b#c@d')).toBe(true);
+    });
+});
+
+describe('toLegacyPlainText with hostile input', () => {
+    it('should give no tree for a value nested past the limit without parsing it', () => {
+        const parse = vi.spyOn(JSON, 'parse');
+        const result = toLegacyPlainText(createBareNesting(PLAIN_TEXT_NESTING), { mentionText: () => '' });
+        expect(parse).not.toHaveBeenCalled();
+        parse.mockRestore();
+
+        expect(result).toEqual({ status: 'no-legacy-tree' });
     });
 });
