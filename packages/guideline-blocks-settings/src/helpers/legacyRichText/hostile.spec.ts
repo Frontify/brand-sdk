@@ -56,6 +56,10 @@ const createNestedValue = (depth: number): string => {
     return `[${NESTED_OPEN.repeat(depth)}${LEAF}${NESTED_CLOSE.repeat(depth)}]`;
 };
 
+const createNestedLeafChildren = (depth: number): string => {
+    return `[{"type":"p","children":[{"text":"Lorem","children":[${NESTED_OPEN.repeat(depth)}${LEAF}${NESTED_CLOSE.repeat(depth)}]}]}]`;
+};
+
 const createCheckItems = (levels: number): string => {
     const items = Array.from({ length: levels }, (_, index) => ({
         type: 'checkbox-item',
@@ -127,8 +131,11 @@ const measureScaling = ({ createValue, size }: ScalingOptions): ScalingResult =>
 };
 
 describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
-    it('should refuse a tree nested just over the limit without recursing', () => {
-        expect(convertLegacyRichText(createNestedValue(NESTING_OVER_LIMIT))).toEqual(LIMIT_EXCEEDED);
+    it.each([
+        { name: 'elements', value: createNestedValue(NESTING_OVER_LIMIT) },
+        { name: 'the children of a text leaf', value: createNestedLeafChildren(NESTING_OVER_LIMIT) },
+    ])('should refuse $name nested just over the limit without recursing', ({ value }) => {
+        expect(convertLegacyRichText(value)).toEqual(LIMIT_EXCEEDED);
     });
 
     it('should refuse a tree nested far over the limit in linear time', () => {
