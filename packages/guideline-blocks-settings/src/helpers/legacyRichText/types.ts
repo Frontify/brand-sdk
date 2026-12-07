@@ -122,14 +122,19 @@ export type ToLegacyPlainTextResult = { status: 'text'; text: string } | { statu
 /** Child indexes from the document's `blocks` array. */
 export type RichTextDocumentPath = readonly number[];
 
-/** A block type an editor holds: whether its children are text (runs and inlines) or blocks, and the attributes it stores. */
-export type DeclaredRichTextBlock = { content: 'text' | 'blocks'; attributes: readonly string[] };
+/**
+ * A block type an editor holds: whether its children are text (runs and inlines) or blocks,
+ * and the attributes it stores (the keys of its Fondue `defaults`).
+ */
+export type DeclaredRichTextBlock = { holds: 'text' | 'blocks'; attributes: readonly string[] };
 
-/** What an editor holds, by the name each is stored under. Mirrors a Fondue plugin's `content.blocks`, `marks`, `inlines` and `blockAttributes`; the `blocks` record is keyed by block type. */
+/** The names an editor's plugins declare, as Fondue stores them: the keys of `content.blocks`, `marks`, `inlines` and `blockAttributes`. */
 export type DeclaredRichTextContent = {
+    /** Keyed by block type. The paragraph is built into the editor and needs no entry. */
     blocks: Readonly<Record<string, DeclaredRichTextBlock>>;
     marks: readonly string[];
     inlines: readonly string[];
+    /** Attributes every block that holds text carries; a block that holds blocks gets only its own. */
     blockAttributes: readonly string[];
 };
 

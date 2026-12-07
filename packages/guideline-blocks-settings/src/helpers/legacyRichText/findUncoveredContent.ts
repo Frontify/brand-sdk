@@ -13,7 +13,7 @@ import {
 } from './types';
 
 const PARAGRAPH_TYPE: ParagraphBlock['type'] = 'paragraph';
-const BUILT_IN_PARAGRAPH: DeclaredRichTextBlock = { content: 'text', attributes: [] };
+const BUILT_IN_PARAGRAPH: DeclaredRichTextBlock = { holds: 'text', attributes: [] };
 const TEXT_KEY = 'text';
 const STRUCTURE_KEYS = ['type', 'children'];
 
@@ -35,7 +35,7 @@ const isAttributeCovered = (key: string, entry: DeclaredRichTextBlock, declared:
     }
 
     // Fondue gives the shared block attributes only to blocks that hold text.
-    return entry.content === 'text' && declared.blockAttributes.includes(key);
+    return entry.holds === 'text' && declared.blockAttributes.includes(key);
 };
 
 const findUncoveredAttributes = (
@@ -105,7 +105,7 @@ const findUncoveredInBlock = (
     findUncoveredAttributes(block, entry, path, declared, found);
 
     const children = block.children ?? [];
-    switch (entry.content) {
+    switch (entry.holds) {
         case 'text':
             findUncoveredInText(children, path, declared, found);
             break;

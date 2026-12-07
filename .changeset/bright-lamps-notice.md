@@ -12,7 +12,7 @@ import { convertLegacyRichText, findUncoveredContent } from '@frontify/guideline
 const result = convertLegacyRichText(storedValue);
 if (result.document !== null) {
     const uncovered = findUncoveredContent(result.document, {
-        blocks: { quote: { content: 'text', attributes: [] } },
+        blocks: { quote: { holds: 'text', attributes: [] } },
         marks: ['bold'],
         inlines: [],
         blockAttributes: ['align'],
