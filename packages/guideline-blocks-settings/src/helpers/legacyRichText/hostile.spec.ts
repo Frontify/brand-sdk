@@ -194,6 +194,9 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         'java\tscript:alert(1)',
         'https://user:secret@example.com/path',
         'http://user@example.com',
+        '/path"onmouseover="alert(1)',
+        '/path<script>alert(1)',
+        '/path>',
     ])('should drop the unsafe href %j and report the link', (url) => {
         const value = JSON.stringify([
             {
