@@ -58,6 +58,14 @@ const expectWriteSide = ({ writeDiagnostics = [], ...row }: TestCaseRow, written
     });
 };
 
+const expectCoverageSide = ({ document, declared, uncovered }: TestCaseRow): void => {
+    if (document === undefined || declared === undefined) {
+        throw new Error('A coverage row needs a document and the declared content');
+    }
+
+    expect(findUncoveredContent({ version: 1, blocks: document }, declared)).toStrictEqual(uncovered);
+};
+
 describe('legacy rich text test case rows', () => {
     for (const row of readRows()) {
         it(`should ${row.description} (${row.id})`, () => {
@@ -69,10 +77,8 @@ describe('legacy rich text test case rows', () => {
                 expectWriteSide(row, row.written);
             }
 
-            if (row.declared !== undefined) {
-                expect(findUncoveredContent({ version: 1, blocks: row.document ?? [] }, row.declared)).toStrictEqual(
-                    row.uncovered,
-                );
+            if (row.declared !== undefined || row.uncovered !== undefined) {
+                expectCoverageSide(row);
             }
         });
     }
