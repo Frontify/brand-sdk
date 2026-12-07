@@ -66,7 +66,7 @@ import '@frontify/guideline-blocks-settings/styles';
 
 ## Converting legacy rich text
 
-The legacy rich text editor stores its value as Slate JSON. `convertLegacyRichText` turns a stored value into a document of the new rich text editor (`@frontify/fondue/rich-text-editor`). The function is pure: it never throws, and the same input always gives the same result.
+The legacy rich text editor stores its value as Slate JSON. `convertLegacyRichText` turns a stored value into a document of the new rich text editor (`@frontify/fondue/rich-text-editor`). It never throws on a value, and the same input always gives the same result. An error that `resolveMention` throws reaches the caller.
 
 ```ts
 import { convertLegacyRichText } from '@frontify/guideline-blocks-settings';
@@ -74,7 +74,7 @@ import { convertLegacyRichText } from '@frontify/guideline-blocks-settings';
 const converted = convertLegacyRichText(storedValue, { resolveMention });
 ```
 
-`resolveMention(kind, id)` returns the names a mention shows: `{ status: 'resolved', username, name }`, or `{ status: 'unknown' }`. `kind` is empty for a person, or `'group'` or `'all'`. Without a resolver, every mention is unresolved. An unresolved mention keeps its legacy `value` as its name, with an empty username.
+`resolveMention(kind, id)` returns the names a mention shows: `{ status: 'resolved', username, name }`, or `{ status: 'unresolved' }`. `kind` is `undefined` for a person, or `'group'` or `'all'`. Without a resolver, every mention is unresolved. An unresolved mention keeps its legacy `value` as its name, with an empty username.
 
 ### Outcomes
 
@@ -91,10 +91,10 @@ Each result has `diagnostics`: a list of `{ code, path }`. The path holds child 
 
 | Code                   | Outcome           | Cause                                                                               |
 | ---------------------- | ----------------- | ----------------------------------------------------------------------------------- |
-| `unknown-element`      | `requires-review` | An element type the new format does not have, or an element in the wrong place. It is kept as stored. |
+| `unknown-element`      | `requires-review` | An element type the new format does not have, or an element in the wrong place, is kept as stored. So is a link or button without text or around a mention, a button with a line break or next to an equal button, and a mention without a usable id or category. |
 | `unknown-property`     | `requires-review` | A property the new format does not have. It is kept as stored where the format allows it. The `chosenLink` of a link or button is not kept. |
 | `mention-unresolved`   | `requires-review` | The resolver does not know the mention. Its id stays; its name is the legacy label, its username is empty.          |
-| `link-unsafe`          | `requires-review` | A link address that is not http, https, mailto, tel or relative, or that holds a control character, `"`, `<`, `>` or credentials. The text stays without the link. |
+| `link-unsafe`          | `requires-review` | A link or button address that is missing, empty, longer than 2048 characters, not http, https, mailto, tel or relative, or that holds a control character, `"`, `<`, `>` or credentials. The text stays without the link. |
 | `link-conflict`        | `requires-review` | A link that shows another address or tab while it is edited than when it is viewed. It keeps what viewers see; if the chosen address is not text, it keeps the url. |
 | `button-style-unknown` | `requires-review` | A button style other than primary, secondary or tertiary. It becomes a plain link.  |
 | `color-unparsed`       | `requires-review` | A text colour that is not `rgb()`, `rgba()`, `#rgb`, `#rrggbb` or `#rrggbbaa`. It is removed. |
@@ -124,7 +124,7 @@ if (result.status === 'text') {
 
 Each block gives one line, and the lines are joined with `\n`. A block's text, links, buttons, emojis and mentions form its line, in reading order. A block inside a block, such as a nested list, starts its own lines. A block without children gives no line. An element type that is not a link, button, mention or emoji counts as a block. Text is read as written, with no marks, list markers, alignment or link addresses.
 
-`mentionText(kind, id)` is required and returns the text of a mention. `kind` is empty for a person, or `'group'` or `'all'`. A mention without an id, or with an unknown category, reads as its own children.
+`mentionText(kind, id)` is required and returns the text of a mention. `kind` is `undefined` for a person, or `'group'` or `'all'`. A mention without an id, or with an unknown category, reads as its own children.
 
 ## Development
 

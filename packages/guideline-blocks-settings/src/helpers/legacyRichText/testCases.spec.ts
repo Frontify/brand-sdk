@@ -8,7 +8,7 @@ import { toLegacyPlainText } from './toLegacyPlainText';
 import { type MentionLookup, type MentionText, type ResolveMention } from './types';
 
 const PERSON_KIND = 'person';
-const UNKNOWN_MENTION: MentionLookup = { status: 'unknown' };
+const UNRESOLVED_MENTION: MentionLookup = { status: 'unresolved' };
 
 const mentionText: MentionText = (kind, id) => `${kind ?? PERSON_KIND}:${id}`;
 
@@ -17,7 +17,7 @@ const toResolveMention = ({ mentions }: TestCaseRow): ResolveMention | undefined
         return undefined;
     }
 
-    return (_kind, id) => mentions[id] ?? UNKNOWN_MENTION;
+    return (_kind, id) => mentions[id] ?? UNRESOLVED_MENTION;
 };
 
 describe('legacy rich text test case rows', () => {

@@ -56,13 +56,15 @@ export type LegacyRichTextInvalidCode = 'invalid-value' | 'invalid-node';
 export type LegacyRichTextDiagnostic<TCode> = { code: TCode; path: LegacyRichTextPath };
 export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRichTextReviewCode>;
 
-export type MentionLookup = ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>) | { status: 'unknown' };
+export type MentionLookup =
+    | ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>)
+    | { status: 'unresolved' };
 export type ResolveMention = (kind: MentionInline['kind'], id: string) => MentionLookup;
 
 export type ConvertLegacyRichTextOptions = {
     /**
      * Looks up a mention's display names.
-     * Unknown or absent: an empty username, the legacy `value` as the name and a mention-unresolved review.
+     * Unresolved or absent: an empty username, the legacy `value` as the name and a mention-unresolved review.
      */
     resolveMention?: ResolveMention;
 };

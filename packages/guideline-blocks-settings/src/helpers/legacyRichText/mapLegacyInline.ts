@@ -175,7 +175,7 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
         mention.name = legacyValue;
     }
 
-    let lookup: MentionLookup = { status: 'unknown' };
+    let lookup: MentionLookup = { status: 'unresolved' };
     if (context.resolveMention !== undefined) {
         lookup = context.resolveMention(reference.kind, reference.id);
     }
@@ -185,7 +185,7 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
             mention.username = lookup.username;
             mention.name = lookup.name;
             break;
-        case 'unknown':
+        case 'unresolved':
             report(context, 'mention-unresolved', path);
             break;
     }
