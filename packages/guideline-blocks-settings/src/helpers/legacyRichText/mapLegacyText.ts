@@ -2,7 +2,7 @@
 
 import { parseLegacyColor } from './color';
 import { type CopyBudget, chargeCopyBudget, copyValue, isCopyBudgetExhausted, isDeepEqual, setOwn } from './copyValue';
-import { isSafeHref, readSearchResultLink } from './link';
+import { ADDRESS_KEYS, HREF_KEY, isSafeHref, readSearchResultLink } from './link';
 import {
     type LegacyElement,
     type LegacyRichTextPath,
@@ -18,7 +18,6 @@ import {
     LEGACY_CHOSEN_LINK_KEY,
     LEGACY_COLOR_KEY,
     LEGACY_TEXT_STYLE_KEY,
-    LEGACY_URL_KEY,
     LINE_BREAK,
     RESERVED_TEXT_KEYS,
     TEXT_MARK_KEYS,
@@ -51,8 +50,6 @@ const TYPE_KEY = 'type';
 const CHILDREN_KEY = 'children';
 const FONT_COLOR_KEY = 'fontColor';
 const LINK_KEY = 'link';
-const HREF_KEY = 'href';
-const ADDRESS_KEYS = [LEGACY_URL_KEY, HREF_KEY];
 
 export const isOpenText = (inline: OpenInline): inline is OpenText => {
     return inline.type === undefined;

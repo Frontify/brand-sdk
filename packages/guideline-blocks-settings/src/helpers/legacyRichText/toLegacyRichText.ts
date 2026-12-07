@@ -14,7 +14,15 @@ import { type LegacyBlockPosition, isKeptWholeAt } from './fromLegacyTree';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { isLegacyElement } from './legacyNode';
 import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
-import { type LinkParts, isSafeHref, isWrittenTarget, readLinkValue, readSearchResultLink, writeTarget } from './link';
+import {
+    ADDRESS_KEYS,
+    type LinkParts,
+    isSafeHref,
+    isWrittenTarget,
+    readLinkValue,
+    readSearchResultLink,
+    writeTarget,
+} from './link';
 import { isInlineKeptWhole } from './mapLegacyInline';
 import {
     type LegacyElement,
@@ -170,7 +178,6 @@ const CHECKBOX_ITEM_LEGACY_KEYS = [
     ...RESERVED_CHECK_ITEM_KEYS,
 ];
 const LEAF_LEGACY_KEYS = [...BLOCK_KEYS, 'text', ...TEXT_MARK_KEYS, LEGACY_COLOR_KEY];
-const ADDRESS_KEYS = ['href', LEGACY_URL_KEY];
 // Legacy serializers print the target of these elements raw, so only a target the writer writes is kept.
 const LEGACY_ADDRESS_TYPES: readonly unknown[] = [LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_LINK_ELEMENT_TYPE];
 const LEAF_KEYS = ['text', ...NEW_FORMAT_TEXT_KEYS];
