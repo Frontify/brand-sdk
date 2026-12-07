@@ -6,21 +6,23 @@ import { describe, expect, it } from 'vitest';
 
 import { readAllRows } from './proofCases';
 import { type TestCaseRow } from './testCases';
+import { type ConvertLegacyRichTextResult } from './types';
 
 const JSON_UNICODE_ESCAPE = String.raw`\u`;
 const ESCAPED_TEXT_ROW_ID = 'a-read-core/emoji-and-text/unicode-escapes';
 const CENSUS_LISTS = ['comments', 'theme'] as const;
+const EXACT_OUTCOME = 'exact';
 const NORMALISATIONS = ['inline-edge-padding', 'text-style-p-leaf-merge', 'text-style-block-leaf-drop'];
 
 type CensusList = (typeof CENSUS_LISTS)[number];
 /** What the census reads of a row, shared by the converter rows and the proof rows. */
 type CensusRow = Pick<TestCaseRow, 'id' | 'legacy' | 'outcome' | 'written'>;
 
-/** A feature of the production census and the row that covers it. */
-type CensusEntry = { feature: string; row: string } & (
+/** A feature of the production census and the row that covers it; `witness` is JSON the row's legacy value must hold. */
+type CensusEntry = { feature: string; row: string; witness: string } & (
     | { treatment: 'identity' }
     | { treatment: 'normalised'; normalisation: string }
-    | { treatment: 'approved-fallback'; reason: string }
+    | { treatment: 'approved-fallback'; reason: string; outcome: ConvertLegacyRichTextResult['outcome'] }
 );
 
 type CensusFile = { [list in CensusList]: CensusEntry[] };
@@ -55,15 +57,19 @@ const expectTreatment = (entry: CensusEntry, row: CensusRow): void => {
         case 'identity':
             // A row leaves out the exact outcome.
             expect(row.outcome).toBeUndefined();
+            expect(row.legacy).toBeDefined();
+            expect(Array.isArray(row.written)).toBe(true);
             expect(row.written).toStrictEqual(readStoredTree(row));
             return;
         case 'normalised':
             expect(NORMALISATIONS).toContain(entry.normalisation);
-            expect(row.written).toBeDefined();
+            expect(row.legacy).toBeDefined();
+            expect(Array.isArray(row.written)).toBe(true);
             expect(row.written).not.toStrictEqual(readStoredTree(row));
             return;
         case 'approved-fallback':
             expect(entry.reason).not.toBe('');
+            expect(entry.outcome).toBe(row.outcome ?? EXACT_OUTCOME);
             return;
     }
 };
@@ -75,7 +81,11 @@ describe('production census checklist', () => {
 
     for (const entry of CENSUS) {
         it(`should cover the ${entry.list} feature ${entry.feature} with ${entry.row} as ${entry.treatment}`, () => {
-            expectTreatment(entry, findRow(entry.row));
+            const row = findRow(entry.row);
+
+            expect(entry.witness).not.toBe('');
+            expect(JSON.stringify(row.legacy)).toContain(entry.witness);
+            expectTreatment(entry, row);
         });
     }
 

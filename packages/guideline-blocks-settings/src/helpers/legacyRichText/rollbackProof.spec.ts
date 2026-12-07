@@ -340,7 +340,7 @@ describe('rollback of comments to the legacy editor', () => {
     });
 
     for (const { id, description, stored } of NON_EMPTY_CASES) {
-        it(`should normalize ${description} in the legacy comment editor to the written tree (c) (${id})`, async () => {
+        it(`should report the written tree of ${description} unchanged in the legacy comment editor (c) (${id})`, async () => {
             const written = writtenTree(stored);
             const onValueChanged = renderCommentEditor(id, written);
 
@@ -357,25 +357,25 @@ describe('rollback of comments to the legacy editor', () => {
     }
 
     for (const { id, description, stored, mentionedUserIds } of ROLLBACK_CASES) {
-        it(`should keep the mentioned user ids ${JSON.stringify(mentionedUserIds)} of ${description} (d) (${id})`, () => {
+        it(`should extract the mentioned user ids ${JSON.stringify(mentionedUserIds)} of ${description} from the stored and the written tree with the mirror of the server (d) (${id})`, () => {
             expect(extractMentionedUserIds(stored)).toEqual(mentionedUserIds);
             expect(extractMentionedUserIds(writtenTree(stored))).toEqual(mentionedUserIds);
         });
     }
 
     for (const { id, written, mentionedUserIds } of DOCUMENT_ROLLBACK_CASES) {
-        it(`should keep the mentioned user ids ${JSON.stringify(mentionedUserIds)} in the written tree (d) (${id})`, () => {
+        it(`should extract the mentioned user ids ${JSON.stringify(mentionedUserIds)} from the written tree with the mirror of the server (d) (${id})`, () => {
             expect(extractMentionedUserIds(written)).toEqual(mentionedUserIds);
         });
     }
 
     for (const { id, description, stored } of SAME_LEAF_SPLIT_CASES) {
-        it(`should keep the plain text of ${description} (d) (${id})`, () => {
+        it(`should give the written tree of ${description} the plain text of the stored tree with the mirror of the server (d) (${id})`, () => {
             expect(serializeToPlainText(writtenTree(stored))).toEqual(serializeToPlainText(stored));
         });
     }
 
-    it('should join leaves with a space at their boundaries on the server and give the display text after rollback (d)', async () => {
+    it('should give the mirror of the plain text of the server one space fewer for the written tree of the leaves that differ by text style (d)', async () => {
         if (LEAF_SPLIT_CASE === undefined) {
             expect.unreachable(`The case ${LEAF_SPLIT_CASE_ID} is missing`);
         }

@@ -11,6 +11,7 @@ import {
     type Alignment,
     type LegacyElement,
     type LegacyNode,
+    type LegacyRichTextDiagnostic,
     type LegacyRichTextTree,
     type LinkValue,
     type MentionInline,
@@ -55,7 +56,8 @@ const LEGACY_TARGETS = ['_blank', '_self', '_new', '_top', undefined];
 const LEGACY_BUTTON_STYLES = ['primary', 'secondary', 'tertiary', undefined];
 const LINK_APPEARANCES = ['primary', 'secondary', 'tertiary', undefined] as const;
 const SAFE_URLS = ['https://example.com/a', '/relative/path', 'mailto:info@example.com', 'tel:+41445520222'];
-const UNSAFE_URL = 'javascript:alert(1)';
+const UNSAFE_SCHEME = 'javascript:';
+const UNSAFE_URL = `${UNSAFE_SCHEME}alert(1)`;
 const LEGACY_MENTION_CATEGORIES = ['user', 'group', 'all'];
 const LEGACY_MENTION_IDS = ['user-1', 7, 'group-2'];
 const LEGACY_MENTION_VALUE = 'Ada Lovelace';
@@ -520,6 +522,14 @@ const read = (value: string) => convertLegacyRichText(value, { resolveMention: r
 
 const write = (document: OpenRichTextDocument) => toLegacyRichText(document, { columns: COLUMNS_FOR_EVERY_BREAK });
 
+const expectNumericPaths = (diagnostics: LegacyRichTextDiagnostic<string>[]): void => {
+    for (const diagnostic of diagnostics) {
+        for (const element of diagnostic.path) {
+            expect(typeof element).toBe('number');
+        }
+    }
+};
+
 const SEEDS = Array.from({ length: SEED_COUNT }, (_, index) => index + 1);
 const LEGACY_VALUES = SEEDS.map((seed) => JSON.stringify(createLegacyTree(createRandom(seed))));
 const DOCUMENTS = SEEDS.map((seed) => createDocument(createRandom(seed + DOCUMENT_SEED_OFFSET)));
@@ -574,6 +584,28 @@ describe('legacy rich text properties over generated legacy trees', () => {
         expectValidDocument(converted.document);
     });
 
+    it.each(SEEDS)('should leave the unsafe scheme out of the read of the tree of seed %i', (seed) => {
+        expect(JSON.stringify(read(LEGACY_VALUES[seed - 1]))).not.toContain(UNSAFE_SCHEME);
+    });
+
+    it.each(SEEDS)('should leave the unsafe scheme out of the write of the read of the tree of seed %i', (seed) => {
+        const converted = read(LEGACY_VALUES[seed - 1]);
+        if (converted.document === null) {
+            return;
+        }
+
+        expect(JSON.stringify(write(converted.document))).not.toContain(UNSAFE_SCHEME);
+    });
+
+    it.each(SEEDS)('should give only numbers in the diagnostic paths of the read and write of seed %i', (seed) => {
+        const converted = read(LEGACY_VALUES[seed - 1]);
+
+        expectNumericPaths(converted.diagnostics);
+        if (converted.document !== null) {
+            expectNumericPaths(write(converted.document).diagnostics);
+        }
+    });
+
     it('should read enough generated trees exactly for the properties to hold over many of them', () => {
         const exactCount = LEGACY_VALUES.filter((value) => read(value).outcome === 'exact').length;
 
@@ -597,6 +629,19 @@ describe('legacy rich text properties over generated documents', () => {
 
         expect(read(JSON.stringify(written.value))).toStrictEqual({ outcome: 'exact', document, diagnostics: [] });
     });
+
+    it.each(SEEDS)('should leave the unsafe scheme out of the write of the document of seed %i', (seed) => {
+        const document = DOCUMENTS[seed - 1];
+
+        expect(JSON.stringify(write(document))).not.toContain(UNSAFE_SCHEME);
+    });
+
+    it.each(SEEDS)(
+        'should give only numbers in the diagnostic paths of the write of the document of seed %i',
+        (seed) => {
+            expectNumericPaths(write(DOCUMENTS[seed - 1]).diagnostics);
+        },
+    );
 
     it('should write enough generated documents exactly for the properties to hold over many of them', () => {
         const exactCount = DOCUMENTS.filter((document) => write(document).outcome === 'exact').length;

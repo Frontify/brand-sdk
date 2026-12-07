@@ -16,8 +16,8 @@ export type ProofCaseFile = { rule: (typeof PROOF_RULE_IDS)[number]; description
 /** A proof row: `legacy` gives it a read side and `written` a write side, null for no tree; exact is left out. */
 type ProofRowFile = ProofCaseFile &
     Pick<TestCaseRow, 'mentions' | 'document' | 'written'> & {
-        legacy?: LegacyRichTextTree;
-        outcome?: Extract<ConvertLegacyRichTextResult['outcome'], 'requires-review'>;
+        legacy?: string | LegacyRichTextTree;
+        outcome?: Exclude<ConvertLegacyRichTextResult['outcome'], 'exact'>;
         diagnostics?: LegacyRichTextDiagnostic<string>[];
         writeDiagnostics?: LegacyRichTextDiagnostic<string>[];
     };
