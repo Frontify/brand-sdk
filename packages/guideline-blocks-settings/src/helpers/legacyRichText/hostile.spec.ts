@@ -4,12 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isSafeHref } from './link';
+import { toLegacyPlainText } from './toLegacyPlainText';
 import { toLegacyRichText } from './toLegacyRichText';
 import { type ConvertLegacyRichTextResult, type LegacyElement } from './types';
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 const OVER_LIMIT_MEBIBYTES = 6;
 const NESTING_SIZE = 25_000;
+const PLAIN_TEXT_NESTING = 200;
 const NODES_OVER_LIMIT = 60_000;
 const TEXT_LENGTH_OVER_LIMIT = 1_000_001;
 const SCALE_FACTOR = 4;
@@ -31,7 +33,6 @@ const REPEATED_PARTS = 125_000;
 const LARGE_MARK_LENGTH = 1000;
 const CHECK_LEVELS_FAR_OVER_LIMIT = 12_500;
 const WRITE_LIMIT_EXCEEDED = { outcome: 'not-reversible', diagnostics: [{ code: 'limit-exceeded', path: [] }] };
-
 const LIMIT_EXCEEDED: ConvertLegacyRichTextResult = {
     outcome: 'unsupported',
     document: null,
@@ -39,34 +40,24 @@ const LIMIT_EXCEEDED: ConvertLegacyRichTextResult = {
 };
 
 type ScalingOptions = { createValue: (size: number) => string; size: number };
-
 type CpuMeasurement<TResult> = { result: TResult; cpuMilliseconds: number };
-
 type ScalingResult<TResult> = { small: TResult; large: TResult; ratio: number };
-
 const createNestedValue = (depth: number): string =>
     `[${NESTED_OPEN.repeat(depth)}${LEAF}${NESTED_CLOSE.repeat(depth)}]`;
-
 const createNestedLeafChildren = (depth: number): string => `[{"text":"a","children":${createNestedValue(depth)}}]`;
-
 const createLeaves = (count: number): string => `[${Array.from({ length: count }, () => LEAF).join(',')}]`;
-
+const createBareNesting = (depth: number): string => `${'['.repeat(depth)}${']'.repeat(depth)}`;
 const createLongTextLeaf = (length: number): string =>
     JSON.stringify([{ type: 'p', children: [{ text: 'a'.repeat(length) }] }]);
-
 const createDeepMarkScaling = (template: string): ScalingOptions => ({
-    createValue: (size) => template.replaceAll('DEEP', `${'['.repeat(size)}${']'.repeat(size)}`),
+    createValue: (size) => template.replaceAll('DEEP', createBareNesting(size)),
     size: MARK_NESTING,
 });
-
 const createLongColor = (size: number): string =>
     JSON.stringify([{ type: 'p', children: [{ text: 'Lorem', color: `rgba(0,0,0,${'1'.repeat(size)}x` }] }]);
-
 // Reflect.apply because a parsed document can be any JSON, not only the open document type.
 const writeDocument = (value: string): unknown => Reflect.apply(toLegacyRichText, undefined, [JSON.parse(value)]);
-
 const createCheckItem = (indent: number) => ({ type: 'checkbox-item', indent, children: [{ text: 'a' }] });
-
 const createCheckItems = (levels: number): string =>
     JSON.stringify(Array.from({ length: levels }, (_, index) => createCheckItem(index)));
 
@@ -99,12 +90,10 @@ const measureScaling = <TResult>(options: ScalingOptions, run: (value: string) =
 
     const small = measureFastest(() => run(smallValue));
     const large = measureFastest(() => run(largeValue));
-
     const ratio = large.cpuMilliseconds / Math.max(small.cpuMilliseconds, MIN_MEASURED_MILLISECONDS);
 
     return { small: small.result, large: large.result, ratio };
 };
-
 const readScaling = (options: ScalingOptions) => measureScaling(options, convertLegacyRichText);
 
 describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
@@ -196,5 +185,16 @@ describe('isSafeHref with hostile input', () => {
         expect(isSafeHref('https:user@example.com')).toBe(false);
         expect(isSafeHref('https:/\\user@example.com')).toBe(false);
         expect(isSafeHref('https://example.com/path?next=a@b#c@d')).toBe(true);
+    });
+});
+
+describe('toLegacyPlainText with hostile input', () => {
+    it('should give no tree for a value nested past the limit without parsing it', () => {
+        const parse = vi.spyOn(JSON, 'parse');
+        const result = toLegacyPlainText(createBareNesting(PLAIN_TEXT_NESTING), { mentionText: () => '' });
+        expect(parse).not.toHaveBeenCalled();
+        parse.mockRestore();
+
+        expect(result).toEqual({ status: 'no-legacy-tree' });
     });
 });
