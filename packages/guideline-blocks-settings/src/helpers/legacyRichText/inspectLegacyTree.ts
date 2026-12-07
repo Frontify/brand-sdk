@@ -13,7 +13,9 @@ type TreeInspection =
 type PendingRole = 'node' | 'leafChild';
 type PendingNode = { role: PendingRole; value: unknown; path: LegacyRichTextPath };
 type ChildRun = { role: PendingRole; children: unknown[] };
+type PendingValue = { value: unknown; depth: number };
 
+const CHILDREN_KEY = 'children';
 const NO_CHILDREN: ChildRun = { role: 'leafChild', children: [] };
 
 const isLegacyNode = (value: unknown): value is LegacyNode => {
@@ -27,6 +29,37 @@ const readLeafChildren = (value: unknown): ChildRun => {
     }
 
     return { role: 'leafChild', children: value.children };
+};
+
+// A consumer that serialises or clones the document recurses into every property value, so they count toward the depth limit too.
+const exceedsValueDepth = (node: object, depth: number): boolean => {
+    const pending: PendingValue[] = [];
+    for (const [key, value] of Object.entries(node)) {
+        if (key !== CHILDREN_KEY) {
+            pending.push({ value, depth: depth + 1 });
+        }
+    }
+
+    while (pending.length > 0) {
+        const next = pending.pop();
+        if (next === undefined) {
+            break;
+        }
+
+        if (typeof next.value !== 'object' || next.value === null) {
+            continue;
+        }
+
+        if (next.depth > MAX_DEPTH) {
+            return true;
+        }
+
+        for (const child of Object.values(next.value)) {
+            pending.push({ value: child, depth: next.depth + 1 });
+        }
+    }
+
+    return false;
 };
 
 /**
@@ -55,7 +88,12 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
         }
 
         const { role, value, path } = next;
-        if (path.length + startDepth > MAX_DEPTH) {
+        const depth = path.length + startDepth;
+        if (depth > MAX_DEPTH) {
+            return { status: 'limit-exceeded' };
+        }
+
+        if (typeof value === 'object' && value !== null && exceedsValueDepth(value, depth)) {
             return { status: 'limit-exceeded' };
         }
 

@@ -181,7 +181,7 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
     });
 
-    it('should copy and compare deeply nested undeclared marks of adjacent leaves without recursing in linear time', () => {
+    it('should refuse undeclared marks nested over the depth limit without recursing in linear time', () => {
         const { small, large, ratio } = measureScaling({
             createValue: (size) => {
                 const deep = `${'['.repeat(size)}${']'.repeat(size)}`;
@@ -191,10 +191,8 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
             size: MARK_NESTING,
         });
 
-        expect(small.outcome).toBe('requires-review');
-        expect(Reflect.get(small.document?.blocks[0] ?? {}, 'children')).toHaveLength(1);
-        expect(large.outcome).toBe('requires-review');
-        expect(Reflect.get(large.document?.blocks[0] ?? {}, 'children')).toHaveLength(1);
+        expect(small).toEqual(LIMIT_EXCEEDED);
+        expect(large).toEqual(LIMIT_EXCEEDED);
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
     });
 });
