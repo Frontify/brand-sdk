@@ -1,6 +1,5 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { isLogicalAlign, writeLogicalAlign } from './alignment';
 import { toLegacyColor } from './color';
 import { copyValueUnbounded, createContainer, isDeepEqual, setOwn } from './copyValue';
 import { inspectLegacyTree } from './inspectLegacyTree';
@@ -301,10 +300,6 @@ const readAlignEntries = (block: StoredNode, options: NestedOptions): PropertyEn
         report(context, 'lost-alignment', path);
 
         return [];
-    }
-
-    if (isLogicalAlign(align)) {
-        return [{ key: LEGACY_ALIGN_KEY, value: writeLogicalAlign(align, readText(block)) }];
     }
 
     return [{ key: LEGACY_ALIGN_KEY, value: align }];
