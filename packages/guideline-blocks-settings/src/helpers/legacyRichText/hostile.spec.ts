@@ -57,6 +57,8 @@ const createLeaves = (count: number): string => `[${Array.from({ length: count }
 const createLongTextLeaf = (length: number): string =>
     JSON.stringify([{ type: 'p', children: [{ text: 'a'.repeat(length) }] }]);
 
+const createBareNesting = (depth: number): string => `${'['.repeat(depth)}${']'.repeat(depth)}`;
+
 const createCheckItems = (levels: number): string => {
     const items = Array.from({ length: levels }, (_, index) => ({
         type: 'checkbox-item',
@@ -106,20 +108,24 @@ const measureScaling = ({ createValue, size }: ScalingOptions): ScalingResult =>
 
 describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     it.each([
+        { name: 'a tree', createValue: createNestedValue },
+        { name: 'the children of a text leaf', createValue: createNestedLeafChildren },
+    ])('should refuse $name nested far over the limit before parsing, in linear time', ({ createValue }) => {
+        const parse = vi.spyOn(JSON, 'parse');
+        const { small, large, ratio } = measureScaling({ createValue, size: NESTING_SIZE });
+        expect(parse).not.toHaveBeenCalled();
+        parse.mockRestore();
+
+        expect(small).toEqual(LIMIT_EXCEEDED);
+        expect(large).toEqual(LIMIT_EXCEEDED);
+        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
+    });
+
+    it.each([
         {
             name: 'a string over 5 MiB',
             createValue: (size: number) => 'x'.repeat(size),
             size: OVER_LIMIT_MEBIBYTES * BYTES_PER_MEBIBYTE,
-        },
-        {
-            name: 'a tree nested far over the limit without recursing',
-            createValue: createNestedValue,
-            size: NESTING_SIZE,
-        },
-        {
-            name: 'the children of a text leaf nested far over the limit without recursing',
-            createValue: createNestedLeafChildren,
-            size: NESTING_SIZE,
         },
         {
             name: 'check items nested far over the limit',
@@ -165,11 +171,8 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
 
     it('should refuse undeclared marks nested over the depth limit without recursing in linear time', () => {
         const { small, large, ratio } = measureScaling({
-            createValue: (size) => {
-                const deep = `${'['.repeat(size)}${']'.repeat(size)}`;
-
-                return `[{"type":"p","children":[{"text":"a","x":${deep}},{"text":"b","x":${deep}}]}]`;
-            },
+            createValue: (size) =>
+                `[{"type":"p","children":[{"text":"a","x":${createBareNesting(size)}},{"text":"b","x":${createBareNesting(size)}}]}]`,
             size: MARK_NESTING,
         });
 
