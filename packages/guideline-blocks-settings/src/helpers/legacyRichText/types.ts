@@ -104,6 +104,10 @@ export type ToLegacyRichTextResult =
           outcome: 'lossy';
           value: LegacyRichTextTree;
           diagnostics: [LegacyRichTextLostDiagnostic, ...LegacyRichTextLostDiagnostic[]];
+      }
+    | {
+          outcome: 'not-reversible';
+          diagnostics: [LegacyRichTextDiagnostic<Extract<LegacyRichTextLostCode, 'lost-document'>>];
       };
 
 export type MentionText = (...parameters: Parameters<ResolveMention>) => string;

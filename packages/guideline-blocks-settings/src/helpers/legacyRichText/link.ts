@@ -15,7 +15,8 @@ const AUTHORITY_PATTERN = /^[^:]*:[/\\]*([^/\\?#]*)/;
 const CREDENTIALS_SEPARATOR = '@';
 // The lookbehind keeps a long run of spaces from being rescanned from every position inside it.
 const EDGE_SPACES_PATTERN = /^ +|(?<! ) +$/g;
-const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u0080-\u009F]/;
+// The same characters the new editor refuses in an href, so a link it would drop is never read as exact.
+const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F-\u009F]/;
 
 /** What a link of the new format carries, in the shape both directions work with. */
 export type LinkParts = { href: string; openInNewTab: boolean; appearance: LinkAppearance | undefined };
@@ -60,6 +61,11 @@ export const createLinkValue = (parts: LinkParts): LinkValue => {
 /** Reads a legacy `target`: `_blank` and `_new` open a new tab, every other value and a missing one the same tab. */
 export const readsAsNewTab = (target: unknown): boolean => {
     return typeof target === 'string' && NEW_TAB_TARGETS.includes(target);
+};
+
+/** Whether a legacy `target` is one the writer writes: the new tab or the same tab. */
+export const isWrittenTarget = (target: unknown): boolean => {
+    return target === NEW_TAB_TARGET || target === SAME_TAB_TARGET;
 };
 
 /** Writes the legacy `target`, which the legacy editor always stores. */
