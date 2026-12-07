@@ -1,0 +1,6 @@
+{"rule": "write-link-whole-target", "description": "drop a target other than _blank or _self from a link kept whole and report the lost property",
+"document": [{"type": "paragraph", "children": [{"type": "a", "url": "/page", "target": "_new", "children": [{"text": "Lorem"}]}]}],
+"written": [{"type": "p", "children": [{"text": ""},
+    {"type": "a", "url": "/page", "children": [{"text": "Lorem"}]},
+    {"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [0, 0]}]}

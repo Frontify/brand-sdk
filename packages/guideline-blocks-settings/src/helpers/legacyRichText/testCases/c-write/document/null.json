@@ -1,4 +1,4 @@
-{"rule": "code-lost-document", "description": "write the stored document null that is not a document as an empty tree",
+{"rule": "code-lost-document", "description": "give the stored value null, which is not a document, no tree to write",
 "storedDocument": null,
-"written": [],
+"written": null,
 "writeDiagnostics": [{"code": "lost-document", "path": []}]}
