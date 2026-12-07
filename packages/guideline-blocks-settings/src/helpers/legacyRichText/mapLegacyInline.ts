@@ -42,7 +42,7 @@ export type InlineElementOptions = Pick<TextLeafOptions, 'path' | 'blockStyle' |
 type LinkReading =
     | { status: 'linked'; link: LinkValue }
     | { status: 'button-style-unknown'; link: LinkValue }
-    | { status: 'chosen-link-unknown'; link: LinkValue }
+    | { status: 'chosen-link-dropped'; link: LinkValue }
     | { status: 'link-conflict'; link: LinkValue }
     | { status: 'unsafe' };
 type EditorView = { url: unknown; target: unknown; searchResultLink: unknown; chosenOpenInNewTab: unknown };
@@ -56,7 +56,7 @@ const DEFAULT_BUTTON_APPEARANCE: LinkAppearance = 'primary';
 const LINK_REVIEW_CODES: Record<LinkReading['status'], LegacyRichTextReviewCode | null> = {
     linked: null,
     'button-style-unknown': 'button-style-unknown',
-    'chosen-link-unknown': 'unknown-property',
+    'chosen-link-dropped': 'unknown-property',
     'link-conflict': 'link-conflict',
     unsafe: 'link-unsafe',
 };
@@ -68,6 +68,15 @@ const editorViewDiffers = (view: EditorView): boolean => {
     const tabDiffers = readsAsNewTab(target) !== Boolean(chosenOpenInNewTab);
 
     return addressDiffers || tabDiffers;
+};
+
+// The new format's link has no place for a chosen link, so a link that held one loses it.
+const readLinkedStatus = (element: LegacyElement, link: LinkValue): LinkReading => {
+    if (Boolean(element[LEGACY_CHOSEN_LINK_KEY])) {
+        return { status: 'chosen-link-dropped', link };
+    }
+
+    return { status: 'linked', link };
 };
 
 const readAnchor = (element: LegacyElement): LinkReading => {
@@ -106,14 +115,14 @@ const readAnchor = (element: LegacyElement): LinkReading => {
 
     const link = createLinkValue({ href, openInNewTab, appearance: undefined });
     if (!hasKnownChosenLink) {
-        return { status: 'chosen-link-unknown', link };
+        return { status: 'chosen-link-dropped', link };
     }
 
     if (hasEditorConflict) {
         return { status: 'link-conflict', link };
     }
 
-    return { status: 'linked', link };
+    return readLinkedStatus(element, link);
 };
 
 const readButton = (element: LegacyElement): LinkReading => {
@@ -129,19 +138,17 @@ const readButton = (element: LegacyElement): LinkReading => {
         openInNewTab = readsAsNewTab(target);
     }
 
-    if (buttonStyle === undefined || buttonStyle === null) {
-        return {
-            status: 'linked',
-            link: createLinkValue({ href, openInNewTab, appearance: DEFAULT_BUTTON_APPEARANCE }),
-        };
+    let appearance: LinkAppearance | undefined = DEFAULT_BUTTON_APPEARANCE;
+    if (buttonStyle !== undefined && buttonStyle !== null) {
+        appearance = readButtonAppearance(buttonStyle);
     }
 
-    const appearance = readButtonAppearance(buttonStyle);
+    const link = createLinkValue({ href, openInNewTab, appearance });
     if (appearance === undefined) {
-        return { status: 'button-style-unknown', link: createLinkValue({ href, openInNewTab, appearance: undefined }) };
+        return { status: 'button-style-unknown', link };
     }
 
-    return { status: 'linked', link: createLinkValue({ href, openInNewTab, appearance }) };
+    return readLinkedStatus(element, link);
 };
 
 const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: MappingContext): OpenInline => {
