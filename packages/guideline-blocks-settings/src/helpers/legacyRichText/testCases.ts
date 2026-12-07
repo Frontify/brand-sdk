@@ -26,7 +26,7 @@ const RULE_IDS_BY_TAG = {
 type RuleId = (typeof RULE_IDS_BY_TAG)[keyof typeof RULE_IDS_BY_TAG][number];
 type ConvertOutcome = ConvertLegacyRichTextResult['outcome'];
 
-/** A row file: `legacy` gives a read side, `written` a write side (null for no tree) and `declared` a coverage side; exact is left out. */
+/** A row file: `legacy` gives a read side, `written` a write side (null for no tree), and `declared` with `uncovered` a coverage side; exact is left out. */
 type RowFile = {
     rule: RuleId;
     description: string;
