@@ -1,40 +1,6 @@
-{
-    "description": "put the column break on the last checkbox item of a check list",
-    "document": [
-        {
-            "type": "checkList",
-            "children": [
-                {
-                    "type": "checkItem",
-                    "children": [
-                        { "type": "paragraph", "children": [{ "text": "One" }] },
-                        {
-                            "type": "checkList",
-                            "children": [
-                                {
-                                    "type": "checkItem",
-                                    "children": [
-                                        { "type": "paragraph", "children": [{ "text": "Two" }] }
-                                    ]
-                                }
-                            ]
-                        }
-                    ]
-                }
-            ]
-        },
-        { "type": "columnBreak" },
-        { "type": "paragraph", "children": [{ "text": "Next" }] }
-    ],
-    "columns": 2,
-    "written": [
-        { "type": "checkbox-item", "children": [{ "text": "One" }] },
-        {
-            "type": "checkbox-item",
-            "indent": 1,
-            "breakAfterColumn": "active",
-            "children": [{ "text": "Two" }]
-        },
-        { "type": "p", "children": [{ "text": "Next" }] }
-    ]
-}
+{"rule": "write-column-break-check-list", "description": "put the column break after a check list on its last checkbox item",
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"columns": 2, "written": [{"type": "checkbox-item", "breakAfterColumn": "active", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}]}

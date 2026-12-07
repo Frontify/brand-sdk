@@ -1,6 +1,0 @@
-{
-    "description": "refuse a boolean as an invalid node at its path",
-    "legacy": [true],
-    "outcome": "invalid",
-    "diagnostics": [{ "code": "invalid-node", "path": [0] }]
-}

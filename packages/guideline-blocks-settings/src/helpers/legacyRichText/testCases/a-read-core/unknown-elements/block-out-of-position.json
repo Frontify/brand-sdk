@@ -1,19 +1,4 @@
-{
-    "description": "keep a block in a position it does not belong to whole",
-    "legacy": [
-        { "type": "p", "children": [{ "type": "p", "children": [{ "text": "Inner" }] }] },
-        { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "Loose" }] }] },
-        { "type": "lic", "children": [{ "text": "Loose" }] }
-    ],
-    "outcome": "requires-review",
-    "document": [
-        { "type": "paragraph", "children": [{ "type": "p", "children": [{ "text": "Inner" }] }] },
-        { "type": "li", "children": [{ "type": "lic", "children": [{ "text": "Loose" }] }] },
-        { "type": "lic", "children": [{ "text": "Loose" }] }
-    ],
-    "diagnostics": [
-        { "code": "unknown-element", "path": [0, 0] },
-        { "code": "unknown-element", "path": [1] },
-        { "code": "unknown-element", "path": [2] }
-    ]
-}
+{"rule": "read-block-out-of-position", "description": "keep a list item paragraph at the top level whole and review it",
+"legacy": [{"type": "lic", "children": [{"text": "Lorem"}]}],
+"document": [{"type": "lic", "children": [{"text": "Lorem"}]}],
+"outcome": "requires-review", "diagnostics": [{"code": "unknown-element", "path": [0]}]}

@@ -1,46 +1,5 @@
-{
-    "description": "write a deeper check item indent from its nesting level",
-    "document": [
-        {
-            "type": "checkList",
-            "children": [
-                {
-                    "type": "checkItem",
-                    "children": [
-                        { "type": "paragraph", "children": [{ "text": "One" }] },
-                        {
-                            "type": "checkList",
-                            "children": [
-                                {
-                                    "type": "checkItem",
-                                    "children": [
-                                        { "type": "paragraph", "children": [{ "text": "Two" }] },
-                                        {
-                                            "type": "checkList",
-                                            "children": [
-                                                {
-                                                    "type": "checkItem",
-                                                    "children": [
-                                                        {
-                                                            "type": "paragraph",
-                                                            "children": [{ "text": "Three" }]
-                                                        }
-                                                    ]
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                }
-                            ]
-                        }
-                    ]
-                }
-            ]
-        }
-    ],
-    "written": [
-        { "type": "checkbox-item", "children": [{ "text": "One" }] },
-        { "type": "checkbox-item", "indent": 1, "children": [{ "text": "Two" }] },
-        { "type": "checkbox-item", "indent": 2, "children": [{ "text": "Three" }] }
-    ]
-}
+{"rule": "write-check-indent", "description": "write the indent of a check item from its nesting level only above the base",
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}, {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "dolor"}]}]}]}]}]}]}]}],
+"written": [{"type": "checkbox-item", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "indent": 1, "children": [{"text": "ipsum"}]},
+    {"type": "checkbox-item", "indent": 2, "children": [{"text": "dolor"}]}]}

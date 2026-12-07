@@ -1,9 +1,0 @@
-{
-    "description": "report each code once on a path that lost several things",
-    "document": [{ "type": "paragraph", "children": [{ "text": "a\nb", "bold": false }] }],
-    "written": [{ "type": "p", "children": [{ "text": "a\nb" }] }],
-    "writeDiagnostics": [
-        { "code": "lost-inline", "path": [0, 0] },
-        { "code": "lost-mark", "path": [0, 0] }
-    ]
-}

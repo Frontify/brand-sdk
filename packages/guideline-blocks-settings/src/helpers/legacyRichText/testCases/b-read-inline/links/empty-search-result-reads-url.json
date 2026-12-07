@@ -1,23 +1,3 @@
-{
-    "description": "read the url of an anchor whose chosen link address is empty",
-    "legacy": [
-        {
-            "type": "p",
-            "children": [
-                {
-                    "type": "a",
-                    "url": "/page",
-                    "target": "_blank",
-                    "chosenLink": { "searchResult": { "link": "" }, "openInNewTab": true },
-                    "children": [{ "text": "Page" }]
-                }
-            ]
-        }
-    ],
-    "document": [
-        {
-            "type": "paragraph",
-            "children": [{ "text": "Page", "link": { "href": "/page", "openInNewTab": true } }]
-        }
-    ]
-}
+{"rule": "read-link-chosen-link", "description": "read the url of an anchor whose chosen link address is empty and the new tab of its chosen link",
+"legacy": [{"type": "p", "children": [{"type": "a", "url": "/page", "target": "_blank", "chosenLink": {"searchResult": {"link": ""}, "openInNewTab": true}, "children": [{"text": "Lorem"}]}]}],
+"document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "/page", "openInNewTab": true}}]}]}

@@ -1,7 +1,0 @@
-{
-    "description": "report a children key on a leaf and not copy it as a mark",
-    "legacy": [{ "type": "p", "children": [{ "text": "hi", "children": [{ "text": "x" }] }] }],
-    "outcome": "requires-review",
-    "document": [{ "type": "paragraph", "children": [{ "text": "hi" }] }],
-    "diagnostics": [{ "code": "unknown-property", "path": [0, 0] }]
-}

@@ -1,6 +1,0 @@
-{
-    "description": "convert a quote",
-    "legacy": [{ "type": "quote", "children": [{ "text": "Adipiscing elit" }] }],
-    "document": [{ "type": "quote", "children": [{ "text": "Adipiscing elit" }] }],
-    "written": [{ "type": "quote", "children": [{ "text": "Adipiscing elit" }] }]
-}

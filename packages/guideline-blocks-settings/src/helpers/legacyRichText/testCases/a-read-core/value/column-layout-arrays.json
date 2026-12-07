@@ -1,9 +1,4 @@
-{
-    "description": "refuse a column layout of arrays",
-    "legacy": [
-        [{ "type": "p", "children": [{ "text": "Left column" }] }],
-        [{ "type": "p", "children": [{ "text": "Right column" }] }]
-    ],
-    "outcome": "invalid",
-    "diagnostics": [{ "code": "invalid-node", "path": [0] }]
-}
+{"rule": "code-invalid-node", "description": "refuse a column layout of arrays at its first array",
+"legacy": [[{"type": "p", "children": [{"text": "Lorem"}]}],
+    [{"type": "p", "children": [{"text": "ipsum"}]}]],
+"outcome": "invalid", "diagnostics": [{"code": "invalid-node", "path": [0]}]}

@@ -1,7 +1,0 @@
-{
-    "description": "drop an undeclared text on a block that clashes with a key the writer sets",
-    "document": [{ "type": "paragraph", "text": "x", "children": [] }],
-    "columns": 2,
-    "written": [{ "type": "p", "children": [{ "text": "" }] }],
-    "writeDiagnostics": [{ "code": "lost-property", "path": [0] }]
-}

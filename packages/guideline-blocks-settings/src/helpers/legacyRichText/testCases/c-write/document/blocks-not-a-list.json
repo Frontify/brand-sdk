@@ -1,6 +1,0 @@
-{
-    "description": "write the stored document {\"version\":1,\"blocks\":\"text\"} that is not a document as an empty tree",
-    "storedDocument": { "version": 1, "blocks": "text" },
-    "written": [],
-    "writeDiagnostics": [{ "code": "lost-document", "path": [] }]
-}

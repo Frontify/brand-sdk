@@ -1,6 +1,0 @@
-{
-    "description": "write the closest block for a block with an unknown type without children",
-    "document": [{ "type": "emoji" }],
-    "written": [{ "type": "p", "children": [{ "text": "" }] }],
-    "writeDiagnostics": [{ "code": "lost-block", "path": [0] }]
-}

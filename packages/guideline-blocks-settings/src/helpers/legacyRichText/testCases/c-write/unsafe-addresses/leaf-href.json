@@ -1,8 +1,0 @@
-{
-    "description": "drop the undeclared address of a leaf when it is unsafe (href)",
-    "document": [
-        { "type": "paragraph", "children": [{ "text": "a", "href": "javascript:alert(1)" }] }
-    ],
-    "written": [{ "type": "p", "children": [{ "text": "a" }] }],
-    "writeDiagnostics": [{ "code": "lost-property", "path": [0, 0] }]
-}

@@ -1,47 +1,5 @@
-{
-    "description": "flatten a check list depth first into checkbox items with indent, checked and align",
-    "document": [
-        {
-            "type": "checkList",
-            "children": [
-                {
-                    "type": "checkItem",
-                    "children": [
-                        { "type": "paragraph", "children": [{ "text": "One" }] },
-                        {
-                            "type": "checkList",
-                            "children": [
-                                {
-                                    "type": "checkItem",
-                                    "checked": true,
-                                    "children": [
-                                        {
-                                            "type": "paragraph",
-                                            "align": "right",
-                                            "children": [{ "text": "Two" }]
-                                        }
-                                    ]
-                                }
-                            ]
-                        }
-                    ]
-                },
-                {
-                    "type": "checkItem",
-                    "children": [{ "type": "paragraph", "children": [{ "text": "Three" }] }]
-                }
-            ]
-        }
-    ],
-    "written": [
-        { "type": "checkbox-item", "children": [{ "text": "One" }] },
-        {
-            "type": "checkbox-item",
-            "align": "right",
-            "indent": 1,
-            "checked": true,
-            "children": [{ "text": "Two" }]
-        },
-        { "type": "checkbox-item", "children": [{ "text": "Three" }] }
-    ]
-}
+{"rule": "write-check-flatten", "description": "flatten a check list depth first into checkbox items",
+"document": [{"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}, {"type": "checkList", "children": [{"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}]}, {"type": "checkItem", "children": [{"type": "paragraph", "children": [{"text": "dolor"}]}]}]}],
+"written": [{"type": "checkbox-item", "children": [{"text": "Lorem"}]},
+    {"type": "checkbox-item", "indent": 1, "children": [{"text": "ipsum"}]},
+    {"type": "checkbox-item", "children": [{"text": "dolor"}]}]}

@@ -1,51 +1,6 @@
-{
-    "description": "write bullet and numbered lists with li and lic and nested lists after the paragraph",
-    "document": [
-        {
-            "type": "bulletList",
-            "children": [
-                {
-                    "type": "listItem",
-                    "children": [
-                        { "type": "paragraph", "align": "center", "children": [{ "text": "One" }] },
-                        {
-                            "type": "numberedList",
-                            "children": [
-                                {
-                                    "type": "listItem",
-                                    "children": [
-                                        { "type": "paragraph", "children": [{ "text": "Nested" }] }
-                                    ]
-                                }
-                            ]
-                        }
-                    ]
-                }
-            ]
-        }
-    ],
-    "written": [
-        {
-            "type": "ul",
-            "children": [
-                {
-                    "type": "li",
-                    "children": [
-                        { "type": "lic", "align": "center", "children": [{ "text": "One" }] },
-                        {
-                            "type": "ol",
-                            "children": [
-                                {
-                                    "type": "li",
-                                    "children": [
-                                        { "type": "lic", "children": [{ "text": "Nested" }] }
-                                    ]
-                                }
-                            ]
-                        }
-                    ]
-                }
-            ]
-        }
-    ]
-}
+{"rule": "write-list", "description": "write bullet and numbered lists with li and lic and drop the start of a numbered list",
+"document": [{"type": "bulletList", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "numberedList", "start": 3, "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"text": "ipsum"}]}]}]}],
+"written": [{"type": "ul", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "Lorem"}]}]}]},
+    {"type": "ol", "children": [{"type": "li", "children": [{"type": "lic", "children": [{"text": "ipsum"}]}]}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": [1]}]}

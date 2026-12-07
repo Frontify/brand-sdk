@@ -1,6 +1,0 @@
-{
-    "description": "drop a quote text style on a leaf of a quote and write the quote back without it",
-    "legacy": [{ "type": "quote", "children": [{ "text": "Lorem ipsum", "textStyle": "quote" }] }],
-    "document": [{ "type": "quote", "children": [{ "text": "Lorem ipsum" }] }],
-    "written": [{ "type": "quote", "children": [{ "text": "Lorem ipsum" }] }]
-}

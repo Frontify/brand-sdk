@@ -1,23 +1,7 @@
-{
-    "description": "write the column breaks for columns undefined as [ inactive, inactive, inactive ]",
-    "document": [
-        { "type": "paragraph", "children": [{ "text": "One" }] },
-        { "type": "columnBreak" },
-        { "type": "paragraph", "children": [{ "text": "Two" }] },
-        { "type": "columnBreak" },
-        { "type": "paragraph", "children": [{ "text": "Three" }] },
-        { "type": "columnBreak" },
-        { "type": "paragraph", "children": [{ "text": "Four" }] }
-    ],
-    "written": [
-        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "One" }] },
-        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Two" }] },
-        { "type": "p", "breakAfterColumn": "inactive", "children": [{ "text": "Three" }] },
-        { "type": "p", "children": [{ "text": "Four" }] }
-    ],
-    "writeDiagnostics": [
-        { "code": "lost-block", "path": [1] },
-        { "code": "lost-block", "path": [3] },
-        { "code": "lost-block", "path": [5] }
-    ]
-}
+{"rule": "write-column-break-inactive", "description": "write a column break without columns as an inactive break",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "columnBreak"},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [1]}]}

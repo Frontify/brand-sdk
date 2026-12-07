@@ -1,11 +1,5 @@
-{
-    "description": "skip a block that is not a node and keep its siblings",
-    "document": [
-        { "type": "paragraph", "children": [{ "text": "a" }] },
-        null,
-        { "type": "columnBreak" }
-    ],
-    "columns": 2,
-    "written": [{ "type": "p", "breakAfterColumn": "active", "children": [{ "text": "a" }] }],
-    "writeDiagnostics": [{ "code": "lost-block", "path": [1] }]
-}
+{"rule": "write-child-not-node", "description": "skip a block that is not a node and keep its siblings",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    null],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [1]}]}

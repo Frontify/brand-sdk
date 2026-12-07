@@ -1,9 +1,2 @@
-{
-    "description": "a synthetic button element",
-    "stored": [
-        {
-            "type": "p",
-            "children": [{ "type": "button", "url": "/a", "children": [{ "text": "L" }] }]
-        }
-    ]
-}
+{"rule": "proof-editor-probe-same-line-types", "description": "a synthetic button element",
+"stored": [{"type": "p", "children": [{"type": "button", "url": "/a", "children": [{"text": "L"}]}]}]}

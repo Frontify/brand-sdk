@@ -1,9 +1,2 @@
-{
-    "description": "a synthetic emoji element",
-    "stored": [
-        {
-            "type": "p",
-            "children": [{ "type": "emoji", "value": "x", "children": [{ "text": "" }] }]
-        }
-    ]
-}
+{"rule": "proof-editor-probe-same-line-types", "description": "a synthetic emoji element",
+"stored": [{"type": "p", "children": [{"type": "emoji", "value": "x", "children": [{"text": ""}]}]}]}

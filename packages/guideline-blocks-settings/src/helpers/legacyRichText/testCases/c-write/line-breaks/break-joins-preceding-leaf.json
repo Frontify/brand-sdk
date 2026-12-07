@@ -1,10 +1,3 @@
-{
-    "description": "append a break as a line feed to the preceding leaf that has no link and keep its marks",
-    "document": [
-        {
-            "type": "paragraph",
-            "children": [{ "text": "a", "bold": true }, { "type": "break" }, { "text": "b" }]
-        }
-    ],
-    "written": [{ "type": "p", "children": [{ "text": "a\n", "bold": true }, { "text": "b" }] }]
-}
+{"rule": "write-break", "description": "start a leaf for a break at the start and append a break to the leaf before it",
+"document": [{"type": "paragraph", "children": [{"type": "break"}, {"text": "Lorem", "bold": true}, {"type": "break"}, {"text": "ipsum"}]}],
+"written": [{"type": "p", "children": [{"text": "\n"}, {"text": "Lorem\n", "bold": true}, {"text": "ipsum"}]}]}

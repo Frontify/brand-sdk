@@ -1,5 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+/// <reference types="vite/client" />
+
 import {
     BoldPlugin,
     EmojiPlugin,
@@ -23,7 +25,7 @@ import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { isLegacyText } from './legacyNode';
-import { readRollbackCases, readRollbackProbeCases } from './testCases';
+import { type CaseFile, readCases } from './testCases';
 import { toLegacyRichText } from './toLegacyRichText';
 import {
     type ConvertLegacyRichTextResult,
@@ -38,6 +40,13 @@ import { LINE_BREAK } from './vocabulary';
 type Mentionable = { id: string; name: string };
 
 type ValueChanged = NonNullable<RichTextEditorProps['onValueChanged']>;
+
+type RollbackProbeFile = CaseFile & { stored: LegacyRichTextTree };
+type RollbackFile = RollbackProbeFile & {
+    convertOutcome: ConvertLegacyRichTextResult['outcome'];
+    toLegacyOutcome: ToLegacyRichTextResult['outcome'];
+    mentionedUserIds: string[];
+};
 
 const ADA: Mentionable = { id: 'user-1', name: 'Ada Lovelace' };
 const GRACE: Mentionable = { id: 'user-2', name: 'Grace Hopper' };
@@ -56,8 +65,13 @@ const LEAF_SPLIT_CASE_ID = 'd-proofs/rollback/leaves-differing-by-body-text-styl
 const LEAF_SPLIT_ORIGINAL_PLAIN_TEXT = 'Lorem  ipsum';
 const LEAF_SPLIT_ROLLBACK_PLAIN_TEXT = 'Lorem ipsum';
 
-const ROLLBACK_CASES = readRollbackCases();
-const ROLLBACK_PROBE_CASES = readRollbackProbeCases();
+// The corpus files are this suite's own data, so a file that differs from its type fails the assertions that read it.
+const ROLLBACK_CASES = readCases(
+    import.meta.glob<RollbackFile>('./testCases/d-proofs/rollback/*.json', { eager: true, import: 'default' }),
+);
+const ROLLBACK_PROBE_CASES = readCases(
+    import.meta.glob<RollbackProbeFile>('./testCases/d-proofs/editor-probe/*.json', { eager: true, import: 'default' }),
+);
 const LEAF_SPLIT_CASE = ROLLBACK_CASES.find((rollbackCase) => rollbackCase.id === LEAF_SPLIT_CASE_ID);
 // Replacing the editor content with an empty tree inserts nothing, so the editor reports no value.
 const NON_EMPTY_CASES = ROLLBACK_CASES.filter((rollbackCase) => rollbackCase.stored.length > 0);

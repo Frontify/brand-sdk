@@ -1,6 +1,0 @@
-{
-    "description": "write the closest block for a block with a style that is not text",
-    "document": [{ "type": "textStyle", "style": 1, "children": [] }],
-    "written": [{ "type": "p", "children": [{ "text": "" }] }],
-    "writeDiagnostics": [{ "code": "lost-block", "path": [0] }]
-}

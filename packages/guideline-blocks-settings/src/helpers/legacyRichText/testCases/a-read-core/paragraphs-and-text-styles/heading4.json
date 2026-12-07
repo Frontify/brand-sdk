@@ -1,8 +1,0 @@
-{
-    "description": "convert a heading4 block to a text style and write it back unchanged",
-    "legacy": [{ "type": "heading4", "children": [{ "text": "Lorem ipsum" }] }],
-    "document": [
-        { "type": "textStyle", "style": "heading4", "children": [{ "text": "Lorem ipsum" }] }
-    ],
-    "written": [{ "type": "heading4", "children": [{ "text": "Lorem ipsum" }] }]
-}

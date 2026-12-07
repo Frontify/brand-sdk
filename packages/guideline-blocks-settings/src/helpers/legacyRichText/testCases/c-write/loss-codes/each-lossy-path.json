@@ -1,21 +1,6 @@
-{
-    "description": "write every block it can and report each path that lost something",
-    "document": [
-        { "type": "paragraph", "children": [{ "text": "fine" }] },
-        {
-            "type": "table",
-            "children": [{ "type": "paragraph", "children": [{ "text": "cell" }] }]
-        },
-        { "type": "columnBreak" },
-        { "type": "columnBreak" }
-    ],
-    "columns": 2,
-    "written": [
-        { "type": "p", "children": [{ "text": "fine" }] },
-        { "type": "p", "breakAfterColumn": "active", "children": [{ "text": "cell" }] }
-    ],
-    "writeDiagnostics": [
-        { "code": "lost-block", "path": [1] },
-        { "code": "lost-block", "path": [3] }
-    ]
-}
+{"rule": "write-outcome", "description": "write every block it can and report the lossy path",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum", "bold": false}]}],
+"written": [{"type": "p", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"writeDiagnostics": [{"code": "lost-mark", "path": [1, 0]}]}

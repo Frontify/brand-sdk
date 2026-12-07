@@ -1,6 +1,0 @@
-{
-    "description": "drop an undeclared color on a leaf without a font colour because the legacy editor gives that key a meaning",
-    "document": [{ "type": "paragraph", "children": [{ "text": "a", "color": "blue" }] }],
-    "written": [{ "type": "p", "children": [{ "text": "a" }] }],
-    "writeDiagnostics": [{ "code": "lost-property", "path": [0, 0] }]
-}

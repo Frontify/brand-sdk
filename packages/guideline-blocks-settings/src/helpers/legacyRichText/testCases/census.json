@@ -1,12 +1,12 @@
 {
     "comments": [
-        { "feature": "align left", "row": "a-read-core/alignment/left", "treatment": "identity" },
+        { "feature": "align left", "row": "a-read-core/alignment/start-and-end", "treatment": "identity" },
         {
             "feature": "align other than left",
-            "row": "a-read-core/alignment/center",
+            "row": "a-read-core/alignment/start-and-end",
             "treatment": "identity"
         },
-        { "feature": "Bold", "row": "a-read-core/marks/bold", "treatment": "identity" },
+        { "feature": "Bold", "row": "a-read-core/marks/all-marks", "treatment": "identity" },
         {
             "feature": "Bullet list",
             "row": "a-read-core/lists/nested-lists",
@@ -20,16 +20,16 @@
         },
         {
             "feature": "Emoji character in text",
-            "row": "a-read-core/emoji-and-text/emoji-characters",
+            "row": "a-read-core/emoji-and-text/unicode-escapes",
             "treatment": "identity"
         },
         {
             "feature": "Empty document",
-            "row": "a-read-core/paragraphs-and-text-styles/empty-paragraph",
+            "row": "d-proofs/census/empty-comment",
             "treatment": "identity"
         },
-        { "feature": "Inline code", "row": "a-read-core/marks/code", "treatment": "identity" },
-        { "feature": "Italic", "row": "a-read-core/marks/italic", "treatment": "identity" },
+        { "feature": "Inline code", "row": "a-read-core/marks/all-marks", "treatment": "identity" },
+        { "feature": "Italic", "row": "a-read-core/marks/all-marks", "treatment": "identity" },
         {
             "feature": "Link a",
             "row": "b-read-inline/links/anchor-same-tab-in-text",
@@ -37,7 +37,7 @@
         },
         {
             "feature": "Link with target _blank",
-            "row": "b-read-inline/links/anchor-new-tab-in-text",
+            "row": "d-proofs/round-trip/link-and-mention",
             "treatment": "identity"
         },
         {
@@ -47,7 +47,7 @@
         },
         {
             "feature": "Mention category user",
-            "row": "b-read-inline/mentions/user-resolved-in-text",
+            "row": "d-proofs/round-trip/link-and-mention",
             "treatment": "identity"
         },
         {
@@ -68,17 +68,17 @@
         },
         {
             "feature": "Numbered list",
-            "row": "a-read-core/lists/numbered-list",
+            "row": "a-read-core/lists/bullet-and-numbered",
             "treatment": "identity"
         },
         {
             "feature": "Paragraph",
-            "row": "a-read-core/paragraphs-and-text-styles/paragraph",
+            "row": "a-read-core/paragraphs-and-text-styles/several-blocks",
             "treatment": "identity"
         },
         {
             "feature": "Slate JSON array",
-            "row": "a-read-core/paragraphs-and-text-styles/paragraph",
+            "row": "a-read-core/paragraphs-and-text-styles/several-blocks",
             "treatment": "identity"
         },
         {
@@ -88,36 +88,36 @@
         },
         {
             "feature": "Strikethrough",
-            "row": "a-read-core/marks/strikethrough",
+            "row": "a-read-core/marks/all-marks",
             "treatment": "identity"
         },
         {
             "feature": "textStyle other than p",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-unknown",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "approved-fallback",
             "reason": "The leaf keeps its text style as an unknown property and is flagged for review."
         },
         {
             "feature": "textStyle p",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-body",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-p-leaf-merge"
         },
-        { "feature": "Underline", "row": "a-read-core/marks/underline", "treatment": "identity" }
+        { "feature": "Underline", "row": "a-read-core/marks/all-marks", "treatment": "identity" }
     ],
     "theme": [
         {
             "feature": "Align center",
-            "row": "a-read-core/alignment/center",
+            "row": "a-read-core/alignment/start-and-end",
             "treatment": "identity"
         },
         {
             "feature": "Align justify",
-            "row": "a-read-core/alignment/justify",
+            "row": "a-read-core/alignment/start-and-end",
             "treatment": "identity"
         },
-        { "feature": "Align left", "row": "a-read-core/alignment/left", "treatment": "identity" },
-        { "feature": "Align right", "row": "a-read-core/alignment/right", "treatment": "identity" },
+        { "feature": "Align left", "row": "a-read-core/alignment/start-and-end", "treatment": "identity" },
+        { "feature": "Align right", "row": "a-read-core/alignment/start-and-end", "treatment": "identity" },
         {
             "feature": "Align other value",
             "row": "a-read-core/alignment/unknown-value",
@@ -130,7 +130,7 @@
             "treatment": "approved-fallback",
             "reason": "An empty value converts to the empty document."
         },
-        { "feature": "Bold", "row": "a-read-core/marks/bold", "treatment": "identity" },
+        { "feature": "Bold", "row": "a-read-core/marks/all-marks", "treatment": "identity" },
         {
             "feature": "Bullet list",
             "row": "a-read-core/lists/nested-lists",
@@ -138,7 +138,7 @@
         },
         {
             "feature": "Button primary",
-            "row": "b-read-inline/buttons/primary-in-text",
+            "row": "b-read-inline/buttons/secondary-in-text",
             "treatment": "identity"
         },
         {
@@ -148,12 +148,12 @@
         },
         {
             "feature": "Button tertiary",
-            "row": "b-read-inline/buttons/tertiary-in-text",
+            "row": "b-read-inline/buttons/secondary-in-text",
             "treatment": "identity"
         },
         {
             "feature": "Button",
-            "row": "b-read-inline/buttons/secondary",
+            "row": "b-read-inline/buttons/defaults",
             "treatment": "normalised",
             "normalisation": "inline-edge-padding"
         },
@@ -165,27 +165,27 @@
         },
         {
             "feature": "custom1",
-            "row": "a-read-core/paragraphs-and-text-styles/custom1",
+            "row": "a-read-core/paragraphs-and-text-styles/text-styles",
             "treatment": "identity"
         },
         {
             "feature": "custom3",
-            "row": "a-read-core/paragraphs-and-text-styles/custom3",
+            "row": "a-read-core/paragraphs-and-text-styles/text-styles",
             "treatment": "identity"
         },
         {
             "feature": "heading2",
-            "row": "a-read-core/paragraphs-and-text-styles/heading2",
+            "row": "a-read-core/paragraphs-and-text-styles/text-styles",
             "treatment": "identity"
         },
         {
             "feature": "heading3",
-            "row": "a-read-core/paragraphs-and-text-styles/heading3",
+            "row": "a-read-core/paragraphs-and-text-styles/text-styles",
             "treatment": "identity"
         },
         {
             "feature": "heading4",
-            "row": "a-read-core/paragraphs-and-text-styles/heading4",
+            "row": "a-read-core/paragraphs-and-text-styles/text-styles",
             "treatment": "identity"
         },
         {
@@ -211,12 +211,12 @@
         },
         {
             "feature": "Emoji character in text",
-            "row": "a-read-core/emoji-and-text/emoji-characters",
+            "row": "a-read-core/emoji-and-text/unicode-escapes",
             "treatment": "identity"
         },
         {
             "feature": "Empty document",
-            "row": "a-read-core/paragraphs-and-text-styles/empty-paragraph",
+            "row": "d-proofs/census/empty-comment",
             "treatment": "identity"
         },
         {
@@ -233,11 +233,11 @@
         },
         {
             "feature": "imageTitle",
-            "row": "a-read-core/paragraphs-and-text-styles/image-title-centred",
+            "row": "a-read-core/paragraphs-and-text-styles/text-styles",
             "treatment": "identity"
         },
-        { "feature": "Inline code", "row": "a-read-core/marks/code", "treatment": "identity" },
-        { "feature": "Italic", "row": "a-read-core/marks/italic", "treatment": "identity" },
+        { "feature": "Inline code", "row": "a-read-core/marks/all-marks", "treatment": "identity" },
+        { "feature": "Italic", "row": "a-read-core/marks/all-marks", "treatment": "identity" },
         {
             "feature": "JSON scalar",
             "row": "a-read-core/value/json-scalar",
@@ -251,23 +251,23 @@
         },
         {
             "feature": "Link target _blank",
-            "row": "b-read-inline/links/anchor-new-tab-in-text",
+            "row": "d-proofs/round-trip/link-and-mention",
             "treatment": "identity"
         },
         {
             "feature": "Null",
-            "row": "a-read-core/value/null-text",
+            "row": "a-read-core/value/empty-string",
             "treatment": "approved-fallback",
             "reason": "An empty value converts to the empty document."
         },
         {
             "feature": "Numbered list",
-            "row": "a-read-core/lists/numbered-list",
+            "row": "a-read-core/lists/bullet-and-numbered",
             "treatment": "identity"
         },
         {
             "feature": "Paragraph p",
-            "row": "a-read-core/paragraphs-and-text-styles/paragraph",
+            "row": "a-read-core/paragraphs-and-text-styles/several-blocks",
             "treatment": "identity"
         },
         {
@@ -276,10 +276,10 @@
             "treatment": "approved-fallback",
             "reason": "Plain text is not JSON, so it takes the html-value path."
         },
-        { "feature": "quote", "row": "a-read-core/quote/quote", "treatment": "identity" },
+        { "feature": "quote", "row": "a-read-core/paragraphs-and-text-styles/several-blocks", "treatment": "identity" },
         {
             "feature": "Slate JSON",
-            "row": "a-read-core/paragraphs-and-text-styles/paragraph",
+            "row": "a-read-core/paragraphs-and-text-styles/several-blocks",
             "treatment": "identity"
         },
         {
@@ -289,73 +289,73 @@
         },
         {
             "feature": "textStyle leaf custom1",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-block-leaf-drop"
         },
         {
             "feature": "textStyle leaf custom2",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-block-leaf-drop"
         },
         {
             "feature": "textStyle leaf custom3",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-block-leaf-drop"
         },
         {
             "feature": "textStyle leaf heading1",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-block-leaf-drop"
         },
         {
             "feature": "textStyle leaf heading2",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-block-leaf-drop"
         },
         {
             "feature": "textStyle leaf heading3",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-block-leaf-drop"
         },
         {
             "feature": "textStyle leaf heading4",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-block-leaf-drop"
         },
         {
             "feature": "textStyle leaf imageCaption",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-block-leaf-drop"
         },
         {
             "feature": "textStyle leaf imageTitle",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-equal-to-block",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-block-leaf-drop"
         },
         {
             "feature": "textStyle leaf p",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-body",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-p-leaf-merge"
         },
         {
             "feature": "textStyle leaf quote",
-            "row": "a-read-core/quote/leaf-text-style-quote",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "normalised",
             "normalisation": "text-style-block-leaf-drop"
         },
         {
             "feature": "textStyle other value",
-            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style-unknown",
+            "row": "a-read-core/paragraphs-and-text-styles/leaf-text-style",
             "treatment": "approved-fallback",
             "reason": "The leaf keeps its text style as an unknown property and is flagged for review."
         },
@@ -364,10 +364,10 @@
             "row": "a-read-core/emoji-and-text/unicode-escapes",
             "treatment": "identity"
         },
-        { "feature": "Underline", "row": "a-read-core/marks/underline", "treatment": "identity" },
+        { "feature": "Underline", "row": "a-read-core/marks/all-marks", "treatment": "identity" },
         {
             "feature": "Video key missing",
-            "row": "a-read-core/value/no-value",
+            "row": "a-read-core/value/empty-string",
             "treatment": "approved-fallback",
             "reason": "A missing key has no stored value, so it converts to the empty document."
         }

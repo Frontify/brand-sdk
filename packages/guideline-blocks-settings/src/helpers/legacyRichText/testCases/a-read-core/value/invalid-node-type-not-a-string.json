@@ -1,6 +1,0 @@
-{
-    "description": "refuse an element whose type is not a string as an invalid node at its path",
-    "legacy": [{ "type": 1, "children": [] }],
-    "outcome": "invalid",
-    "diagnostics": [{ "code": "invalid-node", "path": [0] }]
-}

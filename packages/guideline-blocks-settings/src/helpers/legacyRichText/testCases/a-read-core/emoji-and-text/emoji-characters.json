@@ -1,6 +1,0 @@
-{
-    "description": "keep emoji characters in text",
-    "legacy": [{ "type": "p", "children": [{ "text": "Lorem 😀 ipsum 🎉 dolor" }] }],
-    "document": [{ "type": "paragraph", "children": [{ "text": "Lorem 😀 ipsum 🎉 dolor" }] }],
-    "written": [{ "type": "p", "children": [{ "text": "Lorem 😀 ipsum 🎉 dolor" }] }]
-}

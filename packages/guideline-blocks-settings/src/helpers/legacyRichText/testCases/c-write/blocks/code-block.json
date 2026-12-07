@@ -1,0 +1,4 @@
+{"rule": "write-lost-block-code-block", "description": "write a code block as an empty paragraph",
+"document": [{"type": "codeBlock"}],
+"written": [{"type": "p", "children": [{"text": ""}]}],
+"writeDiagnostics": [{"code": "lost-block", "path": [0]}]}

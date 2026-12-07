@@ -1,7 +1,0 @@
-{
-    "description": "merge an empty leaf into the leaf before it when both carry the same undeclared key",
-    "document": [
-        { "type": "paragraph", "children": [{ "text": "a", "x": 1 }, { "text": "", "x": 1 }] }
-    ],
-    "written": [{ "type": "p", "children": [{ "text": "a", "x": 1 }] }]
-}

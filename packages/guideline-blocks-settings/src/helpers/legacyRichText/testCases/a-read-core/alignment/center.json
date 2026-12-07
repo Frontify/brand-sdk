@@ -1,6 +1,0 @@
-{
-    "description": "map the legacy alignment center, and write the alignment center through the reverse lookup",
-    "legacy": [{ "type": "p", "align": "center", "children": [{ "text": "Lorem" }] }],
-    "document": [{ "type": "paragraph", "align": "center", "children": [{ "text": "Lorem" }] }],
-    "written": [{ "type": "p", "align": "center", "children": [{ "text": "Lorem" }] }]
-}

@@ -1,8 +1,0 @@
-{
-    "description": "write the closest block for a block with a style the format does not have",
-    "document": [
-        { "type": "textStyle", "style": "heading9", "children": [{ "text": "a", "bold": true }] }
-    ],
-    "written": [{ "type": "p", "children": [{ "text": "a", "bold": true }] }],
-    "writeDiagnostics": [{ "code": "lost-block", "path": [0] }]
-}

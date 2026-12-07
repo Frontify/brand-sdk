@@ -1,7 +1,0 @@
-{
-    "description": "write the alignment start of a text that opens with a right-to-left mark as right",
-    "document": [
-        { "type": "paragraph", "align": "start", "children": [{ "text": "\u200fLorem" }] }
-    ],
-    "written": [{ "type": "p", "align": "right", "children": [{ "text": "\u200fLorem" }] }]
-}

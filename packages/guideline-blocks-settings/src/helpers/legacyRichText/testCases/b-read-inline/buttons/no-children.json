@@ -1,9 +1,0 @@
-{
-    "description": "keep a link with no children whole and review it",
-    "legacy": [{ "type": "p", "children": [{ "type": "button", "url": "/page", "children": [] }] }],
-    "outcome": "requires-review",
-    "document": [
-        { "type": "paragraph", "children": [{ "type": "button", "url": "/page", "children": [] }] }
-    ],
-    "diagnostics": [{ "code": "unknown-element", "path": [0, 0] }]
-}

@@ -1,11 +1,4 @@
-{
-    "description": "report the document keys other than version and blocks once at the root",
-    "storedDocument": {
-        "version": 1,
-        "blocks": [{ "type": "paragraph", "children": [{ "text": "a" }] }],
-        "title": "Lorem",
-        "locale": "en"
-    },
-    "written": [{ "type": "p", "children": [{ "text": "a" }] }],
-    "writeDiagnostics": [{ "code": "lost-property", "path": [] }]
-}
+{"rule": "code-lost-property", "description": "report the document keys other than version and blocks once at the root",
+"storedDocument": {"version": 1, "blocks": [{"type": "paragraph", "children": [{"text": "Lorem"}]}], "title": "ipsum", "locale": "en"},
+"written": [{"type": "p", "children": [{"text": "Lorem"}]}],
+"writeDiagnostics": [{"code": "lost-property", "path": []}]}

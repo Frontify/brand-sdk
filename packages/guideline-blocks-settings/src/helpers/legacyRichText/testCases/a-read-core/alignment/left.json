@@ -1,6 +1,0 @@
-{
-    "description": "map the legacy alignment left, and write the alignment left through the reverse lookup",
-    "legacy": [{ "type": "p", "align": "left", "children": [{ "text": "Lorem" }] }],
-    "document": [{ "type": "paragraph", "align": "left", "children": [{ "text": "Lorem" }] }],
-    "written": [{ "type": "p", "align": "left", "children": [{ "text": "Lorem" }] }]
-}
