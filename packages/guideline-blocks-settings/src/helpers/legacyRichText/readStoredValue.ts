@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { exceedsDocumentBytes } from './limits';
+import { exceedsDocumentBytes, exceedsJsonNesting } from './limits';
 
 const EMPTY_STORED_VALUES = ['', 'null', '<br />'];
 
@@ -43,7 +43,7 @@ const parseStoredValue = (value: string | null | undefined): ParsedStoredValue =
 
 /** Parses the stored string once, so the rest of the converter only switches on the kind. */
 export const readStoredValue = (value: string | null | undefined): StoredValue => {
-    if (typeof value === 'string' && exceedsDocumentBytes(value)) {
+    if (typeof value === 'string' && (exceedsDocumentBytes(value) || exceedsJsonNesting(value))) {
         return { kind: 'oversized' };
     }
 

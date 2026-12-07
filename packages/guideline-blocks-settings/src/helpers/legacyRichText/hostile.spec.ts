@@ -1,6 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
 import { type ConvertLegacyRichTextResult } from './types';
@@ -50,6 +50,8 @@ const createNestedValue = (depth: number): string => {
 };
 
 const createNestedLeafChildren = (depth: number): string => `[{"text":"a","children":${createNestedValue(depth)}}]`;
+
+const createBareNesting = (depth: number): string => `${'['.repeat(depth)}${']'.repeat(depth)}`;
 
 const createCheckItems = (levels: number): string => {
     const items = Array.from({ length: levels }, (_, index) => ({
@@ -113,8 +115,11 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
     it.each([
         { name: 'a tree', createValue: createNestedValue },
         { name: 'the children of a text leaf', createValue: createNestedLeafChildren },
-    ])('should refuse $name nested far over the limit without recursing in linear time', ({ createValue }) => {
+    ])('should refuse $name nested far over the limit before parsing, in linear time', ({ createValue }) => {
+        const parse = vi.spyOn(JSON, 'parse');
         const { small, large, ratio } = measureScaling({ createValue, size: NESTING_SIZE });
+        expect(parse).not.toHaveBeenCalled();
+        parse.mockRestore();
 
         expect(small).toEqual(LIMIT_EXCEEDED);
         expect(large).toEqual(LIMIT_EXCEEDED);
@@ -183,11 +188,8 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
 
     it('should refuse undeclared marks nested over the depth limit without recursing in linear time', () => {
         const { small, large, ratio } = measureScaling({
-            createValue: (size) => {
-                const deep = `${'['.repeat(size)}${']'.repeat(size)}`;
-
-                return `[{"type":"p","children":[{"text":"a","x":${deep}},{"text":"b","x":${deep}}]}]`;
-            },
+            createValue: (size) =>
+                `[{"type":"p","children":[{"text":"a","x":${createBareNesting(size)}},{"text":"b","x":${createBareNesting(size)}}]}]`,
             size: MARK_NESTING,
         });
 
