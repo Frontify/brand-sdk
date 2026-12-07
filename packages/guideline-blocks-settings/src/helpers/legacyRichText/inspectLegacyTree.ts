@@ -9,10 +9,24 @@ type TreeInspection =
     | { status: 'limit-exceeded' }
     | { status: 'invalid-node'; path: LegacyRichTextPath };
 
-type PendingNode = { value: unknown; path: LegacyRichTextPath };
+/** A node of the tree, or a value under a text leaf's `children`, which counts toward the limits only. */
+type PendingRole = 'node' | 'leafChild';
+type PendingNode = { role: PendingRole; value: unknown; path: LegacyRichTextPath };
+type ChildRun = { role: PendingRole; children: unknown[] };
+
+const NO_CHILDREN: ChildRun = { role: 'leafChild', children: [] };
 
 const isLegacyNode = (value: unknown): value is LegacyNode => {
     return isLegacyText(value) || isLegacyElement(value);
+};
+
+// A consumer that walks `children` also walks them on a text leaf, so they count toward the depth limit.
+const readLeafChildren = (value: unknown): ChildRun => {
+    if (typeof value !== 'object' || value === null || !('children' in value) || !Array.isArray(value.children)) {
+        return NO_CHILDREN;
+    }
+
+    return { role: 'leafChild', children: value.children };
 };
 
 /**
@@ -31,7 +45,7 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
     let discovered = tree.length;
 
     for (let index = tree.length - 1; index >= 0; index--) {
-        pending.push({ value: tree[index], path: [index] });
+        pending.push({ role: 'node', value: tree[index], path: [index] });
     }
 
     while (pending.length > 0) {
@@ -40,32 +54,37 @@ export const inspectLegacyTree = (tree: unknown[], startDepth: number): TreeInsp
             break;
         }
 
-        const { value, path } = next;
+        const { role, value, path } = next;
         if (path.length + startDepth > MAX_DEPTH) {
             return { status: 'limit-exceeded' };
         }
 
-        if (!isLegacyNode(value)) {
-            return { status: 'invalid-node', path };
+        let childRun = readLeafChildren(value);
+        if (role === 'node') {
+            if (!isLegacyNode(value)) {
+                return { status: 'invalid-node', path };
+            }
+
+            if (isLegacyText(value)) {
+                if (value.text.length > MAX_TEXT_LENGTH) {
+                    return { status: 'limit-exceeded' };
+                }
+            } else {
+                childRun = { role: 'node', children: value.children };
+            }
+
+            if (path.length === 1) {
+                roots.push(value);
+            }
         }
 
-        if (isLegacyText(value)) {
-            if (value.text.length > MAX_TEXT_LENGTH) {
-                return { status: 'limit-exceeded' };
-            }
-        } else {
-            discovered += value.children.length;
-            if (discovered > MAX_NODES) {
-                return { status: 'limit-exceeded' };
-            }
-
-            for (let index = value.children.length - 1; index >= 0; index--) {
-                pending.push({ value: value.children[index], path: [...path, index] });
-            }
+        discovered += childRun.children.length;
+        if (discovered > MAX_NODES) {
+            return { status: 'limit-exceeded' };
         }
 
-        if (path.length === 1) {
-            roots.push(value);
+        for (let index = childRun.children.length - 1; index >= 0; index--) {
+            pending.push({ role: childRun.role, value: childRun.children[index], path: [...path, index] });
         }
     }
 

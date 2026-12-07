@@ -92,7 +92,7 @@ Each result has `diagnostics`: a list of `{ code, path }`. The path holds child 
 | Code                   | Outcome           | Cause                                                                               |
 | ---------------------- | ----------------- | ----------------------------------------------------------------------------------- |
 | `unknown-element`      | `requires-review` | An element type the new format does not have, or an element in the wrong place. It is kept as stored. |
-| `unknown-property`     | `requires-review` | A property the new format does not have. It is kept as stored where the format allows it. |
+| `unknown-property`     | `requires-review` | A property the new format does not have. It is kept as stored where the format allows it. The `chosenLink` of a link or button is not kept. |
 | `mention-unresolved`   | `requires-review` | The resolver does not know the mention. Its id stays; its name is the legacy label, its username is empty.          |
 | `link-unsafe`          | `requires-review` | A link address that is not http, https, mailto, tel or relative, or that holds a control character, `"`, `<`, `>` or credentials. The text stays without the link. |
 | `link-conflict`        | `requires-review` | A link that shows another address or tab while it is edited than when it is viewed. It keeps what viewers see; if the chosen address is not text, it keeps the url. |

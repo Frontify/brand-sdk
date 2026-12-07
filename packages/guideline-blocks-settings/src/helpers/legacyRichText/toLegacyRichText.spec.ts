@@ -156,17 +156,23 @@ describe('toLegacyRichText depth the reader accepts', () => {
         expectReadable(result);
     });
 
-    it('should measure a text leaf with element keys inside an unknown inline as a leaf, as the reader does', () => {
-        let chain: StoredBlock = { type: 'x', children: [{ text: 'a', type: 'y', children: [{ text: 'b' }] }] };
-        for (let level = 1; level < DEEPEST_INLINE_CHAIN; level++) {
-            chain = { type: 'x', children: [chain] };
-        }
+    it.each([
+        { name: 'fits exactly', length: DEEPEST_INLINE_CHAIN - 1, outcome: 'exact' },
+        { name: 'is one level too deep', length: DEEPEST_INLINE_CHAIN, outcome: 'lossy' },
+    ])(
+        'should count the children of a text leaf toward the depth of a chain that $name, as the reader does',
+        ({ length, outcome }) => {
+            let chain: StoredBlock = { type: 'x', children: [{ text: 'a', type: 'y', children: [{ text: 'b' }] }] };
+            for (let level = 1; level < length; level++) {
+                chain = { type: 'x', children: [chain] };
+            }
 
-        const result = toLegacy([paragraph(chain)]);
+            const result = toLegacy([paragraph(chain)]);
 
-        expect(result.outcome).toBe('exact');
-        expectReadable(result);
-    });
+            expect(result.outcome).toBe(outcome);
+            expectReadable(result);
+        },
+    );
 
     it('should write an unknown inline chain that fits at the legacy depth of a check item nested deeper than a list allows', () => {
         const deepest = checkList({ type: 'checkItem', children: [paragraph(unknownChain(DEEPEST_INLINE_CHAIN))] });
