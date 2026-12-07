@@ -2,9 +2,11 @@
 
 import { type RteBlock, type RteDocument, type parseHtml } from '@frontify/fondue/rich-text-editor';
 
-export type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
+export { type RteDocument };
+
+type ParagraphBlock = Extract<RteBlock, { type: 'paragraph' }>;
 type TextStyleBlock = Extract<RteBlock, { type: 'textStyle' }>;
-export type OfficialInline = ParagraphBlock['children'][number];
+type OfficialInline = ParagraphBlock['children'][number];
 export type RteText = Extract<OfficialInline, { text: string }>;
 export type MentionInline = Extract<OfficialInline, { type: 'mention' }>;
 export type LinkValue = NonNullable<RteText['link']>;
@@ -70,13 +72,15 @@ export type LegacyRichTextReviewDiagnostic = LegacyRichTextDiagnostic<LegacyRich
 /** A loss inside a written tree; `lost-document` comes only with `not-reversible`, which has no tree. */
 export type LegacyRichTextLostDiagnostic = LegacyRichTextDiagnostic<Exclude<LegacyRichTextLostCode, 'lost-document'>>;
 
-export type MentionLookup = ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>) | { status: 'unknown' };
+export type MentionLookup =
+    | ({ status: 'resolved' } & Pick<MentionInline, 'username' | 'name'>)
+    | { status: 'unresolved' };
 export type ResolveMention = (kind: MentionInline['kind'], id: string) => MentionLookup;
 
 export type ConvertLegacyRichTextOptions = {
     /**
      * Looks up a mention's display names.
-     * Unknown or absent: an empty username, the legacy `value` as the name and a mention-unresolved review.
+     * Unresolved or absent: an empty username, the legacy `value` as the name and a mention-unresolved review.
      */
     resolveMention?: ResolveMention;
 };

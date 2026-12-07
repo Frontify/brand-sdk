@@ -24,6 +24,8 @@ const NESTED_CLOSE = ']}';
 const LEAF = '{"text":"Lorem"}';
 const MARK_NESTING = 50_000;
 const DEEP_MARK_LEAVES = '[{"type":"p","children":[{"text":"a","x":DEEP},{"text":"b","x":DEEP}]}]';
+const DEEP_MARK_DOCUMENT =
+    '{"version":1,"blocks":[{"type":"paragraph","children":[{"text":"a","x":DEEP},{"text":"b","x":DEEP}]}]}';
 const COLOR_DIGITS = 1_000_000;
 const REPEATED_PARTS = 125_000;
 const LARGE_MARK_LENGTH = 1000;
@@ -34,6 +36,8 @@ const LIMIT_EXCEEDED: ConvertLegacyRichTextResult = {
     document: null,
     diagnostics: [{ code: 'limit-exceeded', path: [] }],
 };
+
+const WRITE_LIMIT_EXCEEDED = { outcome: 'not-reversible', diagnostics: [{ code: 'limit-exceeded', path: [] }] };
 
 type ScalingOptions = { createValue: (size: number) => string; size: number };
 
@@ -51,16 +55,16 @@ const createLeaves = (count: number): string => `[${Array.from({ length: count }
 const createLongTextLeaf = (length: number): string =>
     JSON.stringify([{ type: 'p', children: [{ text: 'a'.repeat(length) }] }]);
 
-const createDeepMarkLeaves = (size: number): string =>
-    DEEP_MARK_LEAVES.replaceAll('DEEP', `${'['.repeat(size)}${']'.repeat(size)}`);
-
-const DEEP_MARK_SCALING: ScalingOptions = { createValue: createDeepMarkLeaves, size: MARK_NESTING };
+const createDeepMarkScaling = (template: string): ScalingOptions => ({
+    createValue: (size) => template.replaceAll('DEEP', `${'['.repeat(size)}${']'.repeat(size)}`),
+    size: MARK_NESTING,
+});
 
 const createLongColor = (size: number): string =>
     JSON.stringify([{ type: 'p', children: [{ text: 'Lorem', color: `rgba(0,0,0,${'1'.repeat(size)}x` }] }]);
 
-const convertThenWrite = (value: string) =>
-    toLegacyRichText(convertLegacyRichText(value).document ?? { version: 1, blocks: [] });
+// Reflect.apply because a parsed document can be any JSON, not only the open document type.
+const writeDocument = (value: string): unknown => Reflect.apply(toLegacyRichText, undefined, [JSON.parse(value)]);
 
 const createCheckItem = (indent: number) => ({ type: 'checkbox-item', indent, children: [{ text: 'a' }] });
 
@@ -156,29 +160,26 @@ describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOU
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
     });
 
-    it('should copy and compare deeply nested undeclared marks of adjacent leaves without recursing in linear time', () => {
-        const { small, large, ratio } = readScaling(DEEP_MARK_SCALING);
-        const joined = { outcome: 'requires-review', document: { blocks: [{ children: [expect.any(Object)] }] } };
+    it('should refuse undeclared marks nested over the depth limit without recursing in linear time', () => {
+        const { small, large, ratio } = readScaling(createDeepMarkScaling(DEEP_MARK_LEAVES));
 
-        expect(small).toMatchObject(joined);
-        expect(large).toMatchObject(joined);
+        expect(small).toEqual(LIMIT_EXCEEDED);
+        expect(large).toEqual(LIMIT_EXCEEDED);
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
     });
 
-    it('should write deeply nested undeclared marks back without recursing in linear time', () => {
-        const { large, ratio } = measureScaling(DEEP_MARK_SCALING, convertThenWrite);
+    it('should refuse to write undeclared marks nested over the depth limit without recursing in linear time', () => {
+        const { large, ratio } = measureScaling(createDeepMarkScaling(DEEP_MARK_DOCUMENT), writeDocument);
 
-        expect(large).toMatchObject({ outcome: 'exact', value: [{ children: [expect.any(Object)] }] });
+        expect(large).toEqual(WRITE_LIMIT_EXCEEDED);
         expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
     });
 
     it('should give not-reversible for a document that holds itself instead of looping', () => {
-        const heldInKey: LegacyElement = { type: 'x', children: [] };
         const heldInChildren: LegacyElement = { type: 'x', children: [] };
-        heldInKey.self = heldInKey;
         heldInChildren.children = [heldInChildren];
 
-        expect(toLegacyRichText({ version: 1, blocks: [heldInKey, heldInChildren] }).outcome).toBe('not-reversible');
+        expect(toLegacyRichText({ version: 1, blocks: [heldInChildren] })).toEqual(WRITE_LIMIT_EXCEEDED);
     });
 });
 

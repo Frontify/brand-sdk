@@ -29,6 +29,11 @@ export const chargeCopyBudget = (budget: CopyBudget, count: number): boolean => 
     return budget.remaining >= 0;
 };
 
+/** Whether a conversion asked for more copies than the budget allows. */
+export const isCopyBudgetExhausted = (budget: CopyBudget): boolean => {
+    return budget.remaining < 0;
+};
+
 /**
  * Deep copy without recursion, so a hostile property value cannot exhaust the stack.
  * Every object, array and entry copied is charged to the budget; once it runs out the copy stops and returns undefined.

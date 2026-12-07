@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import {
+    type LegacyElement,
     type MentionInline,
     type NewFormatBlockType,
     type NewFormatInlineType,
@@ -46,6 +47,8 @@ export const LEGACY_TEXT_STYLE_KEY = 'textStyle';
 
 export const LINE_BREAK = '\n';
 export const BASE_CHECK_INDENT = 0;
+/** The deepest a check item may go below the one before it without skipping a level. */
+export const MAX_INDENT_STEP = 1;
 
 export const TEXT_MARK_KEYS = [
     'bold',
@@ -117,6 +120,7 @@ const NEW_FORMAT_INLINE_TYPES: Record<NewFormatInlineType, true> = {
 
 type LegacyMentionCategory = 'user' | 'group' | 'all';
 type MentionKindReading = { status: 'known'; kind: MentionInline['kind'] } | { status: 'unknown' };
+type MentionReference = { status: 'known'; id: string; kind: MentionInline['kind'] } | { status: 'unknown' };
 
 // A person has no kind in the new format, as in documents written before kinds existed.
 const KIND_BY_LEGACY_CATEGORY: Record<LegacyMentionCategory, MentionInline['kind']> = {
@@ -172,4 +176,16 @@ export const writeMentionCategory = (kind: unknown): LegacyMentionCategory | und
     }
 
     return undefined;
+};
+
+/** Reads a legacy mention's id and category; unknown when the id is neither text nor a number or the category is unknown. */
+export const readMentionReference = (element: LegacyElement): MentionReference => {
+    const id = element[LEGACY_ID_KEY];
+    const mentionKind = readMentionKind(element[LEGACY_CATEGORY_KEY]);
+
+    if ((typeof id !== 'string' && typeof id !== 'number') || mentionKind.status === 'unknown') {
+        return { status: 'unknown' };
+    }
+
+    return { status: 'known', id: String(id), kind: mentionKind.kind };
 };
