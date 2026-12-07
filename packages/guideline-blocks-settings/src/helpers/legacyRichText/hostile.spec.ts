@@ -110,20 +110,24 @@ const readScaling = (options: ScalingOptions) => measureScaling(options, convert
 
 describe('convertLegacyRichText with hostile input', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     it.each([
+        { name: 'a tree', createValue: createNestedValue },
+        { name: 'the children of a text leaf', createValue: createNestedLeafChildren },
+    ])('should refuse $name nested far over the limit before parsing, in linear time', ({ createValue }) => {
+        const parse = vi.spyOn(JSON, 'parse');
+        const { small, large, ratio } = readScaling({ createValue, size: NESTING_SIZE });
+        expect(parse).not.toHaveBeenCalled();
+        parse.mockRestore();
+
+        expect(small).toEqual(LIMIT_EXCEEDED);
+        expect(large).toEqual(LIMIT_EXCEEDED);
+        expect(ratio).toBeLessThan(MAX_LINEAR_RATIO);
+    });
+
+    it.each([
         {
             name: 'a string over 5 MiB',
             createValue: (size: number) => 'x'.repeat(size),
             size: OVER_LIMIT_MEBIBYTES * BYTES_PER_MEBIBYTE,
-        },
-        {
-            name: 'a tree nested far over the limit without recursing',
-            createValue: createNestedValue,
-            size: NESTING_SIZE,
-        },
-        {
-            name: 'the children of a text leaf nested far over the limit without recursing',
-            createValue: createNestedLeafChildren,
-            size: NESTING_SIZE,
         },
         {
             name: 'check items nested far over the limit',
