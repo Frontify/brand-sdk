@@ -34,7 +34,7 @@ import {
     LEGACY_URL_KEY,
     LEGACY_VALUE_KEY,
     LINE_BREAK,
-    readMentionKind,
+    readMentionReference,
 } from './vocabulary';
 
 export type InlineElementOptions = Pick<TextLeafOptions, 'path' | 'blockStyle' | 'context'>;
@@ -94,15 +94,16 @@ const readAnchor = (element: LegacyElement): LinkReading => {
             href = searchResultLink;
         }
 
-        let flag: unknown;
+        let chosenOpenInNewTab: unknown;
         if ('openInNewTab' in chosenLink) {
-            flag = chosenLink.openInNewTab;
+            chosenOpenInNewTab = chosenLink.openInNewTab;
         }
 
         // The legacy display opens a new tab for any truthy value; only the boolean ones are the stored shape.
-        openInNewTab = Boolean(flag);
-        hasKnownChosenLink = flag === true || flag === false || flag === undefined || flag === null;
-        hasEditorConflict = editorViewDiffers({ url, target, searchResultLink, chosenOpenInNewTab: flag });
+        openInNewTab = Boolean(chosenOpenInNewTab);
+        hasKnownChosenLink =
+            typeof chosenOpenInNewTab === 'boolean' || chosenOpenInNewTab === undefined || chosenOpenInNewTab === null;
+        hasEditorConflict = editorViewDiffers({ url, target, searchResultLink, chosenOpenInNewTab });
     } else if (Boolean(chosenLink)) {
         // The legacy display takes any truthy chosenLink for a chosen link: no search result and no new tab.
         openInNewTab = false;
@@ -114,11 +115,9 @@ const readAnchor = (element: LegacyElement): LinkReading => {
     }
 
     const link = createLinkValue({ href, openInNewTab, appearance: undefined });
-    if (!hasKnownChosenLink) {
-        return { status: 'chosen-link-dropped', link };
-    }
 
-    if (hasEditorConflict) {
+    // An unreadable chosen link is reviewed as dropped, not as a conflict.
+    if (hasEditorConflict && hasKnownChosenLink) {
         return { status: 'link-conflict', link };
     }
 
@@ -164,23 +163,21 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
         report(context, 'unknown-property', path);
     }
 
-    const id = element[LEGACY_ID_KEY];
-    const category = readMentionKind(element[LEGACY_CATEGORY_KEY]);
-    if ((typeof id !== 'string' && typeof id !== 'number') || category.status === 'unknown') {
+    const reference = readMentionReference(element);
+    if (reference.status === 'unknown') {
         report(context, 'unknown-element', path);
 
         return keepWhole(element, path, context);
     }
 
-    const mentionId = String(id);
-    const mention: MentionInline = { type: 'mention', id: mentionId, username: '', name: '' };
+    const mention: MentionInline = { type: 'mention', id: reference.id, username: '', name: '' };
     if (typeof legacyValue === 'string') {
         mention.name = legacyValue;
     }
 
     let lookup: MentionLookup = { status: 'unknown' };
     if (context.resolveMention !== undefined) {
-        lookup = context.resolveMention(category.kind, mentionId);
+        lookup = context.resolveMention(reference.kind, reference.id);
     }
 
     switch (lookup.status) {
@@ -193,8 +190,8 @@ const mapMention = (element: LegacyElement, path: LegacyRichTextPath, context: M
             break;
     }
 
-    if (category.kind !== undefined) {
-        mention.kind = category.kind;
+    if (reference.kind !== undefined) {
+        mention.kind = reference.kind;
     }
 
     return mention;
