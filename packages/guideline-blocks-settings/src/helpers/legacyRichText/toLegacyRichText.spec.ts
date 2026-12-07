@@ -1,0 +1,201 @@
+/* (c) Copyright Frontify Ltd., all rights reserved. */
+
+import { describe, expect, it } from 'vitest';
+
+import { convertLegacyRichText } from './convertLegacyRichText';
+import { MAX_DEPTH } from './limits';
+import { toLegacyRichText } from './toLegacyRichText';
+import { type ToLegacyRichTextResult } from './types';
+
+type StoredBlock = { type: string; [property: string]: unknown };
+type WrittenResult = Exclude<ToLegacyRichTextResult, { outcome: 'not-reversible' }>;
+
+const VALID_DOCUMENT_REFUSED = 'A document with version 1 and a list of blocks was not reversible.';
+const LIST_ITEM_CONTENT_DEPTH = 3;
+// A list and its item add two path levels each, and the text of the deepest item needs room below it.
+const DEEPEST_KEPT_LIST_LEVELS = Math.floor((MAX_DEPTH - LIST_ITEM_CONTENT_DEPTH) / 2);
+// Below a paragraph the writer adds the paragraph and a leaf; below a list item, a list item paragraph too.
+const DEEPEST_INLINE_CHAIN = MAX_DEPTH - 2;
+const DEEPEST_BLOCK_CHAIN_IN_LIST_ITEM = MAX_DEPTH - 3;
+
+/** Writes the blocks as a valid document, which always gives a tree. */
+const toLegacy = (blocks: StoredBlock[]): WrittenResult => {
+    const result = toLegacyRichText({ version: 1, blocks });
+    if (result.outcome === 'not-reversible') {
+        throw new Error(VALID_DOCUMENT_REFUSED);
+    }
+
+    return result;
+};
+
+const paragraph = (...children: unknown[]): StoredBlock => ({ type: 'paragraph', children });
+
+const checkItem = (text: string, ...nested: StoredBlock[]): StoredBlock => ({
+    type: 'checkItem',
+    children: [paragraph({ text }), ...nested],
+});
+
+const checkList = (...items: StoredBlock[]): StoredBlock => ({ type: 'checkList', children: items });
+
+const nestedBulletList = (levels: number): StoredBlock => {
+    let list: StoredBlock = {
+        type: 'bulletList',
+        children: [{ type: 'listItem', children: [paragraph({ text: 'deepest' })] }],
+    };
+    for (let level = 1; level < levels; level++) {
+        list = { type: 'bulletList', children: [{ type: 'listItem', children: [paragraph({ text: 'a' }), list] }] };
+    }
+
+    return list;
+};
+
+const nestedCheckList = (levels: number): StoredBlock => {
+    let list = checkList(checkItem('deepest'));
+    for (let level = 1; level < levels; level++) {
+        list = checkList(checkItem('a', list));
+    }
+
+    return list;
+};
+
+const unknownChain = (length: number): StoredBlock => {
+    let node: StoredBlock = { type: 'x', children: [{ text: 'a' }] };
+    for (let level = 1; level < length; level++) {
+        node = { type: 'x', children: [node] };
+    }
+
+    return node;
+};
+
+const expectReadable = (result: WrittenResult): void => {
+    expect(convertLegacyRichText(JSON.stringify(result.value)).outcome).not.toBe('unsupported');
+};
+
+describe('toLegacyRichText key order', () => {
+    it('should write marks in a fixed order and undeclared block keys after declared keys and before children', () => {
+        const result = toLegacy([
+            {
+                type: 'paragraph',
+                lineHeight: 2,
+                align: 'center',
+                children: [
+                    { text: 'Lorem', superscript: true, code: true, bold: true, fontColor: { color: '#ff0000' } },
+                ],
+            },
+        ]);
+
+        expect(JSON.stringify(result.value)).toBe(
+            '[{"type":"p","align":"center","lineHeight":2,"children":[{"text":"Lorem","bold":true,"code":true,"superscript":true,"color":"rgba(255, 0, 0, 1.00)"}]}]',
+        );
+    });
+
+    it('should write a mention value ahead of category and id, and unknown nodes in their stored key order', () => {
+        const unknownBlock = { type: 'emoji', name: 'smile', children: [{ text: '' }] };
+        const unknownInline = { type: 'link', url: '/page', children: [{ text: 'Page' }] };
+        const mention = { type: 'mention', id: 'user-1', username: '@ada', name: 'Ada Lovelace' };
+        const result = toLegacy([unknownBlock, paragraph(unknownInline, mention)]);
+        const legacyMention = {
+            type: 'mention',
+            value: 'Ada Lovelace',
+            category: 'user',
+            id: 'user-1',
+            children: [{ text: '' }],
+        };
+
+        expect(JSON.stringify(result.value)).toBe(
+            JSON.stringify([
+                unknownBlock,
+                { type: 'p', children: [{ text: '' }, unknownInline, { text: '' }, legacyMention, { text: '' }] },
+            ]),
+        );
+    });
+
+    it('should keep a __proto__ key of a block as plain data in its stored position', () => {
+        const block: StoredBlock = { type: 'paragraph' };
+        Object.defineProperty(block, '__proto__', { value: { polluted: true }, enumerable: true });
+        block.children = [{ text: 'a' }];
+        const result = toLegacy([block]);
+
+        expect(result.outcome).toBe('exact');
+        expect(Object.keys(result.value[0] ?? {})).toEqual(['type', '__proto__', 'children']);
+        expect(Reflect.get({}, 'polluted')).toBeUndefined();
+    });
+});
+
+describe('toLegacyRichText depth the reader accepts', () => {
+    it.each([
+        { name: 'the deepest the writer keeps', levels: DEEPEST_KEPT_LIST_LEVELS, outcome: 'exact', codes: [] },
+        { name: 'one level deeper', levels: DEEPEST_KEPT_LIST_LEVELS + 1, outcome: 'lossy', codes: ['lost-block'] },
+    ])('should write a bullet list nested $name so that the reader accepts it', ({ levels, outcome, codes }) => {
+        const result = toLegacy([nestedBulletList(levels)]);
+
+        expect(result.outcome).toBe(outcome);
+        expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);
+        expectReadable(result);
+    });
+
+    it.each([
+        { name: 'at the deepest level the reader accepts', levels: MAX_DEPTH, outcome: 'exact', codes: [] },
+        { name: 'one level deeper', levels: MAX_DEPTH + 1, outcome: 'lossy', codes: ['lost-block'] },
+    ])('should write a check list nested $name so that the reader accepts it', ({ levels, outcome, codes }) => {
+        const result = toLegacy([nestedCheckList(levels)]);
+
+        expect(result.outcome).toBe(outcome);
+        expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);
+        expectReadable(result);
+    });
+
+    it.each([
+        { name: 'fits exactly', length: DEEPEST_INLINE_CHAIN, outcome: 'exact', codes: [] },
+        { name: 'is one level too deep', length: DEEPEST_INLINE_CHAIN + 1, outcome: 'lossy', codes: ['lost-inline'] },
+    ])('should write an unknown inline chain that $name below a paragraph', ({ length, outcome, codes }) => {
+        const result = toLegacy([paragraph(unknownChain(length))]);
+
+        expect(result.outcome).toBe(outcome);
+        expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);
+        expectReadable(result);
+    });
+
+    it.each([
+        { name: 'fits exactly', length: DEEPEST_INLINE_CHAIN - 1, outcome: 'exact' },
+        { name: 'is one level too deep', length: DEEPEST_INLINE_CHAIN, outcome: 'lossy' },
+    ])(
+        'should count the children of a text leaf toward the depth of a chain that $name, as the reader does',
+        ({ length, outcome }) => {
+            let chain: StoredBlock = { type: 'x', children: [{ text: 'a', type: 'y', children: [{ text: 'b' }] }] };
+            for (let level = 1; level < length; level++) {
+                chain = { type: 'x', children: [chain] };
+            }
+
+            const result = toLegacy([paragraph(chain)]);
+
+            expect(result.outcome).toBe(outcome);
+            expectReadable(result);
+        },
+    );
+
+    it('should write an unknown inline chain that fits at the legacy depth of a check item nested deeper than a list allows', () => {
+        const deepest = checkList({ type: 'checkItem', children: [paragraph(unknownChain(DEEPEST_INLINE_CHAIN))] });
+        const result = toLegacy([checkList(checkItem('a', checkList(checkItem('b', deepest))))]);
+
+        expect(result.outcome).toBe('exact');
+        expectReadable(result);
+    });
+
+    it.each([
+        { name: 'fits exactly', length: DEEPEST_BLOCK_CHAIN_IN_LIST_ITEM, outcome: 'exact', codes: [] },
+        {
+            name: 'is one level too deep',
+            length: DEEPEST_BLOCK_CHAIN_IN_LIST_ITEM + 1,
+            outcome: 'lossy',
+            codes: ['lost-block'],
+        },
+    ])('should write an unknown block chain that $name inside a list item', ({ length, outcome, codes }) => {
+        const item: StoredBlock = { type: 'listItem', children: [unknownChain(length)] };
+        const result = toLegacy([{ type: 'bulletList', children: [item] }]);
+
+        expect(result.outcome).toBe(outcome);
+        expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(codes);
+        expectReadable(result);
+    });
+});

@@ -1,6 +1,4 @@
-{
-    "description": "cover a paragraph when declared blocks is empty",
-    "document": [{ "type": "paragraph", "children": [{ "text": "Lorem" }] }],
-    "declared": { "blocks": {}, "marks": [], "inlines": [], "blockAttributes": [] },
-    "uncovered": []
-}
+{"rule": "coverage-paragraph-built-in", "description": "cover a paragraph when declared blocks is empty",
+"document": [{"type": "paragraph", "children": [{"text": "Lorem"}]}],
+"declared": {"blocks": {}, "marks": [], "inlines": [], "blockAttributes": []},
+"uncovered": []}

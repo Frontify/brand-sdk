@@ -1,0 +1,53 @@
+/* (c) Copyright Frontify Ltd., all rights reserved. */
+
+/// <reference types="vite/client" />
+
+import {
+    type ConvertLegacyRichTextResult,
+    type LegacyRichTextDiagnostic,
+    type LegacyRichTextTree,
+    type MentionLookup,
+} from './types';
+
+const PROOF_CASE_PATH_PATTERN = /^\.\/(proofCases\/.+)\.json$/;
+
+// The rule list lives outside this repository, so the ids of the proof rules are copied here.
+// oxfmt-ignore
+const PROOF_RULE_IDS = ['proof-hostile-inputs', 'proof-deterministic', 'proof-diagnostics-code-and-path', 'proof-round-trip', 'proof-exact-validates', 'proof-review-paths-diagnosed', 'proof-direct-json-mapping', 'proof-vocabulary-exhaustive', 'proof-rollback-legacy-editor', 'proof-editor-probe-same-line-types', 'proof-census-coverage'] as const;
+
+export type ProofCaseFile = { rule: (typeof PROOF_RULE_IDS)[number]; description: string };
+
+/** A proof row: `legacy` gives it a read side and `written` a write side, null for no tree; exact is left out. */
+type ProofRowFile = ProofCaseFile & {
+    legacy?: LegacyRichTextTree;
+    /** What the host's mention lookup answers, by mention id; an id not listed is unknown. */
+    mentions?: Partial<Record<string, MentionLookup>>;
+    outcome?: Extract<ConvertLegacyRichTextResult['outcome'], 'requires-review'>;
+    document?: unknown[];
+    diagnostics?: LegacyRichTextDiagnostic<string>[];
+    written?: unknown[] | null;
+    writeDiagnostics?: LegacyRichTextDiagnostic<string>[];
+};
+export type ProofRow = { id: string } & ProofRowFile;
+
+// The case files are this suite's own data, so a file that differs from its type fails the assertions that read it.
+const PROOF_ROW_FILES = import.meta.glob<ProofRowFile>('./proofCases/rows/*/*.json', {
+    eager: true,
+    import: 'default',
+});
+
+/** Gives each case the id of its path and checks that its rule is one of the proof rule ids. */
+export const readProofCases = <TFile extends ProofCaseFile>(
+    files: Record<string, TFile>,
+): ({ id: string } & TFile)[] => {
+    return Object.entries(files).map(([path, file]) => {
+        const [, id = path] = PROOF_CASE_PATH_PATTERN.exec(path) ?? [];
+        if (!PROOF_RULE_IDS.includes(file.rule)) {
+            throw new Error(`Proof case ${id}: the rule ${file.rule} is not one of the proof rule ids`);
+        }
+
+        return { id, ...file };
+    });
+};
+
+export const readProofRows = (): ProofRow[] => readProofCases(PROOF_ROW_FILES);

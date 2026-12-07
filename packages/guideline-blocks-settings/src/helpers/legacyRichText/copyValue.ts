@@ -10,7 +10,7 @@ export const setOwn = (target: object, key: string, value: unknown): void => {
     Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true });
 };
 
-const createContainer = (source: object): object => {
+export const createContainer = (source: object): object => {
     if (Array.isArray(source)) {
         return [];
     }
@@ -27,6 +27,14 @@ export const chargeCopyBudget = (budget: CopyBudget, count: number): boolean => 
     budget.remaining -= count;
 
     return budget.remaining >= 0;
+};
+
+/**
+ * Copies a tree of plain data, such as a parsed document, so the copy is bounded by the size of that tree.
+ * It does not guard against shared or cyclic references.
+ */
+export const copyValueUnbounded = (value: unknown): unknown => {
+    return copyValue(value, createCopyBudget(Number.POSITIVE_INFINITY));
 };
 
 /**

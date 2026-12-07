@@ -8,8 +8,10 @@ import {
     type LegacyRichTextReviewCode,
     type LegacyRichTextReviewDiagnostic,
     type LegacyText,
+    type LinkValue,
     type OpenBlock,
     type OpenInline,
+    type ResolveMention,
 } from './types';
 import { LEGACY_COLOR_KEY, LEGACY_TEXT_STYLE_KEY, LINE_BREAK, TEXT_MARK_KEYS, isReservedType } from './vocabulary';
 
@@ -22,10 +24,12 @@ export type MappingContext = {
     diagnostics: LegacyRichTextReviewDiagnostic[];
     copyBudget: CopyBudget;
     reservedTypePath?: LegacyRichTextPath;
+    resolveMention?: ResolveMention;
 };
 export type TextLeafOptions = {
     path: LegacyRichTextPath;
     blockStyle: string;
+    link?: LinkValue;
     context: MappingContext;
 };
 
@@ -112,7 +116,7 @@ const createText = (text: string, marks: MarkEntry[], context: MappingContext): 
 };
 
 const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] => {
-    const { path, blockStyle, context } = options;
+    const { path, blockStyle, link, context } = options;
     const entries: MarkEntry[] = [];
     const acceptedKeys = ['text'];
 
@@ -144,6 +148,10 @@ const readTextMarks = (leaf: LegacyText, options: TextLeafOptions): MarkEntry[] 
         } else {
             entries.push({ key: 'fontColor', value: { color } });
         }
+    }
+
+    if (link !== undefined) {
+        entries.push({ key: 'link', value: link });
     }
 
     if (leaf[LEGACY_TEXT_STYLE_KEY] === blockStyle) {
