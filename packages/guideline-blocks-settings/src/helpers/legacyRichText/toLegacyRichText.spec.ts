@@ -895,6 +895,18 @@ describe('toLegacyRichText closest legacy forms', () => {
         },
     );
 
+    it('should write a code block as a paragraph that keeps its text', () => {
+        expectLossy(
+            [{ type: 'codeBlock', language: 'ts', children: [{ text: 'const a = 1;\nconst b = 2;' }] }],
+            [{ type: 'p', children: [{ text: 'const a = 1;\nconst b = 2;' }] }],
+            [{ code: 'lost-block', path: [0] }],
+        );
+    });
+
+    it('should write a horizontal rule as an empty paragraph', () => {
+        expectLossy([{ type: 'horizontalRule' }], [EMPTY_PARAGRAPH], [{ code: 'lost-block', path: [0] }]);
+    });
+
     it('should write a table as a paragraph holding the text of each cell on its own line', () => {
         const table = {
             type: 'table',
