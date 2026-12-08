@@ -2,6 +2,7 @@
 
 import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getDefaultPluginsWithLinkChooser } from './pluginPresets';
@@ -200,6 +201,94 @@ describe('RichTextEditor', () => {
         expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveTextContent('Lossy text');
         expect(screen.queryByTestId(RICH_TEXT_EDITOR_TEST_ID)).not.toBeInTheDocument();
         expect(document.querySelector('[contenteditable]')).not.toBeInTheDocument();
+    });
+
+    it('should save dirty edits on unmount when leaving edit mode without blurring', async () => {
+        const onTextChange = vi.fn();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        rerender(<RichTextEditor isEditing={false} value={PARAGRAPH} onTextChange={onTextChange} />);
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
+    });
+
+    it('should save dirty edits when the editor unmounts without blurring', async () => {
+        const onTextChange = vi.fn();
+        const { unmount } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        unmount();
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
+    });
+
+    it('should not call onTextChange on unmount when a dirty edit is not reversible', async () => {
+        const onTextChange = vi.fn();
+        vi.mocked(writeRichTextValue).mockReturnValueOnce({
+            outcome: 'not-reversible',
+            diagnostics: [{ code: 'limit-exceeded', path: [] }],
+        });
+        const { unmount } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        unmount();
+
+        expect(onTextChange).not.toHaveBeenCalled();
+    });
+
+    it('should stay a no-op when unmounting clean under StrictMode and flush once when dirty', async () => {
+        vi.mocked(writeRichTextValue).mockClear();
+        const onTextChange = vi.fn();
+        const { unmount } = render(
+            <StrictMode>
+                <RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />
+            </StrictMode>,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+
+        expect(writeRichTextValue).not.toHaveBeenCalled();
+        expect(onTextChange).not.toHaveBeenCalled();
+        await typeInto(editable, 'Hello world');
+        unmount();
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
+    });
+
+    it('should not call onTextChange twice when blurred right before unmounting', async () => {
+        const onTextChange = vi.fn();
+        const { unmount } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        await blur(editable);
+        unmount();
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+    });
+
+    it('should not call onTextChange on unmount when a dirty edit matches the stored value', async () => {
+        const onTextChange = vi.fn();
+        const { unmount } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        await typeInto(editable, 'Hello there!');
+        unmount();
+
+        expect(onTextChange).not.toHaveBeenCalled();
     });
 
     it('should call onTextChange with the legacy value when the editor loses focus after a change', async () => {

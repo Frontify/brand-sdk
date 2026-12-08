@@ -43,8 +43,25 @@ type EditableRichTextProps = Pick<RichTextEditorProps, 'value' | 'columns' | 'pl
     showToolbar: boolean;
 };
 
+const getLatestSentOrStoredValue = (sentValues: readonly string[], value: string | undefined): string | undefined => {
+    if (sentValues.length > 0) {
+        return sentValues[sentValues.length - 1];
+    }
+
+    return value;
+};
+
+type PendingFlushState = {
+    value: RichTextEditorProps['value'];
+    document: RteDocument;
+    columns: RichTextEditorProps['columns'];
+    sentValues: string[];
+    shouldPreventPageLeave: boolean;
+    onTextChange: RichTextEditorProps['onTextChange'];
+};
+
 /**
- * The live editor. It holds the editing state, so leaving edit mode unmounts it and drops the unsaved flags.
+ * The live editor. It holds the editing state, so leaving edit mode unmounts it, flushing any uncommitted edits and clearing the unsaved flags.
  */
 const EditableRichText = ({
     value,
@@ -63,6 +80,25 @@ const EditableRichText = ({
     const [isUnsaved, setIsUnsaved] = useState(false);
     const editorId = useId();
     const messageId = useId();
+    const pendingFlushRef = useRef<PendingFlushState>({
+        value,
+        document: editorDocument,
+        columns,
+        sentValues,
+        shouldPreventPageLeave,
+        onTextChange,
+    });
+
+    useEffect(() => {
+        pendingFlushRef.current = {
+            value,
+            document: editorDocument,
+            columns,
+            sentValues,
+            shouldPreventPageLeave,
+            onTextChange,
+        };
+    }, [value, editorDocument, columns, sentValues, shouldPreventPageLeave, onTextChange]);
 
     if (renderedValue !== value) {
         setRenderedValue(value);
@@ -84,35 +120,54 @@ const EditableRichText = ({
     }
 
     const handleBlur = (document: RteDocument) => {
-        if (!shouldPreventPageLeave) {
+        if (!pendingFlushRef.current.shouldPreventPageLeave) {
             return;
         }
 
-        let previous = value;
-        if (sentValues.length > 0) {
-            previous = sentValues[sentValues.length - 1];
-        }
-
+        const currentSentValues = pendingFlushRef.current.sentValues;
+        const previous = getLatestSentOrStoredValue(currentSentValues, value);
         const written = writeRichTextValue(document, columns, previous);
 
         switch (written.outcome) {
-            case 'written':
-                setSentValues([...sentValues, written.value]);
-                onTextChange?.(written.value);
+            case 'written': {
+                const nextSentValues = [...currentSentValues, written.value];
+                pendingFlushRef.current = {
+                    ...pendingFlushRef.current,
+                    document,
+                    sentValues: nextSentValues,
+                    shouldPreventPageLeave: false,
+                };
+                setSentValues(nextSentValues);
                 setShouldPreventPageLeave(false);
                 setIsUnsaved(false);
+                onTextChange?.(written.value);
                 return;
+            }
             case 'unchanged':
+                pendingFlushRef.current = {
+                    ...pendingFlushRef.current,
+                    document,
+                    shouldPreventPageLeave: false,
+                };
                 setShouldPreventPageLeave(false);
                 setIsUnsaved(false);
                 return;
             case 'not-reversible':
+                pendingFlushRef.current = {
+                    ...pendingFlushRef.current,
+                    document,
+                };
                 setIsUnsaved(true);
                 return;
         }
     };
 
     const handleValueChange = (document: RteDocument) => {
+        pendingFlushRef.current = {
+            ...pendingFlushRef.current,
+            document,
+            shouldPreventPageLeave: true,
+        };
         setEditorDocument(document);
         setShouldPreventPageLeave(true);
     };
@@ -129,6 +184,32 @@ const EditableRichText = ({
 
         return () => window.removeEventListener('beforeunload', unloadHandler);
     }, [shouldPreventPageLeave]);
+
+    useEffect(
+        () => () => {
+            const pending = pendingFlushRef.current;
+
+            if (!pending.shouldPreventPageLeave) {
+                return;
+            }
+
+            pendingFlushRef.current = { ...pending, shouldPreventPageLeave: false };
+
+            const previous = getLatestSentOrStoredValue(pending.sentValues, pending.value);
+            const written = writeRichTextValue(pending.document, pending.columns, previous);
+
+            switch (written.outcome) {
+                case 'written':
+                    pending.onTextChange?.(written.value);
+                    return;
+                case 'unchanged':
+                    return;
+                case 'not-reversible':
+                    return;
+            }
+        },
+        [],
+    );
 
     let status: FondueRichTextEditorProps['status'] = 'neutral';
     if (isUnsaved) {
