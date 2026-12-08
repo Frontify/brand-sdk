@@ -2,5 +2,5 @@
 "document": [{"type": "paragraph", "children": [{"text": "Lorem", "link": {"href": "javascript:alert(1)"}}]},
     {"type": "paragraph", "children": [{"text": "ipsum", "link": {"href": "/page", "rel": "nofollow"}}]}],
 "written": [{"type": "p", "children": [{"text": "Lorem"}]},
-    {"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "target": "_self", "children": [{"text": "ipsum"}]}, {"text": ""}]}],
+    {"type": "p", "children": [{"text": ""}, {"type": "a", "url": "/page", "children": [{"text": "ipsum"}]}, {"text": ""}]}],
 "writeDiagnostics": [{"code": "lost-mark", "path": [0, 0]}, {"code": "lost-mark", "path": [1, 0]}]}

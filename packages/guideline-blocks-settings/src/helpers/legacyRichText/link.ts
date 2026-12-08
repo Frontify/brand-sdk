@@ -71,13 +71,22 @@ export const readsAsNewTab = (target: unknown): boolean => {
     return typeof target === 'string' && NEW_TAB_TARGETS.includes(target);
 };
 
-/** Whether a legacy `target` is one the writer writes: the new tab or the same tab. */
-export const isWrittenTarget = (target: unknown): boolean => {
+/** Whether a legacy `target` is one legacy serializers print safely: the new tab or the same tab. */
+export const isSafeTarget = (target: unknown): boolean => {
     return target === NEW_TAB_TARGET || target === SAME_TAB_TARGET;
 };
 
-/** Writes the legacy `target`, which the legacy editor always stores. */
-export const writeTarget = (openInNewTab: boolean): string => {
+/** Writes the legacy `target` of an anchor: the legacy editor stores none for the same tab. */
+export const writeAnchorTarget = (openInNewTab: boolean): string | undefined => {
+    if (openInNewTab) {
+        return NEW_TAB_TARGET;
+    }
+
+    return undefined;
+};
+
+/** Writes the legacy `target` of a button, which readers take as a new tab when it is missing. */
+export const writeButtonTarget = (openInNewTab: boolean): string => {
     if (openInNewTab) {
         return NEW_TAB_TARGET;
     }
