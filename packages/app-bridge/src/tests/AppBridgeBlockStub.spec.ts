@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { type AppBridgeBlock } from '../AppBridgeBlock';
-import { createAssets } from '../registries';
+import { createAssets, getLinkDestinations } from '../registries';
 
 import { emitAppBridgeBlockStubEvent, getAppBridgeBlockStub } from './AppBridgeBlockStub';
 import { AssetDummy } from './AssetDummy';
@@ -210,5 +210,23 @@ describe('getAppBridgeBlockStub', () => {
         });
 
         expect(response).toStrictEqual({ downloadUrl: 'https://example.com/bulk-download.zip' });
+    });
+
+    it('should resolve getLinkDestinations with the destinations whose title matches the query', async () => {
+        const appBridge = getAppBridgeBlockStub();
+
+        const response = await appBridge.api(getLinkDestinations({ query: 'brand' }));
+
+        expect(response.map(({ title }) => title)).toStrictEqual(['Brand Guidelines', 'Brand Colors']);
+    });
+
+    it('should resolve getLinkDestinations with an empty list for an empty or whitespace-only query', async () => {
+        const appBridge = getAppBridgeBlockStub();
+
+        const emptyResponse = await appBridge.api({ name: 'getLinkDestinations', payload: { query: '' } });
+        const whitespaceResponse = await appBridge.api({ name: 'getLinkDestinations', payload: { query: '   ' } });
+
+        expect(emptyResponse).toStrictEqual([]);
+        expect(whitespaceResponse).toStrictEqual([]);
     });
 });
