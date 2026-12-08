@@ -1,5 +1,17 @@
 # @frontify/frontify-cli
 
+## 6.5.0
+
+### Minor Changes
+
+- [#1832](https://github.com/Frontify/brand-sdk/pull/1832) [`12d3f43`](https://github.com/Frontify/brand-sdk/commit/12d3f43422bf5175f97b28f6cd78eae01b22a76d) Thanks [@ragi96](https://github.com/ragi96)! - feat(create): remove the Tailwind and plain CSS content block templates
+  
+  `frontify-cli create` now always scaffolds a block with CSS Modules and no longer asks for a styling framework when you select "Block". Apps still offer Tailwind, CSS Modules and plain CSS. Existing blocks are not affected.
+
+- [#1825](https://github.com/Frontify/brand-sdk/pull/1825) [`8f22405`](https://github.com/Frontify/brand-sdk/commit/8f22405ab4e216609e58bca2f08ab792d093233c) Thanks [@ragi96](https://github.com/ragi96)! - feat(create): scaffold content blocks on `@frontify/app-bridge` 4 and `@frontify/guideline-blocks-settings` 4
+  
+  `frontify-cli create` now generates content blocks that depend on the 4.x packages and on `@frontify/fondue` 14, which `@frontify/guideline-blocks-settings` 4 needs as a peer. Existing blocks are not affected.
+
 ## 6.4.4
 
 ### Patch Changes
