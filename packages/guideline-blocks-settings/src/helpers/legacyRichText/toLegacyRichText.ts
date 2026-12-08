@@ -18,10 +18,11 @@ import {
     ADDRESS_KEYS,
     type LinkParts,
     isSafeHref,
-    isWrittenTarget,
+    isSafeTarget,
     readLinkValue,
     readSearchResultLink,
-    writeTarget,
+    writeAnchorTarget,
+    writeButtonTarget,
 } from './link';
 import { isInlineKeptWhole } from './mapLegacyInline';
 import {
@@ -178,7 +179,7 @@ const CHECKBOX_ITEM_LEGACY_KEYS = [
     ...RESERVED_CHECK_ITEM_KEYS,
 ];
 const LEAF_LEGACY_KEYS = [...BLOCK_KEYS, 'text', ...TEXT_MARK_KEYS, LEGACY_COLOR_KEY];
-// Legacy serializers print the target of these elements raw, so only a target the writer writes is kept.
+// Legacy serializers print the target of these elements raw, so only a safe target is kept.
 const LEGACY_ADDRESS_TYPES: readonly unknown[] = [LEGACY_LINK_TYPE, LEGACY_BUTTON_TYPE, LEGACY_LINK_ELEMENT_TYPE];
 const LEAF_KEYS = ['text', ...NEW_FORMAT_TEXT_KEYS];
 
@@ -543,10 +544,6 @@ const keepWritableEntries = (
     return writable;
 };
 
-/**
- * Copies the keys of a node into the target without recursion, or returns null when any object in it has an unsafe
- * address or the copy budget runs out. An element with an address keeps only a target the writer writes.
- */
 const isKeptWholeByReader = (element: { type: string; children: unknown[] }, position: WholePosition): boolean => {
     if (position === 'inline') {
         return isInlineKeptWhole(element.type);
@@ -555,6 +552,10 @@ const isKeptWholeByReader = (element: { type: string; children: unknown[] }, pos
     return isKeptWholeAt(element, position);
 };
 
+/**
+ * Copies the keys of a node into the target without recursion, or returns null when any object in it has an unsafe
+ * address or the copy budget runs out. An element with an address keeps only a safe target.
+ */
 const copyWithSafeAddresses = (node: StoredNode, target: LegacyElement, options: NestedOptions): WholeCopy | null => {
     const { path, context } = options;
     const droppedTargetPaths: LegacyRichTextPath[] = [];
@@ -577,7 +578,7 @@ const copyWithSafeAddresses = (node: StoredNode, target: LegacyElement, options:
             }
 
             const value: unknown = Reflect.get(frame.source, key);
-            if (hasAddressType && key === LEGACY_TARGET_KEY && !isWrittenTarget(value)) {
+            if (hasAddressType && key === LEGACY_TARGET_KEY && !isSafeTarget(value)) {
                 droppedTargetPaths.push(frame.path);
                 continue;
             }
@@ -879,14 +880,18 @@ const dropEmptyText = (items: InlineItem[], context: ToLegacyContext): InlineIte
 };
 
 const createLink = (link: LinkParts, run: TextItem[]): LegacyElement => {
-    const declared: PropertyEntry[] = [
-        { key: LEGACY_URL_KEY, value: link.href },
-        { key: LEGACY_TARGET_KEY, value: writeTarget(link.openInNewTab) },
-    ];
+    const declared: PropertyEntry[] = [{ key: LEGACY_URL_KEY, value: link.href }];
     let type = LEGACY_LINK_TYPE;
 
-    if (link.appearance !== undefined) {
+    if (link.appearance === undefined) {
+        const target = writeAnchorTarget(link.openInNewTab);
+
+        if (target !== undefined) {
+            declared.push({ key: LEGACY_TARGET_KEY, value: target });
+        }
+    } else {
         type = LEGACY_BUTTON_TYPE;
+        declared.push({ key: LEGACY_TARGET_KEY, value: writeButtonTarget(link.openInNewTab) });
         declared.push({ key: LEGACY_BUTTON_STYLE_KEY, value: link.appearance });
     }
 
