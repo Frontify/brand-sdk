@@ -109,7 +109,10 @@ const KIND_BY_LEGACY_CATEGORY: Record<LegacyMentionCategory, MentionInline['kind
     all: 'all',
 };
 
-export const ACTIVE_COLUMN_BREAK = 'active';
+export type ColumnBreakValue = 'active' | 'inactive';
+
+export const ACTIVE_COLUMN_BREAK: ColumnBreakValue = 'active';
+export const INACTIVE_COLUMN_BREAK: ColumnBreakValue = 'inactive';
 
 const isTextStyleName = (type: string): type is TextStyleName => {
     return Object.keys(TEXT_STYLE_NAMES).includes(type);
