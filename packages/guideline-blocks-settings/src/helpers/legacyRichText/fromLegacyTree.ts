@@ -26,6 +26,7 @@ import {
 import {
     ACTIVE_COLUMN_BREAK,
     BASE_CHECK_INDENT,
+    INACTIVE_COLUMN_BREAK,
     MAX_INDENT_STEP,
     LEGACY_ALIGN_KEY,
     LEGACY_BREAK_AFTER_COLUMN_KEY,
@@ -76,6 +77,7 @@ type CheckListFrame = { items: OpenBlock[]; itemChildren: OpenBlock[]; indent: n
 type CheckRunMapping = { status: 'mapped'; blocks: OpenBlock[]; nextIndex: number } | { status: 'limit-exceeded' };
 type TopLevelMapping = { status: 'mapped'; blocks: OpenBlock[] } | { status: 'limit-exceeded' };
 type ListItemChild = { kind: 'inline' } | { kind: 'element'; element: LegacyElement };
+type ColumnBreakReading = 'starts-column' | 'no-break' | 'unread';
 
 const BLOCK_KEYS = ['type', 'children'];
 
@@ -126,12 +128,35 @@ const readNonStringAlignKeys = (element: LegacyElement): string[] => {
     return [LEGACY_ALIGN_KEY];
 };
 
-const startsNewColumn = (element: LegacyElement, position: BlockPosition): boolean => {
+// Legacy marks the blocks past the last column inactive when the column count goes down, and draws no break for them.
+const readColumnBreak = (element: LegacyElement, position: BlockPosition): ColumnBreakReading => {
     if (position === 'nested') {
-        return false;
+        return 'unread';
     }
 
-    return element[LEGACY_BREAK_AFTER_COLUMN_KEY] === ACTIVE_COLUMN_BREAK;
+    switch (element[LEGACY_BREAK_AFTER_COLUMN_KEY]) {
+        case ACTIVE_COLUMN_BREAK:
+            return 'starts-column';
+        case INACTIVE_COLUMN_BREAK:
+            return 'no-break';
+        default:
+            return 'unread';
+    }
+};
+
+/** Accepts the column break legacy reads on a block, and keeps an inactive one on it so it is written back unchanged. */
+const acceptColumnBreak = (reading: ColumnBreakReading, target: object, acceptedKeys: string[]): void => {
+    switch (reading) {
+        case 'starts-column':
+            acceptedKeys.push(LEGACY_BREAK_AFTER_COLUMN_KEY);
+            break;
+        case 'no-break':
+            acceptedKeys.push(LEGACY_BREAK_AFTER_COLUMN_KEY);
+            setOwn(target, LEGACY_BREAK_AFTER_COLUMN_KEY, INACTIVE_COLUMN_BREAK);
+            break;
+        case 'unread':
+            break;
+    }
 };
 
 const mapInline = (nodes: LegacyNode[], options: InlineOptions): OpenInline[] => {
@@ -176,9 +201,7 @@ const mapTextBlock = (element: LegacyElement, spec: TextBlockSpec, options: Bloc
         acceptedKeys.push(LEGACY_ALIGN_KEY);
     }
 
-    if (startsNewColumn(element, position)) {
-        acceptedKeys.push(LEGACY_BREAK_AFTER_COLUMN_KEY);
-    }
+    acceptColumnBreak(readColumnBreak(element, position), node, acceptedKeys);
 
     copyUndeclaredProperties({
         element,
@@ -295,9 +318,7 @@ const mapList = (element: LegacyElement, listType: ListType, options: BlockOptio
     const children: OpenBlock[] = [];
     const acceptedKeys = [...BLOCK_KEYS];
 
-    if (startsNewColumn(element, position)) {
-        acceptedKeys.push(LEGACY_BREAK_AFTER_COLUMN_KEY);
-    }
+    acceptColumnBreak(readColumnBreak(element, position), node, acceptedKeys);
 
     copyUndeclaredProperties({ element, acceptedKeys, reservedKeys: RESERVED_BLOCK_KEYS, target: node, path, context });
 
@@ -344,10 +365,8 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
         }
     }
 
-    const breaksColumn = startsNewColumn(element, 'topLevel');
-    if (breaksColumn) {
-        acceptedKeys.push(LEGACY_BREAK_AFTER_COLUMN_KEY);
-    }
+    const columnBreak = readColumnBreak(element, 'topLevel');
+    acceptColumnBreak(columnBreak, node, acceptedKeys);
 
     const paragraph: OpenNode = { type: 'paragraph' };
     const align = readAlignment(element[LEGACY_ALIGN_KEY]);
@@ -375,7 +394,7 @@ const buildCheckItem = (element: LegacyElement, path: LegacyRichTextPath, contex
     const children: OpenBlock[] = [paragraph];
     node.children = children;
 
-    return { node, children, indent, breaksColumn };
+    return { node, children, indent, breaksColumn: columnBreak === 'starts-column' };
 };
 
 const mapCheckRun = (tree: LegacyRichTextTree, startIndex: number, context: MappingContext): CheckRunMapping => {
@@ -449,7 +468,7 @@ const mapTopLevelBlock = (element: LegacyElement, path: LegacyRichTextPath, cont
         blocks.push(mapBlock(entry, element, { path, position: 'topLevel', context }));
     }
 
-    if (startsNewColumn(element, 'topLevel')) {
+    if (readColumnBreak(element, 'topLevel') === 'starts-column') {
         blocks.push({ type: 'columnBreak' });
     }
 

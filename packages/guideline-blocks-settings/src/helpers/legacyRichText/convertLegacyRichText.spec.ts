@@ -85,8 +85,8 @@ describe('convertLegacyRichText mapping', () => {
         );
     });
 
-    it.each(['inactive', 'later'])(
-        'should keep the break column value %j other than active as an undeclared key',
+    it.each(['later', 'Active'])(
+        'should keep the break column value %j other than active or inactive as an undeclared key',
         (breakAfterColumn) => {
             const result = convertTree([{ type: 'p', breakAfterColumn, children: [{ text: 'Lorem' }] }]);
 
