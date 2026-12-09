@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { convertLegacyRichText } from './convertLegacyRichText';
-import { MAX_COPIED_VALUES, MAX_DEPTH, MAX_NODES, MAX_TEXT_LENGTH } from './limits';
+import { MAX_COPIED_VALUES, MAX_DEPTH, MAX_DOCUMENT_BYTES, MAX_NODES, MAX_TEXT_LENGTH } from './limits';
 import { toLegacyRichText } from './toLegacyRichText';
 import { type ToLegacyRichTextResult } from './types';
 
@@ -21,6 +21,10 @@ const DEEPEST_BLOCK_CHAIN_IN_LIST_ITEM = MAX_DEPTH - 3;
 const PARAGRAPHS_OVER_NODE_LIMIT = MAX_NODES / 2 + 1;
 const FAR_OVER_DEPTH = MAX_DEPTH * 2;
 const LIMIT_EXCEEDED = { outcome: 'not-reversible', diagnostics: [{ code: 'limit-exceeded', path: [] }] };
+// Enough paragraphs that the text of each stays under the reader's text limit at the document byte limit.
+const PARAGRAPHS_PER_SIZED_DOCUMENT = 6;
+const ASCII_PADDING = 'a';
+const UTF8 = new TextEncoder();
 
 /** Writes the blocks as a valid document, which always gives a tree. */
 const toLegacy = (blocks: StoredBlock[]): WrittenResult => {
@@ -69,6 +73,22 @@ const unknownChain = (length: number): StoredBlock => {
     }
 
     return node;
+};
+
+const byteLength = (value: string): number => UTF8.encode(value).length;
+
+/** Paragraphs of `unit`, padded with ASCII, whose written tree serializes to exactly `bytes` UTF-8 bytes. */
+const paragraphsOfBytes = (bytes: number, unit: string): StoredBlock[] => {
+    const emptyParagraphs = Array.from({ length: PARAGRAPHS_PER_SIZED_DOCUMENT }, () => paragraph({ text: '' }));
+    const textBytes = bytes - byteLength(JSON.stringify(toLegacy(emptyParagraphs).value));
+    const units = Math.floor(textBytes / byteLength(unit));
+    const unitsPerParagraph = Math.ceil(units / PARAGRAPHS_PER_SIZED_DOCUMENT);
+    const texts = Array.from({ length: PARAGRAPHS_PER_SIZED_DOCUMENT }, (_, index) => {
+        return unit.repeat(Math.max(0, Math.min(unitsPerParagraph, units - index * unitsPerParagraph)));
+    });
+    texts[0] = ASCII_PADDING.repeat(textBytes - units * byteLength(unit)) + texts[0];
+
+    return texts.map((text) => paragraph({ text }));
 };
 
 const expectReadable = (result: WrittenResult): void => {
@@ -240,6 +260,31 @@ describe('toLegacyRichText limits of the reader', () => {
         'should give not-reversible with limit-exceeded for a document whose tree holds $name than the reader accepts',
         ({ blocks }) => {
             expect(toLegacyRichText({ version: 1, blocks: blocks() })).toStrictEqual(LIMIT_EXCEEDED);
+        },
+    );
+});
+
+describe('toLegacyRichText document size the reader accepts', () => {
+    it.each([
+        { name: 'ASCII text', unit: 'a' },
+        { name: 'multibyte text', unit: '€' },
+    ])('should write a document of $name whose tree serializes to the byte limit', ({ unit }) => {
+        const result = toLegacy(paragraphsOfBytes(MAX_DOCUMENT_BYTES, unit));
+
+        expect(byteLength(JSON.stringify(result.value))).toBe(MAX_DOCUMENT_BYTES);
+        expect(result.outcome).toBe('exact');
+        expectReadable(result);
+    });
+
+    it.each([
+        { name: 'ASCII text', unit: 'a' },
+        { name: 'multibyte text', unit: '€' },
+    ])(
+        'should give not-reversible with limit-exceeded for a document of $name whose tree serializes one byte over the limit',
+        ({ unit }) => {
+            const blocks = paragraphsOfBytes(MAX_DOCUMENT_BYTES + 1, unit);
+
+            expect(toLegacyRichText({ version: 1, blocks })).toStrictEqual(LIMIT_EXCEEDED);
         },
     );
 });
