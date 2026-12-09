@@ -50,7 +50,7 @@
         {"feature": "Button secondary", "row": "proofCases/rows/census/button-secondary-in-text", "witness": "\"buttonStyle\":\"secondary\"", "treatment": "identity"},
         {"feature": "Button tertiary", "row": "proofCases/rows/census/button-styles", "witness": "\"buttonStyle\":\"tertiary\"", "treatment": "identity"},
         {"feature": "Button", "row": "proofCases/rows/census/button-defaults", "witness": "\"type\":\"button\"", "treatment": "normalised", "normalisation": "inline-edge-padding"},
-        {"feature": "Column break breakAfterColumn", "row": "a-read-core/column-breaks/inactive-flag-on-paragraph", "witness": "\"breakAfterColumn\":\"inactive\"", "treatment": "approved-fallback", "reason": "Only an active column break makes a column break block, so the block keeps the inactive one.", "outcome": "requires-review"},
+        {"feature": "Column break breakAfterColumn", "row": "a-read-core/column-breaks/inactive-flag-on-paragraph", "witness": "\"breakAfterColumn\":\"inactive\"", "treatment": "identity"},
         {"feature": "custom1", "row": "proofCases/rows/census/text-style-blocks", "witness": "\"type\":\"custom1\"", "treatment": "identity"},
         {"feature": "custom3", "row": "proofCases/rows/census/text-style-blocks", "witness": "\"type\":\"custom3\"", "treatment": "identity"},
         {"feature": "heading2", "row": "proofCases/rows/census/text-style-blocks", "witness": "\"type\":\"heading2\"", "treatment": "identity"},
