@@ -13,7 +13,7 @@ import {
 import { type LegacyBlockPosition, isKeptWholeAt } from './fromLegacyTree';
 import { inspectLegacyTree } from './inspectLegacyTree';
 import { isLegacyElement } from './legacyNode';
-import { MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
+import { exceedsDocumentBytes, MAX_COPIED_VALUES, MAX_DEPTH } from './limits';
 import {
     ADDRESS_KEYS,
     type LinkParts,
@@ -1349,13 +1349,17 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
     return nodes;
 };
 
-// A tree the reader would refuse, or one whose copy ran out of budget, cannot be read back.
+// A tree the reader would refuse, as a tree or once serialized, or one whose copy ran out of budget, cannot be read back.
 const isReadableTree = (value: LegacyRichTextTree, budget: CopyBudget): boolean => {
     if (budget.remaining < 0) {
         return false;
     }
 
-    return inspectLegacyTree(value, 0).status === 'valid';
+    if (inspectLegacyTree(value, 0).status !== 'valid') {
+        return false;
+    }
+
+    return !exceedsDocumentBytes(JSON.stringify(value));
 };
 
 const createNotReversibleResult = (code: LegacyRichTextNotReversibleCode): ToLegacyRichTextResult => {

@@ -1,4 +1,7 @@
-{"rule": "read-column-break-kept-key", "description": "keep an inactive column break on a paragraph as an undeclared key and review it",
-"legacy": [{"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]}],
-"document": [{"type": "paragraph", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]}],
-"outcome": "requires-review", "diagnostics": [{"code": "unknown-property", "path": [0]}]}
+{"rule": "read-column-break-inactive", "description": "keep an inactive column break on a paragraph without a column break, and write it back unchanged",
+"legacy": [{"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}],
+"document": [{"type": "paragraph", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]},
+    {"type": "paragraph", "children": [{"text": "ipsum"}]}],
+"written": [{"type": "p", "breakAfterColumn": "inactive", "children": [{"text": "Lorem"}]},
+    {"type": "p", "children": [{"text": "ipsum"}]}]}
