@@ -7,6 +7,7 @@ import {
     copyValue,
     createContainer,
     createCopyBudget,
+    isCopyBudgetExhausted,
     isDeepEqual,
     setOwn,
 } from './copyValue';
@@ -96,8 +97,6 @@ type ToLegacyContext = {
     columnBreaks: number;
     copyBudget: CopyBudget;
 };
-/** The legacy block that holds the text of a block with no legacy form, by the place the block sits in. */
-type ClosestBlock = 'paragraph' | 'listItemParagraph' | 'listItem';
 type NestedOptions = { path: LegacyRichTextPath; context: ToLegacyContext };
 /** Where a node kept whole is written, as the reader reads that place back. */
 type WholePosition = LegacyBlockPosition | 'inline';
@@ -111,7 +110,7 @@ type ColumnBreak = { value: ColumnBreakValue; path: LegacyRichTextPath };
 type BlockOptions = {
     path: LegacyRichTextPath;
     columnBreak: ColumnBreak | undefined;
-    closestBlock: ClosestBlock;
+    position: LegacyBlockPosition;
     context: ToLegacyContext;
 };
 /** How a block type is written: its legacy type, the keys the new format declares on it and the keys legacy reads on it. */
@@ -153,8 +152,7 @@ const LIST_ITEM_CONTENT_DEPTH = 3;
 
 const CHECK_ITEM_KEYS = [...BLOCK_KEYS, NEW_FORMAT_CHECKED_KEY];
 const TEXT_BLOCK_KEYS = [...BLOCK_KEYS, NEW_FORMAT_ALIGN_KEY];
-const COLUMN_BREAK_KEYS = ['type'];
-const BREAK_KEYS = ['type'];
+const VOID_BLOCK_KEYS = ['type'];
 const MENTION_INLINE_KEYS = ['type', 'id', 'username', 'name', 'kind'];
 const FONT_COLOR_KEYS = ['color'];
 
@@ -400,15 +398,16 @@ const createLeaf = (item: TextItem): LegacyText => {
     return leaf;
 };
 
-const createClosestBlock = (closestBlock: ClosestBlock, text: string, declared: PropertyEntry[]): LegacyElement => {
+/** Writes the legacy block that holds the text of a block with no legacy form, at the position the block sits in. */
+const createClosestBlock = (position: LegacyBlockPosition, text: string, declared: PropertyEntry[]): LegacyElement => {
     const leaf: LegacyText = { text };
 
-    switch (closestBlock) {
-        case 'paragraph':
+    switch (position) {
+        case 'topLevel':
             return createLegacyElement(LEGACY_PARAGRAPH_TYPE, declared, [], [leaf]);
-        case 'listItemParagraph':
+        case 'nested':
             return createLegacyElement(LEGACY_LIST_ITEM_PARAGRAPH_TYPE, declared, [], [leaf]);
-        case 'listItem':
+        case 'listChild':
             return createLegacyElement(
                 LEGACY_LIST_ITEM_TYPE,
                 declared,
@@ -418,22 +417,11 @@ const createClosestBlock = (closestBlock: ClosestBlock, text: string, declared: 
     }
 };
 
-const readWholePosition = (closestBlock: ClosestBlock): LegacyBlockPosition => {
-    switch (closestBlock) {
-        case 'paragraph':
-            return 'topLevel';
-        case 'listItemParagraph':
-            return 'nested';
-        case 'listItem':
-            return 'listChild';
-    }
-};
-
 const writeClosestBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
-    const { path, columnBreak, closestBlock, context } = options;
+    const { path, columnBreak, position, context } = options;
     report(context, 'lost-block', path);
 
-    return [createClosestBlock(closestBlock, readText(block, context.copyBudget), readBreakEntries(columnBreak))];
+    return [createClosestBlock(position, readText(block, context.copyBudget), readBreakEntries(columnBreak))];
 };
 
 const isLegacyLinkElement = (node: object): boolean => {
@@ -819,7 +807,7 @@ const readInlineItems = (children: StoredChild[], context: ToLegacyContext, bloc
         }
 
         if (node.type === 'break') {
-            reportUndeclaredKeys(node, BREAK_KEYS, options);
+            reportUndeclaredKeys(node, VOID_BLOCK_KEYS, options);
 
             appendBreak(items, child.path);
             continue;
@@ -1050,8 +1038,8 @@ const mapListItemChild = (child: StoredNode, options: BlockOptions): LegacyEleme
 };
 
 const mapUnknownBlock = (block: StoredNode, options: BlockOptions): LegacyElement[] => {
-    const { path, columnBreak, closestBlock, context } = options;
-    const whole = writeWhole(block, path.length, { path, context, position: readWholePosition(closestBlock) });
+    const { path, columnBreak, position, context } = options;
+    const whole = writeWhole(block, path.length, { path, context, position });
     if (whole === null) {
         return writeClosestBlock(block, options);
     }
@@ -1084,7 +1072,7 @@ const mapList = (list: StoredNode, form: LegacyForm, options: BlockOptions): Leg
         const itemOptions: BlockOptions = {
             path: item.path,
             columnBreak: undefined,
-            closestBlock: 'listItem',
+            position: 'listChild',
             context,
         };
 
@@ -1103,7 +1091,7 @@ const mapList = (list: StoredNode, form: LegacyForm, options: BlockOptions): Leg
             const childOptions: BlockOptions = {
                 path: child.path,
                 columnBreak: undefined,
-                closestBlock: 'listItemParagraph',
+                position: 'nested',
                 context,
             };
 
@@ -1113,7 +1101,7 @@ const mapList = (list: StoredNode, form: LegacyForm, options: BlockOptions): Leg
         // Legacy has no list item without content, so the closest one holds an empty paragraph.
         if (content.length === 0) {
             report(context, 'lost-block', item.path);
-            content.push(createClosestBlock('listItemParagraph', '', []));
+            content.push(createClosestBlock('nested', '', []));
         }
 
         const itemEntries = readUndeclaredEntries(item.node, BLOCK_KEYS, context.copyBudget);
@@ -1124,7 +1112,7 @@ const mapList = (list: StoredNode, form: LegacyForm, options: BlockOptions): Leg
     // Legacy has no empty list, so the closest one holds one empty item.
     if (items.length === 0) {
         report(context, 'lost-block', path);
-        items.push(createClosestBlock('listItem', '', []));
+        items.push(createClosestBlock('listChild', '', []));
     }
 
     const declared = readBreakEntries(columnBreak);
@@ -1302,7 +1290,7 @@ const readFollowingBreak = (next: StoredChild | undefined, context: ToLegacyCont
         return undefined;
     }
 
-    reportUndeclaredKeys(next.node, COLUMN_BREAK_KEYS, { path: next.path, context });
+    reportUndeclaredKeys(next.node, VOID_BLOCK_KEYS, { path: next.path, context });
     const value = takeColumnBreak(context);
     // Legacy shows no column at a break past its column count, and reads it back as no column break.
     if (value === INACTIVE_COLUMN_BREAK) {
@@ -1335,7 +1323,7 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
             report(context, 'lost-block', path);
         }
 
-        const options: BlockOptions = { path, columnBreak, closestBlock: 'paragraph', context };
+        const options: BlockOptions = { path, columnBreak, position: 'topLevel', context };
         for (const node of mapTopLevelBlock(block, options)) {
             nodes.push(node);
         }
@@ -1352,7 +1340,7 @@ const mapTopLevel = (blocks: StoredChild[], context: ToLegacyContext): LegacyRic
 
 // A tree the reader would refuse, as a tree or once serialized, or one whose copy ran out of budget, cannot be read back.
 const isReadableTree = (value: LegacyRichTextTree, budget: CopyBudget): boolean => {
-    if (budget.remaining < 0) {
+    if (isCopyBudgetExhausted(budget)) {
         return false;
     }
 
@@ -1368,14 +1356,10 @@ const createNotReversibleResult = (code: LegacyRichTextNotReversibleCode): ToLeg
 };
 
 /**
- * Writes a document of the new format as the legacy Slate tree the legacy editor stores. Content legacy cannot
- * hold is written in its closest legacy form, with one diagnostic per code and path; one path can have several codes.
- * An unknown block or inline that legacy can hold whole is legacy content the reader kept, so it is written verbatim.
- * A value that is not an object with `version` 1 and a list of blocks is `not-reversible` with `lost-document`.
- * A document whose tree would exceed a limit of the reader is `not-reversible` with `limit-exceeded`, so a very
- * large document does not write: keep the draft and tell the user it is too large. Neither has a tree to save.
- * It never throws and gives the same result for the same input.
+ * Writes a document of the new format as the legacy Slate tree the legacy editor stores, in its closest legacy form.
  *
+ * @returns `exact`, `lossy` with one diagnostic per code and path, or `not-reversible` with no tree: `lost-document`
+ * for a value that is not a document, `limit-exceeded` for a tree the reader would refuse.
  * @example
  * const result = toLegacyRichText(document, { columns: 2 });
  * if (result.outcome === 'not-reversible') {
