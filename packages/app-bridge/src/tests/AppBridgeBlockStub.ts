@@ -209,11 +209,9 @@ export const getAppBridgeBlockStub = ({
                         return Promise.resolve([]);
                     }
 
-                    return Promise.resolve(
-                        LINK_DESTINATIONS.filter(({ title }) => title.toLowerCase().includes(query)).map(
-                            (destination) => ({ ...destination }),
-                        ),
-                    );
+                    const matches = LINK_DESTINATIONS.filter(({ title }) => title.toLowerCase().includes(query));
+
+                    return Promise.resolve(matches.map((destination) => ({ ...destination })));
                 }
                 case 'setAssetIdsByBlockAssetKey': {
                     blockAssets[args.payload.key] = args.payload.assetIds.map((id) => AssetDummy.with(id));
