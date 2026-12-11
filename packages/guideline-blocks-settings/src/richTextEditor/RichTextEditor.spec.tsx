@@ -1,0 +1,589 @@
+/* (c) Copyright Frontify Ltd., all rights reserved. */
+
+import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { MAX_DOCUMENT_BYTES, MAX_TEXT_LENGTH } from '../helpers/legacyRichText/limits';
+
+import { getDefaultPluginsWithLinkChooser } from './pluginPresets';
+import { RichTextEditor } from './RichTextEditor';
+
+const RTE_HTML_TEST_ID = 'rte-content-html';
+const RICH_TEXT_EDITOR_TEST_ID = 'rich-text-editor';
+const EDITABLE_SELECTOR = '[contenteditable="true"]';
+const TOOLBAR_SELECTOR = '[role="toolbar"]';
+
+const UNSAVED_MESSAGE_PART = 'cannot be saved';
+const UNSAVEABLE_ON_UNMOUNT_MESSAGE =
+    'RichTextEditor: an unsaved edit was dropped because it cannot be stored as legacy rich text.';
+const EDIT_SETTLE_MS = 50;
+
+const PARAGRAPH = JSON.stringify([{ type: 'p', children: [{ text: 'Hello there!' }] }]);
+const HEADING = JSON.stringify([{ type: 'heading1', children: [{ text: 'Test Heading' }] }]);
+const ACTIVE_COLUMN_BREAK = JSON.stringify([
+    {
+        type: 'p',
+        breakAfterColumn: 'active',
+        children: [{ text: 'First column' }],
+    },
+    { type: 'p', children: [{ text: 'Second column' }] },
+]);
+const INLINE_BUTTON = JSON.stringify([
+    {
+        type: 'p',
+        children: [
+            { text: 'Press ' },
+            {
+                type: 'button',
+                url: 'https://example.com',
+                buttonStyle: 'primary',
+                children: [{ text: 'Go\nnow' }],
+            },
+            { text: '' },
+        ],
+    },
+]);
+const NESTED_BLOCKS = JSON.stringify([
+    {
+        type: 'div',
+        children: [
+            { type: 'p', children: [{ text: 'first block' }] },
+            { type: 'p', children: [{ text: 'second block' }] },
+        ],
+    },
+]);
+const NEAR_LIMIT_PARAGRAPHS = 8;
+const NEAR_LIMIT_HEADROOM_BYTES = 16;
+const NEAR_LIMIT_FIRST_TEXT = 'a';
+const NEAR_LIMIT_FILLER_UNIT = 'x';
+const OVER_LIMIT_TEXT = 'b'.repeat(NEAR_LIMIT_HEADROOM_BYTES * 2);
+const UNDER_LIMIT_TEXT = 'c';
+const LEAVE_EDIT_BUTTON_NAME = 'Done';
+const UNKNOWN_MARK = JSON.stringify([{ type: 'p', children: [{ text: 'Lossy text', highlight: 'yellow' }] }]);
+
+/**
+ * happy-dom does not lay elements out, so `IntersectionObserver` never reports anything. This stub
+ * lets each test decide when the observed element enters the viewport.
+ */
+class IntersectionObserverStub {
+    static instances: IntersectionObserverStub[] = [];
+
+    constructor(private readonly callback: IntersectionObserverCallback) {
+        IntersectionObserverStub.instances.push(this);
+    }
+
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+
+    enterViewport() {
+        this.callback([{ isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+    }
+}
+
+const enterViewport = async () => {
+    await act(async () => {
+        for (const instance of IntersectionObserverStub.instances) {
+            instance.enterViewport();
+        }
+        await Promise.resolve();
+    });
+};
+
+const findEditable = async (): Promise<HTMLElement> => {
+    const editor = await screen.findByTestId(RICH_TEXT_EDITOR_TEST_ID);
+
+    return waitFor(() => {
+        const editable = editor.querySelector<HTMLElement>(EDITABLE_SELECTOR);
+        if (editable === null) {
+            throw new Error('The editor is not editable yet');
+        }
+
+        return editable;
+    });
+};
+
+const typeInto = async (editable: HTMLElement, text: string) => {
+    await act(async () => {
+        editable.focus();
+        const paragraph = editable.querySelector('p');
+        if (paragraph) {
+            paragraph.textContent = text;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+    });
+};
+
+const blur = async (editable: HTMLElement) => {
+    await act(async () => {
+        editable.blur();
+        await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+    });
+};
+
+/**
+ * An editable stored value a few bytes under the reader's byte limit, whose first paragraph can grow past it.
+ * Several paragraphs keep each text within the single text limit.
+ */
+const nearLimitValue = (): string => {
+    const toParagraph = (text: string) => ({ type: 'p', children: [{ text }] });
+    const withFillers = (filler: string) => {
+        const blocks = [toParagraph(NEAR_LIMIT_FIRST_TEXT)];
+        for (let index = 1; index < NEAR_LIMIT_PARAGRAPHS; index++) {
+            blocks.push(toParagraph(filler));
+        }
+
+        return JSON.stringify(blocks);
+    };
+
+    const fillerBytes = MAX_DOCUMENT_BYTES - NEAR_LIMIT_HEADROOM_BYTES - withFillers('').length;
+    const fillerLength = Math.floor(fillerBytes / (NEAR_LIMIT_PARAGRAPHS - 1));
+    expect(fillerLength).toBeLessThanOrEqual(MAX_TEXT_LENGTH);
+
+    return withFillers(NEAR_LIMIT_FILLER_UNIT.repeat(fillerLength));
+};
+
+type LeaveEditEditorProps = {
+    value: string;
+    onTextChange: (value: string) => void;
+};
+
+const LeaveEditEditor = ({ value, onTextChange }: LeaveEditEditorProps) => {
+    const [isEditing, setIsEditing] = useState(true);
+
+    return (
+        <>
+            <RichTextEditor isEditing={isEditing} value={value} onTextChange={onTextChange} />
+            <button type="button" onClick={() => setIsEditing(false)}>
+                {LEAVE_EDIT_BUTTON_NAME}
+            </button>
+        </>
+    );
+};
+
+describe('RichTextEditor', () => {
+    beforeEach(() => {
+        IntersectionObserverStub.instances = [];
+        vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it('should render an editable rich text editor in edit mode', async () => {
+        render(<RichTextEditor isEditing value={PARAGRAPH} />);
+
+        await enterViewport();
+
+        const editor = await screen.findByTestId(RICH_TEXT_EDITOR_TEST_ID);
+        await waitFor(() => {
+            expect(editor.querySelector(EDITABLE_SELECTOR)).toBeInTheDocument();
+        });
+        expect(editor).toHaveTextContent('Hello there!');
+    });
+
+    it('should only render a rich text editor once it has entered the viewport while editing', async () => {
+        render(<RichTextEditor isEditing value={PARAGRAPH} />);
+
+        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveTextContent('Hello there!');
+        expect(screen.queryByTestId(RICH_TEXT_EDITOR_TEST_ID)).not.toBeInTheDocument();
+
+        await enterViewport();
+
+        expect(await screen.findByTestId(RICH_TEXT_EDITOR_TEST_ID)).toBeInTheDocument();
+        expect(screen.queryByTestId(RTE_HTML_TEST_ID)).not.toBeInTheDocument();
+    });
+
+    it('should render the read only view when not editing', async () => {
+        render(<RichTextEditor isEditing={false} value={HEADING} />);
+
+        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveTextContent('Test Heading');
+        expect(screen.queryByTestId(RICH_TEXT_EDITOR_TEST_ID)).not.toBeInTheDocument();
+    });
+
+    it('should render a html value in the read only view', async () => {
+        render(<RichTextEditor isEditing={false} value="<p>Test Paragraph</p>" />);
+
+        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveTextContent('Test Paragraph');
+    });
+
+    it('should render a plain text value in the read only view', async () => {
+        render(<RichTextEditor isEditing={false} value="test" />);
+
+        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveTextContent('test');
+    });
+
+    it.each([
+        ['empty', ''],
+        ['undefined', undefined],
+    ])('should not render the read only view when the value is %s', (_name, value) => {
+        render(<RichTextEditor isEditing={false} value={value} />);
+
+        expect(screen.queryByTestId(RTE_HTML_TEST_ID)).not.toBeInTheDocument();
+    });
+
+    it('should not render the read only view when show serialized text is off', () => {
+        render(<RichTextEditor isEditing={false} value={PARAGRAPH} showSerializedText={false} />);
+
+        expect(screen.queryByTestId(RTE_HTML_TEST_ID)).not.toBeInTheDocument();
+    });
+
+    it('should draw no toolbar and keep the content editable when the toolbar is off', async () => {
+        render(<RichTextEditor isEditing value={PARAGRAPH} showToolbar={false} />);
+
+        await enterViewport();
+
+        const editor = await screen.findByTestId(RICH_TEXT_EDITOR_TEST_ID);
+        await waitFor(() => {
+            expect(editor.querySelector(EDITABLE_SELECTOR)).toBeInTheDocument();
+        });
+        expect(editor.querySelector(TOOLBAR_SELECTOR)).not.toBeInTheDocument();
+        expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+    });
+
+    it('should show a value that the editor would lose something from without making it editable', async () => {
+        render(<RichTextEditor isEditing value={UNKNOWN_MARK} />);
+
+        await enterViewport();
+
+        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveTextContent('Lossy text');
+        expect(screen.queryByTestId(RICH_TEXT_EDITOR_TEST_ID)).not.toBeInTheDocument();
+        expect(document.querySelector('[contenteditable]')).not.toBeInTheDocument();
+    });
+
+    it('should save dirty edits on unmount when leaving edit mode without blurring', async () => {
+        const onTextChange = vi.fn();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        rerender(<RichTextEditor isEditing={false} value={PARAGRAPH} onTextChange={onTextChange} />);
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
+    });
+
+    it('should save dirty edits when the editor unmounts without blurring', async () => {
+        const onTextChange = vi.fn();
+        const { unmount } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        unmount();
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
+    });
+
+    it('should show the error before leaving edit mode by clicking elsewhere and report the dropped edit', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const onTextChange = vi.fn();
+        const user = userEvent.setup();
+        render(<LeaveEditEditor value={nearLimitValue()} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, OVER_LIMIT_TEXT);
+
+        await user.pointer({
+            keys: '[MouseLeft>]',
+            target: screen.getByRole('button', {
+                name: LEAVE_EDIT_BUTTON_NAME,
+            }),
+        });
+
+        expect(await screen.findByText(new RegExp(UNSAVED_MESSAGE_PART))).toBeInTheDocument();
+        expect(editable).toHaveAttribute('aria-invalid', 'true');
+
+        await user.pointer({ keys: '[/MouseLeft]' });
+
+        expect(screen.queryByTestId(RICH_TEXT_EDITOR_TEST_ID)).not.toBeInTheDocument();
+        expect(onTextChange).not.toHaveBeenCalled();
+        expect(consoleError).toHaveBeenCalledOnce();
+        expect(consoleError).toHaveBeenCalledWith(UNSAVEABLE_ON_UNMOUNT_MESSAGE, [
+            { code: 'limit-exceeded', path: [] },
+        ]);
+    });
+
+    it('should stay a no-op when unmounting clean under StrictMode and flush once when dirty', async () => {
+        const onTextChange = vi.fn();
+        const { unmount } = render(
+            <StrictMode>
+                <RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />
+            </StrictMode>,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+
+        expect(onTextChange).not.toHaveBeenCalled();
+        await typeInto(editable, 'Hello world');
+        unmount();
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
+    });
+
+    it('should not call onTextChange twice when blurred right before unmounting', async () => {
+        const onTextChange = vi.fn();
+        const { unmount } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        await blur(editable);
+        unmount();
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+    });
+
+    it('should not call onTextChange on unmount when a dirty edit matches the stored value', async () => {
+        const onTextChange = vi.fn();
+        const { unmount } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        await typeInto(editable, 'Hello there!');
+        unmount();
+
+        expect(onTextChange).not.toHaveBeenCalled();
+    });
+
+    it('should call onTextChange with the legacy value when the editor loses focus after a change', async () => {
+        const onTextChange = vi.fn();
+        render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
+    });
+
+    it('should edit a paragraph and call onTextChange when plugins are empty and the toolbar is off', async () => {
+        const onTextChange = vi.fn();
+        render(
+            <RichTextEditor isEditing value={PARAGRAPH} plugins={[]} showToolbar={false} onTextChange={onTextChange} />,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+
+        expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+
+        await typeInto(editable, 'Button label');
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenCalledWith(
+            JSON.stringify([{ type: 'p', children: [{ text: 'Button label' }] }]),
+        );
+    });
+
+    it('should save a lossy conversion and emit the legacy string via onTextChange', async () => {
+        const onTextChange = vi.fn();
+        render(<RichTextEditor isEditing columns={1} value={ACTIVE_COLUMN_BREAK} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'First column updated');
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenCalledWith(
+            JSON.stringify([
+                {
+                    type: 'p',
+                    breakAfterColumn: 'inactive',
+                    children: [{ text: 'First column updated' }],
+                },
+                { type: 'p', children: [{ text: 'Second column' }] },
+            ]),
+        );
+        expect(screen.queryByText(new RegExp(UNSAVED_MESSAGE_PART))).not.toBeInTheDocument();
+    });
+
+    it('should show an error and not call onTextChange for a document over the limit, then clear it once it can save', async () => {
+        const onTextChange = vi.fn();
+        render(<RichTextEditor isEditing value={nearLimitValue()} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, OVER_LIMIT_TEXT);
+        await blur(editable);
+
+        expect(screen.getByText(new RegExp(UNSAVED_MESSAGE_PART))).toBeInTheDocument();
+        expect(editable).toHaveAttribute('aria-invalid', 'true');
+        expect(onTextChange).not.toHaveBeenCalled();
+
+        await typeInto(editable, UNDER_LIMIT_TEXT);
+        await blur(editable);
+
+        expect(screen.queryByText(new RegExp(UNSAVED_MESSAGE_PART))).not.toBeInTheDocument();
+        expect(onTextChange).toHaveBeenCalledOnce();
+    });
+
+    it('should give each editor its own accessible name', async () => {
+        render(
+            <>
+                <span id="description-label">Description</span>
+                <RichTextEditor isEditing value={PARAGRAPH} aria-label="Title" />
+                <RichTextEditor isEditing value={HEADING} aria-labelledby="description-label" />
+            </>,
+        );
+        await enterViewport();
+
+        const title = await screen.findByRole('textbox', { name: 'Title' });
+        const description = await screen.findByRole('textbox', {
+            name: 'Description',
+        });
+
+        expect(title).not.toBe(description);
+        expect(title).toHaveTextContent('Hello there!');
+        expect(description).toHaveTextContent('Test Heading');
+    });
+
+    it('should keep what was typed when the parent hands the saved value back late', async () => {
+        const onTextChange = vi.fn();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'Hello world');
+        await blur(editable);
+        const [savedValue] = onTextChange.mock.lastCall as [string];
+
+        await typeInto(editable, 'Hello world!');
+        rerender(<RichTextEditor isEditing value={savedValue} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+
+        expect(editable).toHaveTextContent('Hello world!');
+    });
+
+    it('should send the original value when it is typed back before the first save is handed back', async () => {
+        const onTextChange = vi.fn();
+        render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        await blur(editable);
+        await typeInto(editable, 'Hello there!');
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenCalledTimes(2);
+        expect(onTextChange).toHaveBeenLastCalledWith(PARAGRAPH);
+    });
+
+    it('should keep the text of an inline that no plugin declares in the read only view', async () => {
+        const plugins = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub());
+        render(<RichTextEditor isEditing={false} value={INLINE_BUTTON} plugins={plugins} />);
+
+        const content = await screen.findByTestId(RTE_HTML_TEST_ID);
+
+        expect(content).toHaveTextContent('Press Go');
+        expect(content).toHaveTextContent('now');
+    });
+
+    it('should show a value that cannot be edited while editing even when the serialized text is off', async () => {
+        render(<RichTextEditor isEditing value={UNKNOWN_MARK} showSerializedText={false} />);
+
+        await enterViewport();
+
+        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveTextContent('Lossy text');
+    });
+
+    it('should stop warning before the page is left once editing ends', async () => {
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'Hello world');
+        const whileEditing = new Event('beforeunload', { cancelable: true });
+
+        window.dispatchEvent(whileEditing);
+
+        expect(whileEditing.defaultPrevented).toBe(true);
+
+        rerender(<RichTextEditor isEditing={false} value={PARAGRAPH} />);
+        const afterEditing = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(afterEditing);
+
+        expect(afterEditing.defaultPrevented).toBe(false);
+    });
+
+    it('should keep the blocks of an undeclared block apart in the read only view', async () => {
+        render(<RichTextEditor isEditing={false} value={NESTED_BLOCKS} />);
+
+        const content = await screen.findByTestId(RTE_HTML_TEST_ID);
+        const first = screen.getByText('first block');
+        const second = screen.getByText('second block');
+
+        expect(content).toContainElement(first);
+        expect(first).not.toBe(second);
+        expect(first).not.toContainElement(second);
+        expect(second).not.toContainElement(first);
+        expect(first.tagName).toBe('P');
+        expect(second.tagName).toBe('P');
+    });
+
+    it('should keep its own text while the parent hands the saves back in order', async () => {
+        const onTextChange = vi.fn();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'Hello world');
+        await blur(editable);
+        await typeInto(editable, 'Hello again');
+        await blur(editable);
+        await typeInto(editable, 'Hello world');
+        await blur(editable);
+        const saved = onTextChange.mock.calls.map((call) => String(call[0]));
+
+        for (const echo of saved) {
+            rerender(<RichTextEditor isEditing value={echo} onTextChange={onTextChange} />);
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+            });
+
+            expect(editable).toHaveTextContent('Hello world');
+        }
+
+        expect(onTextChange).toHaveBeenCalledTimes(3);
+    });
+
+    it('should render the columns layout with narrow-container collapse in edit mode', async () => {
+        render(<RichTextEditor isEditing columns={4} gap="30px" value={PARAGRAPH} />);
+
+        await enterViewport();
+
+        const editor = await screen.findByTestId(RICH_TEXT_EDITOR_TEST_ID);
+        await waitFor(() => {
+            expect(editor.querySelector(EDITABLE_SELECTOR)).toBeInTheDocument();
+        });
+
+        expect(editor.querySelector(EDITABLE_SELECTOR)).toHaveClass('rte-columnBreak__fromMedium');
+        expect(editor.querySelector(EDITABLE_SELECTOR)).toHaveStyle({
+            '--rte-columns': '4',
+            '--rte-column-gap': '30px',
+        });
+    });
+
+    it('should render the columns layout with narrow-container collapse in the read only view', async () => {
+        render(<RichTextEditor isEditing={false} columns={2} gap="24px" value={PARAGRAPH} />);
+
+        const content = await screen.findByTestId(RTE_HTML_TEST_ID);
+
+        expect(content.firstElementChild).toHaveClass('rte-columnBreak__fromSmall');
+        expect(content.firstElementChild).toHaveStyle({
+            '--rte-columns': '2',
+            '--rte-column-gap': '24px',
+        });
+    });
+});
