@@ -88,6 +88,8 @@ type PendingFlushState = {
     onTextChange: RichTextEditorProps['onTextChange'];
 };
 
+type CommittedEdit = Pick<PendingFlushState, 'document' | 'sentValues' | 'saveState'>;
+
 /**
  * The live editor. It holds the editing state, so leaving edit mode unmounts it, flushing any uncommitted edits and clearing the unsaved state.
  */
@@ -147,63 +149,58 @@ const EditableRichText = ({
         }
     }
 
-    const writeLatest = (document: RteDocument): WrittenRichText => {
+    const writeLatest = (editedDocument: RteDocument): WrittenRichText => {
         const pending = pendingFlushRef.current;
         const previous = getLatestSentOrStoredValue(pending.sentValues, pending.value);
 
-        return writeRichTextValue(document, pending.columns, previous);
+        return writeRichTextValue(editedDocument, pending.columns, previous);
     };
 
-    const handleBlur = (document: RteDocument) => {
+    const commitEdit = (next: CommittedEdit) => {
+        pendingFlushRef.current = {
+            ...pendingFlushRef.current,
+            document: next.document,
+            sentValues: next.sentValues,
+            saveState: next.saveState,
+        };
+        setSentValues(next.sentValues);
+        setSaveState(next.saveState);
+    };
+
+    const handleBlur = (editedDocument: RteDocument) => {
         const pending = pendingFlushRef.current;
 
         if (!holdsUnsavedEdit(pending.saveState)) {
             return;
         }
 
-        const written = writeLatest(document);
+        const written = writeLatest(editedDocument);
 
         switch (written.outcome) {
-            case 'written': {
-                const nextSentValues = [...pending.sentValues, written.value];
-                pendingFlushRef.current = {
-                    ...pending,
-                    document,
-                    sentValues: nextSentValues,
+            case 'written':
+                commitEdit({
+                    document: editedDocument,
+                    sentValues: [...pending.sentValues, written.value],
                     saveState: 'saved',
-                };
-                setSentValues(nextSentValues);
-                setSaveState('saved');
+                });
                 pending.onTextChange?.(written.value);
                 return;
-            }
             case 'unchanged':
-                pendingFlushRef.current = {
-                    ...pending,
-                    document,
-                    saveState: 'saved',
-                };
-                setSaveState('saved');
+                commitEdit({ document: editedDocument, sentValues: pending.sentValues, saveState: 'saved' });
                 return;
             case 'not-reversible':
-                pendingFlushRef.current = {
-                    ...pending,
-                    document,
-                    saveState: 'unsaveable',
-                };
-                setSaveState('unsaveable');
+                commitEdit({ document: editedDocument, sentValues: pending.sentValues, saveState: 'unsaveable' });
                 return;
         }
     };
 
-    const handleValueChange = (document: RteDocument) => {
-        pendingFlushRef.current = {
-            ...pendingFlushRef.current,
-            document,
+    const handleValueChange = (editedDocument: RteDocument) => {
+        commitEdit({
+            document: editedDocument,
+            sentValues: pendingFlushRef.current.sentValues,
             saveState: 'unsaved',
-        };
-        setEditorDocument(document);
-        setSaveState('unsaved');
+        });
+        setEditorDocument(editedDocument);
     };
 
     const shouldWarnBeforePageLeave = holdsUnsavedEdit(saveState);
