@@ -62,21 +62,16 @@ const ICON_LIBRARY_MANIFEST = {
     },
 };
 
-const LOGO_LIBRARY_MANIFEST = {
+const generateLogoLibraryManifest = (logoLibrary: unknown) => ({
     appType: 'platform-app',
-    appId: 'abcd',
+    appId: 'abcdabcdabcdabcdabcdabcda',
     surfaces: {
-        logoLibrary: {
-            assetAction: {
-                type: ['video'],
-                filenameExtension: ['exe'],
-            },
-        },
+        logoLibrary,
     },
     metadata: {
         version: 1,
     },
-};
+});
 
 const MEDIA_LIBRARY_FORBIDDEN_EXTENSIONS = {
     appType: 'platform-app',
@@ -775,8 +770,74 @@ describe('Verify Platform App Manifest', () => {
         expect(() => verifyManifest(MEDIA_LIBRARY_FORBIDDEN_EXTENSIONS, platformAppManifestSchemaV1)).toThrow();
     });
 
-    it('should throw error when forbidden extensions are in the Logo Library manifest', () => {
-        expect(() => verifyManifest(LOGO_LIBRARY_MANIFEST, platformAppManifestSchemaV1)).toThrow();
+    it.each(['svg', 'png', 'pdf', 'webp', 'mp4'])(
+        'should accept the %s extension in the Logo Library asset action',
+        (extension) => {
+            const manifest = generateLogoLibraryManifest({
+                assetAction: { title: 'action title', type: ['image'], filenameExtension: [extension] },
+            });
+
+            expect(verifyManifest(manifest, platformAppManifestSchemaV1).surfaces?.logoLibrary).toStrictEqual(
+                manifest.surfaces.logoLibrary,
+            );
+        },
+    );
+
+    it.each(['svg', 'png', 'pdf', 'webp', 'mp4'])(
+        'should accept the %s extension in the Logo Library bulk actions',
+        (extension) => {
+            const manifest = generateLogoLibraryManifest({
+                assetBulkActions: { title: 'action title', filenameExtensions: [extension] },
+            });
+
+            expect(verifyManifest(manifest, platformAppManifestSchemaV1).surfaces?.logoLibrary).toStrictEqual(
+                manifest.surfaces.logoLibrary,
+            );
+        },
+    );
+
+    it.each(['audio', 'document', 'image', 'video', 'file', 'embeddedContent'])(
+        'should accept the %s asset type in the Logo Library asset action',
+        (type) => {
+            const manifest = generateLogoLibraryManifest({
+                assetAction: { title: 'action title', type: [type], filenameExtension: ['pdf'] },
+            });
+
+            expect(verifyManifest(manifest, platformAppManifestSchemaV1).surfaces?.logoLibrary).toStrictEqual(
+                manifest.surfaces.logoLibrary,
+            );
+        },
+    );
+
+    it('should throw error when an unknown asset type is in the Logo Library asset action', () => {
+        const manifest = generateLogoLibraryManifest({
+            assetAction: { title: 'action title', type: ['unknown'], filenameExtension: ['png'] },
+        });
+
+        expect(() => verifyManifest(manifest, platformAppManifestSchemaV1)).toThrow();
+    });
+
+    it.each(['exe', 'dmg', 'cmd', 'sh', 'bat'])(
+        'should throw error when the forbidden %s extension is in the Logo Library asset action',
+        (extension) => {
+            const manifest = generateLogoLibraryManifest({
+                assetAction: { title: 'action title', type: ['image'], filenameExtension: ['png', extension] },
+            });
+
+            expect(() => verifyManifest(manifest, platformAppManifestSchemaV1)).toThrow(
+                '`logoLibrary.filenameExtension` can not include: exe, dmg, cmd, sh, bat.',
+            );
+        },
+    );
+
+    it('should throw error when a forbidden extension is in the Logo Library bulk actions', () => {
+        const manifest = generateLogoLibraryManifest({
+            assetBulkActions: { title: 'action title', filenameExtensions: ['png', 'exe'] },
+        });
+
+        expect(() => verifyManifest(manifest, platformAppManifestSchemaV1)).toThrow(
+            '`logoLibrary.filenameExtension` can not include: exe, dmg, cmd, sh, bat.',
+        );
     });
 
     it('should throw error when version number is a float', () => {

@@ -16,7 +16,6 @@ const completeAssetType = z.enum(['audio', 'document', 'image', 'video', 'file',
 const imageAssetType = completeAssetType.exclude(['audio', 'document', 'video', 'file', 'embeddedContent']);
 
 const iconLibraryFilenameExtension = z.enum(['svg']);
-const logoLibraryFilenameExtension = z.enum(['svg', 'jpg', 'jpeg', 'ai', 'eps', 'png', 'tif', 'tiff']);
 
 const appType = z.enum(['content-block', 'platform-app', 'theme']);
 
@@ -176,12 +175,20 @@ export const platformAppManifestSchemaV1 = object({
         logoLibrary: object({
             assetBulkActions: object({
                 title: string().min(2).max(28),
-                filenameExtensions: array(logoLibraryFilenameExtension),
+                filenameExtensions: array(
+                    string().refine((value) => !forbiddenExtensions.includes(value), {
+                        message: getForbiddenExtensionsErrorMessage('logoLibrary'),
+                    }),
+                ),
             }).optional(),
             assetAction: object({
                 title: string().min(2).max(28),
-                type: array(imageAssetType),
-                filenameExtension: array(logoLibraryFilenameExtension),
+                type: array(completeAssetType),
+                filenameExtension: array(
+                    string().refine((value) => !forbiddenExtensions.includes(value), {
+                        message: getForbiddenExtensionsErrorMessage('logoLibrary'),
+                    }),
+                ),
             }).optional(),
             assetCreation: assetCreationShape,
         }).optional(),
