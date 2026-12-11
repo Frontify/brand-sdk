@@ -1,5 +1,13 @@
 # @frontify/frontify-cli
 
+## 6.5.1
+
+### Patch Changes
+
+- [#1845](https://github.com/Frontify/brand-sdk/pull/1845) [`bca9351`](https://github.com/Frontify/brand-sdk/commit/bca9351af6215cae34224a3cbed635be1076c82e) Thanks [@julianiff](https://github.com/julianiff)! - fix: accept all file extensions and asset types on the `logoLibrary` surface of a platform app manifest
+  
+  The manifest validation no longer limits `surfaces.logoLibrary` to `svg`, `jpg`, `jpeg`, `ai`, `eps`, `png`, `tif` and `tiff`, and `logoLibrary.assetAction.type` is no longer limited to `image`. The logo library now follows the same rules as the media and document libraries: every extension is valid except `exe`, `dmg`, `cmd`, `sh` and `bat`.
+
 ## 6.5.0
 
 ### Minor Changes
