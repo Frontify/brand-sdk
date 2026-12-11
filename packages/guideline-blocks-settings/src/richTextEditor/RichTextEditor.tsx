@@ -11,7 +11,7 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from '
 
 import { useIsInViewport } from '../hooks/useIsInViewport';
 
-import { type StoredRichText, readRichTextValue, writeRichTextValue } from './richTextValue';
+import { type StoredRichText, type WrittenRichText, readRichTextValue, writeRichTextValue } from './richTextValue';
 import { SerializedText } from './SerializedText';
 import { type RichTextEditorProps } from './types';
 
@@ -19,6 +19,8 @@ const EDITOR_TEST_ID = 'rich-text-editor';
 const PLUGIN_ID_SEPARATOR = ',';
 const UNSAVED_MESSAGE =
     'This text cannot be saved because it is too large or cannot be stored. Shorten it to save your changes.';
+const UNSAVEABLE_ON_UNMOUNT_MESSAGE =
+    'RichTextEditor: an unsaved edit was dropped because it cannot be stored as legacy rich text.';
 
 const pluginIdsOf = (plugins: readonly RtePlugin[]): string => plugins.map(({ id }) => id).join(PLUGIN_ID_SEPARATOR);
 
@@ -37,7 +39,10 @@ const useKeptWhileKeyHolds = <TValue,>(value: TValue, key: string): TValue => {
 
 type InternalRichTextEditorProps = Omit<RichTextEditorProps, 'isEditing'> & { isEnabled: boolean };
 
-type EditableRichTextProps = Pick<RichTextEditorProps, 'value' | 'columns' | 'placeholder' | 'onTextChange'> & {
+type EditableRichTextProps = Pick<
+    RichTextEditorProps,
+    'value' | 'columns' | 'placeholder' | 'onTextChange' | 'aria-label' | 'aria-labelledby'
+> & {
     document: RteDocument;
     plugins: readonly RtePlugin[];
     showToolbar: boolean;
@@ -51,17 +56,40 @@ const getLatestSentOrStoredValue = (sentValues: readonly string[], value: string
     return value;
 };
 
+/** Whether the editor's latest edit reached `onTextChange`, is waiting for it, or cannot be stored. */
+type SaveState = 'saved' | 'unsaved' | 'unsaveable';
+
+const holdsUnsavedEdit = (saveState: SaveState): boolean => {
+    switch (saveState) {
+        case 'saved':
+            return false;
+        case 'unsaved':
+        case 'unsaveable':
+            return true;
+    }
+};
+
+const statusOf = (saveState: SaveState): FondueRichTextEditorProps['status'] => {
+    switch (saveState) {
+        case 'saved':
+        case 'unsaved':
+            return 'neutral';
+        case 'unsaveable':
+            return 'error';
+    }
+};
+
 type PendingFlushState = {
     value: RichTextEditorProps['value'];
     document: RteDocument;
     columns: RichTextEditorProps['columns'];
     sentValues: string[];
-    shouldPreventPageLeave: boolean;
+    saveState: SaveState;
     onTextChange: RichTextEditorProps['onTextChange'];
 };
 
 /**
- * The live editor. It holds the editing state, so leaving edit mode unmounts it, flushing any uncommitted edits and clearing the unsaved flags.
+ * The live editor. It holds the editing state, so leaving edit mode unmounts it, flushing any uncommitted edits and clearing the unsaved state.
  */
 const EditableRichText = ({
     value,
@@ -71,13 +99,14 @@ const EditableRichText = ({
     plugins,
     showToolbar,
     onTextChange,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledby,
 }: EditableRichTextProps) => {
     const [editorDocument, setEditorDocument] = useState(storedDocument);
     const [renderedValue, setRenderedValue] = useState(value);
     // What this editor sent that the parent has not handed back yet, oldest first.
     const [sentValues, setSentValues] = useState<string[]>([]);
-    const [shouldPreventPageLeave, setShouldPreventPageLeave] = useState(false);
-    const [isUnsaved, setIsUnsaved] = useState(false);
+    const [saveState, setSaveState] = useState<SaveState>('saved');
     const editorId = useId();
     const messageId = useId();
     const pendingFlushRef = useRef<PendingFlushState>({
@@ -85,7 +114,7 @@ const EditableRichText = ({
         document: editorDocument,
         columns,
         sentValues,
-        shouldPreventPageLeave,
+        saveState,
         onTextChange,
     });
 
@@ -95,10 +124,10 @@ const EditableRichText = ({
             document: editorDocument,
             columns,
             sentValues,
-            shouldPreventPageLeave,
+            saveState,
             onTextChange,
         };
-    }, [value, editorDocument, columns, sentValues, shouldPreventPageLeave, onTextChange]);
+    }, [value, editorDocument, columns, sentValues, saveState, onTextChange]);
 
     if (renderedValue !== value) {
         setRenderedValue(value);
@@ -112,52 +141,57 @@ const EditableRichText = ({
             // Fondue shows any document it was not handed back, so only a value from elsewhere replaces its own.
             setEditorDocument(storedDocument);
             setSentValues([]);
-            setShouldPreventPageLeave(false);
-            setIsUnsaved(false);
+            setSaveState('saved');
         } else {
             setSentValues(sentValues.slice(echoIndex + 1));
         }
     }
 
+    const writeLatest = (document: RteDocument): WrittenRichText => {
+        const pending = pendingFlushRef.current;
+        const previous = getLatestSentOrStoredValue(pending.sentValues, pending.value);
+
+        return writeRichTextValue(document, pending.columns, previous);
+    };
+
     const handleBlur = (document: RteDocument) => {
-        if (!pendingFlushRef.current.shouldPreventPageLeave) {
+        const pending = pendingFlushRef.current;
+
+        if (!holdsUnsavedEdit(pending.saveState)) {
             return;
         }
 
-        const currentSentValues = pendingFlushRef.current.sentValues;
-        const previous = getLatestSentOrStoredValue(currentSentValues, value);
-        const written = writeRichTextValue(document, columns, previous);
+        const written = writeLatest(document);
 
         switch (written.outcome) {
             case 'written': {
-                const nextSentValues = [...currentSentValues, written.value];
+                const nextSentValues = [...pending.sentValues, written.value];
                 pendingFlushRef.current = {
-                    ...pendingFlushRef.current,
+                    ...pending,
                     document,
                     sentValues: nextSentValues,
-                    shouldPreventPageLeave: false,
+                    saveState: 'saved',
                 };
                 setSentValues(nextSentValues);
-                setShouldPreventPageLeave(false);
-                setIsUnsaved(false);
-                onTextChange?.(written.value);
+                setSaveState('saved');
+                pending.onTextChange?.(written.value);
                 return;
             }
             case 'unchanged':
                 pendingFlushRef.current = {
-                    ...pendingFlushRef.current,
+                    ...pending,
                     document,
-                    shouldPreventPageLeave: false,
+                    saveState: 'saved',
                 };
-                setShouldPreventPageLeave(false);
-                setIsUnsaved(false);
+                setSaveState('saved');
                 return;
             case 'not-reversible':
                 pendingFlushRef.current = {
-                    ...pendingFlushRef.current,
+                    ...pending,
                     document,
+                    saveState: 'unsaveable',
                 };
-                setIsUnsaved(true);
+                setSaveState('unsaveable');
                 return;
         }
     };
@@ -166,11 +200,13 @@ const EditableRichText = ({
         pendingFlushRef.current = {
             ...pendingFlushRef.current,
             document,
-            shouldPreventPageLeave: true,
+            saveState: 'unsaved',
         };
         setEditorDocument(document);
-        setShouldPreventPageLeave(true);
+        setSaveState('unsaved');
     };
+
+    const shouldWarnBeforePageLeave = holdsUnsavedEdit(saveState);
 
     useEffect(() => {
         const unloadHandler = (event: BeforeUnloadEvent) => {
@@ -178,25 +214,24 @@ const EditableRichText = ({
             event.returnValue = 'Unprocessed changes';
         };
 
-        if (shouldPreventPageLeave) {
+        if (shouldWarnBeforePageLeave) {
             window.addEventListener('beforeunload', unloadHandler);
         }
 
         return () => window.removeEventListener('beforeunload', unloadHandler);
-    }, [shouldPreventPageLeave]);
+    }, [shouldWarnBeforePageLeave]);
 
     useEffect(
         () => () => {
             const pending = pendingFlushRef.current;
 
-            if (!pending.shouldPreventPageLeave) {
+            if (!holdsUnsavedEdit(pending.saveState)) {
                 return;
             }
 
-            pendingFlushRef.current = { ...pending, shouldPreventPageLeave: false };
+            pendingFlushRef.current = { ...pending, saveState: 'saved' };
 
-            const previous = getLatestSentOrStoredValue(pending.sentValues, pending.value);
-            const written = writeRichTextValue(pending.document, pending.columns, previous);
+            const written = writeLatest(pending.document);
 
             switch (written.outcome) {
                 case 'written':
@@ -205,16 +240,14 @@ const EditableRichText = ({
                 case 'unchanged':
                     return;
                 case 'not-reversible':
+                    console.error(UNSAVEABLE_ON_UNMOUNT_MESSAGE, written.diagnostics);
                     return;
             }
         },
         [],
     );
 
-    let status: FondueRichTextEditorProps['status'] = 'neutral';
-    if (isUnsaved) {
-        status = 'error';
-    }
+    const status = statusOf(saveState);
 
     return (
         <>
@@ -228,10 +261,12 @@ const EditableRichText = ({
                 showEditor={showToolbar}
                 onChange={handleValueChange}
                 onBlur={handleBlur}
+                aria-label={ariaLabel}
+                aria-labelledby={ariaLabelledby}
                 aria-errormessage={messageId}
                 data-test-id={EDITOR_TEST_ID}
             />
-            {isUnsaved ? (
+            {status === 'error' ? (
                 <p id={messageId} className="tw-text-error tw-mt-1 tw-text-small">
                     {UNSAVED_MESSAGE}
                 </p>
@@ -251,6 +286,8 @@ const InternalRichTextEditor = memo(
         onTextChange,
         showSerializedText,
         showToolbar = true,
+        'aria-label': ariaLabel,
+        'aria-labelledby': ariaLabelledby,
     }: InternalRichTextEditorProps) => {
         const editorPlugins = useMemo(() => {
             if (columns === undefined) {
@@ -273,6 +310,8 @@ const InternalRichTextEditor = memo(
                     plugins={editorPlugins}
                     showToolbar={showToolbar}
                     onTextChange={onTextChange}
+                    aria-label={ariaLabel}
+                    aria-labelledby={ariaLabelledby}
                 />
             );
         }

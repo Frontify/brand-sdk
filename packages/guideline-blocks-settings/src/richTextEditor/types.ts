@@ -29,8 +29,15 @@ export type RichTextEditorProps = {
      * @default true
      */
     showToolbar?: boolean;
-    /** Called with the new value as legacy Slate JSON. */
+    /**
+     * Called with the new value as legacy Slate JSON.
+     * With the shipped presets only a document over the legacy reader's limits (size, nodes, depth) cannot be saved; then this is not called and the field shows an error.
+     */
     onTextChange?: (value: string) => void;
+    /** Names the field for assistive technology. */
+    'aria-label'?: FondueRichTextEditorProps['aria-label'];
+    /** The id of the element that names the field. */
+    'aria-labelledby'?: FondueRichTextEditorProps['aria-labelledby'];
 };
 
 export type SerializedTextProps = {

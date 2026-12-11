@@ -2,32 +2,33 @@
 
 import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { StrictMode } from 'react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { MAX_DOCUMENT_BYTES, MAX_TEXT_LENGTH } from '../helpers/legacyRichText/limits';
 
 import { getDefaultPluginsWithLinkChooser } from './pluginPresets';
 import { RichTextEditor } from './RichTextEditor';
-import { writeRichTextValue } from './richTextValue';
-
-vi.mock('./richTextValue', async (importOriginal) => {
-    const original = await importOriginal<Record<string, unknown>>();
-
-    return { ...original, writeRichTextValue: vi.fn(original.writeRichTextValue as () => unknown) };
-});
 
 const RTE_HTML_TEST_ID = 'rte-content-html';
 const RICH_TEXT_EDITOR_TEST_ID = 'rich-text-editor';
-const RICH_TEXT_CONTAINER_TEST_ID = 'rich-text-editor-container';
 const EDITABLE_SELECTOR = '[contenteditable="true"]';
 const TOOLBAR_SELECTOR = '[role="toolbar"]';
 
 const UNSAVED_MESSAGE_PART = 'cannot be saved';
+const UNSAVEABLE_ON_UNMOUNT_MESSAGE =
+    'RichTextEditor: an unsaved edit was dropped because it cannot be stored as legacy rich text.';
 const EDIT_SETTLE_MS = 50;
 
 const PARAGRAPH = JSON.stringify([{ type: 'p', children: [{ text: 'Hello there!' }] }]);
 const HEADING = JSON.stringify([{ type: 'heading1', children: [{ text: 'Test Heading' }] }]);
 const ACTIVE_COLUMN_BREAK = JSON.stringify([
-    { type: 'p', breakAfterColumn: 'active', children: [{ text: 'First column' }] },
+    {
+        type: 'p',
+        breakAfterColumn: 'active',
+        children: [{ text: 'First column' }],
+    },
     { type: 'p', children: [{ text: 'Second column' }] },
 ]);
 const INLINE_BUTTON = JSON.stringify([
@@ -35,7 +36,12 @@ const INLINE_BUTTON = JSON.stringify([
         type: 'p',
         children: [
             { text: 'Press ' },
-            { type: 'button', url: 'https://example.com', buttonStyle: 'primary', children: [{ text: 'Go\nnow' }] },
+            {
+                type: 'button',
+                url: 'https://example.com',
+                buttonStyle: 'primary',
+                children: [{ text: 'Go\nnow' }],
+            },
             { text: '' },
         ],
     },
@@ -49,6 +55,13 @@ const NESTED_BLOCKS = JSON.stringify([
         ],
     },
 ]);
+const NEAR_LIMIT_PARAGRAPHS = 8;
+const NEAR_LIMIT_HEADROOM_BYTES = 16;
+const NEAR_LIMIT_FIRST_TEXT = 'a';
+const NEAR_LIMIT_FILLER_UNIT = 'x';
+const OVER_LIMIT_TEXT = 'b'.repeat(NEAR_LIMIT_HEADROOM_BYTES * 2);
+const UNDER_LIMIT_TEXT = 'c';
+const LEAVE_EDIT_BUTTON_NAME = 'Done';
 const UNKNOWN_MARK = JSON.stringify([{ type: 'p', children: [{ text: 'Lossy text', highlight: 'yellow' }] }]);
 
 /**
@@ -112,6 +125,46 @@ const blur = async (editable: HTMLElement) => {
     });
 };
 
+/**
+ * An editable stored value a few bytes under the reader's byte limit, whose first paragraph can grow past it.
+ * Several paragraphs keep each text within the single text limit.
+ */
+const nearLimitValue = (): string => {
+    const toParagraph = (text: string) => ({ type: 'p', children: [{ text }] });
+    const withFillers = (filler: string) => {
+        const blocks = [toParagraph(NEAR_LIMIT_FIRST_TEXT)];
+        for (let index = 1; index < NEAR_LIMIT_PARAGRAPHS; index++) {
+            blocks.push(toParagraph(filler));
+        }
+
+        return JSON.stringify(blocks);
+    };
+
+    const fillerBytes = MAX_DOCUMENT_BYTES - NEAR_LIMIT_HEADROOM_BYTES - withFillers('').length;
+    const fillerLength = Math.floor(fillerBytes / (NEAR_LIMIT_PARAGRAPHS - 1));
+    expect(fillerLength).toBeLessThanOrEqual(MAX_TEXT_LENGTH);
+
+    return withFillers(NEAR_LIMIT_FILLER_UNIT.repeat(fillerLength));
+};
+
+type LeaveEditEditorProps = {
+    value: string;
+    onTextChange: (value: string) => void;
+};
+
+const LeaveEditEditor = ({ value, onTextChange }: LeaveEditEditorProps) => {
+    const [isEditing, setIsEditing] = useState(true);
+
+    return (
+        <>
+            <RichTextEditor isEditing={isEditing} value={value} onTextChange={onTextChange} />
+            <button type="button" onClick={() => setIsEditing(false)}>
+                {LEAVE_EDIT_BUTTON_NAME}
+            </button>
+        </>
+    );
+};
+
 describe('RichTextEditor', () => {
     beforeEach(() => {
         IntersectionObserverStub.instances = [];
@@ -120,6 +173,7 @@ describe('RichTextEditor', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals();
+        vi.restoreAllMocks();
     });
 
     it('should render an editable rich text editor in edit mode', async () => {
@@ -229,24 +283,36 @@ describe('RichTextEditor', () => {
         expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
     });
 
-    it('should not call onTextChange on unmount when a dirty edit is not reversible', async () => {
+    it('should show the error before leaving edit mode by clicking elsewhere and report the dropped edit', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
         const onTextChange = vi.fn();
-        vi.mocked(writeRichTextValue).mockReturnValueOnce({
-            outcome: 'not-reversible',
-            diagnostics: [{ code: 'limit-exceeded', path: [] }],
-        });
-        const { unmount } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        const user = userEvent.setup();
+        render(<LeaveEditEditor value={nearLimitValue()} onTextChange={onTextChange} />);
         await enterViewport();
         const editable = await findEditable();
+        await typeInto(editable, OVER_LIMIT_TEXT);
 
-        await typeInto(editable, 'Hello world');
-        unmount();
+        await user.pointer({
+            keys: '[MouseLeft>]',
+            target: screen.getByRole('button', {
+                name: LEAVE_EDIT_BUTTON_NAME,
+            }),
+        });
 
+        expect(await screen.findByText(new RegExp(UNSAVED_MESSAGE_PART))).toBeInTheDocument();
+        expect(editable).toHaveAttribute('aria-invalid', 'true');
+
+        await user.pointer({ keys: '[/MouseLeft]' });
+
+        expect(screen.queryByTestId(RICH_TEXT_EDITOR_TEST_ID)).not.toBeInTheDocument();
         expect(onTextChange).not.toHaveBeenCalled();
+        expect(consoleError).toHaveBeenCalledOnce();
+        expect(consoleError).toHaveBeenCalledWith(UNSAVEABLE_ON_UNMOUNT_MESSAGE, [
+            { code: 'limit-exceeded', path: [] },
+        ]);
     });
 
     it('should stay a no-op when unmounting clean under StrictMode and flush once when dirty', async () => {
-        vi.mocked(writeRichTextValue).mockClear();
         const onTextChange = vi.fn();
         const { unmount } = render(
             <StrictMode>
@@ -256,7 +322,6 @@ describe('RichTextEditor', () => {
         await enterViewport();
         const editable = await findEditable();
 
-        expect(writeRichTextValue).not.toHaveBeenCalled();
         expect(onTextChange).not.toHaveBeenCalled();
         await typeInto(editable, 'Hello world');
         unmount();
@@ -332,39 +397,56 @@ describe('RichTextEditor', () => {
 
         expect(onTextChange).toHaveBeenCalledWith(
             JSON.stringify([
-                { type: 'p', breakAfterColumn: 'inactive', children: [{ text: 'First column updated' }] },
+                {
+                    type: 'p',
+                    breakAfterColumn: 'inactive',
+                    children: [{ text: 'First column updated' }],
+                },
                 { type: 'p', children: [{ text: 'Second column' }] },
             ]),
         );
         expect(screen.queryByText(new RegExp(UNSAVED_MESSAGE_PART))).not.toBeInTheDocument();
     });
 
-    it.each(['limit-exceeded', 'lost-document'] as const)(
-        'should show an error and not call onTextChange on a %s save, then clear it once it can save',
-        async (code) => {
-            const onTextChange = vi.fn();
-            vi.mocked(writeRichTextValue).mockReturnValueOnce({
-                outcome: 'not-reversible',
-                diagnostics: [{ code, path: [] }],
-            });
-            render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
-            await enterViewport();
-            const editable = await findEditable();
+    it('should show an error and not call onTextChange for a document over the limit, then clear it once it can save', async () => {
+        const onTextChange = vi.fn();
+        render(<RichTextEditor isEditing value={nearLimitValue()} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
 
-            await typeInto(editable, 'Hello world');
-            await blur(editable);
+        await typeInto(editable, OVER_LIMIT_TEXT);
+        await blur(editable);
 
-            expect(screen.getByText(new RegExp(UNSAVED_MESSAGE_PART))).toBeInTheDocument();
-            expect(editable).toHaveAttribute('aria-invalid', 'true');
-            expect(onTextChange).not.toHaveBeenCalled();
+        expect(screen.getByText(new RegExp(UNSAVED_MESSAGE_PART))).toBeInTheDocument();
+        expect(editable).toHaveAttribute('aria-invalid', 'true');
+        expect(onTextChange).not.toHaveBeenCalled();
 
-            await typeInto(editable, 'Hello again');
-            await blur(editable);
+        await typeInto(editable, UNDER_LIMIT_TEXT);
+        await blur(editable);
 
-            expect(screen.queryByText(new RegExp(UNSAVED_MESSAGE_PART))).not.toBeInTheDocument();
-            expect(onTextChange).toHaveBeenCalledOnce();
-        },
-    );
+        expect(screen.queryByText(new RegExp(UNSAVED_MESSAGE_PART))).not.toBeInTheDocument();
+        expect(onTextChange).toHaveBeenCalledOnce();
+    });
+
+    it('should give each editor its own accessible name', async () => {
+        render(
+            <>
+                <span id="description-label">Description</span>
+                <RichTextEditor isEditing value={PARAGRAPH} aria-label="Title" />
+                <RichTextEditor isEditing value={HEADING} aria-labelledby="description-label" />
+            </>,
+        );
+        await enterViewport();
+
+        const title = await screen.findByRole('textbox', { name: 'Title' });
+        const description = await screen.findByRole('textbox', {
+            name: 'Description',
+        });
+
+        expect(title).not.toBe(description);
+        expect(title).toHaveTextContent('Hello there!');
+        expect(description).toHaveTextContent('Test Heading');
+    });
 
     it('should keep what was typed when the parent hands the saved value back late', async () => {
         const onTextChange = vi.fn();
@@ -499,6 +581,9 @@ describe('RichTextEditor', () => {
         const content = await screen.findByTestId(RTE_HTML_TEST_ID);
 
         expect(content.firstElementChild).toHaveClass('rte-columnBreak__fromSmall');
-        expect(content.firstElementChild).toHaveStyle({ '--rte-columns': '2', '--rte-column-gap': '24px' });
+        expect(content.firstElementChild).toHaveStyle({
+            '--rte-columns': '2',
+            '--rte-column-gap': '24px',
+        });
     });
 });
