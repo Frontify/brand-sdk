@@ -123,9 +123,10 @@ type LegacyForm = { legacyType: string; declaredKeys: readonly string[]; legacyK
 type CheckItemOptions = NestedOptions & { level: number; writes: CheckItemWrite[] };
 type TextFrame = { node: StoredNode; line: number | undefined };
 type CopyFrame = { source: object; target: object; path: LegacyRichTextPath; isChildList: boolean };
-/** An object of a checked copy whose `target` is not safe, with the path of the node that holds it. */
-type UnsafeTarget = { owner: object; path: LegacyRichTextPath };
-type AddressCheckedCopy = { copy: object; unsafeTargets: UnsafeTarget[] };
+/** What a checked copy does with an unsafe `target` of an element with an address: drop it, or copy and check it as any value. */
+type UnsafeTargetPolicy = 'drop' | 'keep';
+type AddressCopyOptions = { path: LegacyRichTextPath; unsafeTargets: UnsafeTargetPolicy };
+type AddressCheckedCopy = { copy: object; droppedTargetPaths: LegacyRichTextPath[] };
 /** An undeclared key of a stored node and its copy; an entry with an unsafe address anywhere in it is never written. */
 type UndeclaredEntry = PropertyEntry & { hasSafeAddresses: boolean };
 
@@ -365,7 +366,7 @@ const readUndeclaredEntries = (
         // The owner is checked too, since a key such as url or href is an address of the written node itself.
         const owner = {};
         setOwn(owner, key, Reflect.get(node, key));
-        const checked = copyWithSafeAddresses(owner, [], budget);
+        const checked = copyWithSafeAddresses(owner, { path: [], unsafeTargets: 'keep' }, budget);
         if (checked === null) {
             entries.push({ key, value: undefined, hasSafeAddresses: false });
         } else {
@@ -537,11 +538,12 @@ const isKeptWholeByReader = (element: { type: string; children: unknown[] }, pos
  */
 const copyWithSafeAddresses = (
     source: object,
-    path: LegacyRichTextPath,
+    options: AddressCopyOptions,
     budget: CopyBudget,
 ): AddressCheckedCopy | null => {
+    const { path, unsafeTargets } = options;
     const copy = createContainer(source);
-    const unsafeTargets: UnsafeTarget[] = [];
+    const droppedTargetPaths: LegacyRichTextPath[] = [];
     const pending: CopyFrame[] = [{ source, target: copy, path, isChildList: false }];
     if (!chargeCopyBudget(budget, 1)) {
         return null;
@@ -564,8 +566,9 @@ const copyWithSafeAddresses = (
             }
 
             const value: unknown = Reflect.get(frame.source, key);
-            if (hasAddressType && key === LEGACY_TARGET_KEY && !isSafeTarget(value)) {
-                unsafeTargets.push({ owner: frame.target, path: frame.path });
+            if (unsafeTargets === 'drop' && hasAddressType && key === LEGACY_TARGET_KEY && !isSafeTarget(value)) {
+                droppedTargetPaths.push(frame.path);
+                continue;
             }
 
             if (typeof value !== 'object' || value === null) {
@@ -590,7 +593,7 @@ const copyWithSafeAddresses = (
         }
     }
 
-    return { copy, unsafeTargets };
+    return { copy, droppedTargetPaths };
 };
 
 /** Copies a node of a type the new format does not declare as stored, or returns null when legacy cannot hold it whole. */
@@ -616,15 +619,18 @@ const writeWhole = (node: StoredNode, depth: number, options: WholeOptions): Leg
         return null;
     }
 
-    const checked = copyWithSafeAddresses(node, options.path, options.context.copyBudget);
+    // Legacy serializers print the target of an element raw, so an element kept whole keeps only a safe target.
+    const checked = copyWithSafeAddresses(
+        node,
+        { path: options.path, unsafeTargets: 'drop' },
+        options.context.copyBudget,
+    );
     if (checked === null) {
         return null;
     }
 
-    // Legacy serializers print the target of an element raw, so an element kept whole keeps only a safe target.
-    for (const unsafeTarget of checked.unsafeTargets) {
-        Reflect.deleteProperty(unsafeTarget.owner, LEGACY_TARGET_KEY);
-        report(options.context, 'lost-property', unsafeTarget.path);
+    for (const droppedPath of checked.droppedTargetPaths) {
+        report(options.context, 'lost-property', droppedPath);
     }
 
     const element: LegacyElement = { type, children: [] };
