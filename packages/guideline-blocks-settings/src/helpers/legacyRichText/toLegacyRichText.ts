@@ -882,16 +882,17 @@ const dropEmptyText = (items: InlineItem[], context: ToLegacyContext): InlineIte
 const createLink = (link: LinkParts, run: TextItem[]): LegacyElement => {
     const declared: PropertyEntry[] = [{ key: LEGACY_URL_KEY, value: link.href }];
     let type = LEGACY_LINK_TYPE;
-
-    if (link.appearance === undefined) {
-        const target = writeAnchorTarget(link.openInNewTab);
-
-        if (target !== undefined) {
-            declared.push({ key: LEGACY_TARGET_KEY, value: target });
-        }
-    } else {
+    let target = writeAnchorTarget(link.openInNewTab);
+    if (link.appearance !== undefined) {
         type = LEGACY_BUTTON_TYPE;
-        declared.push({ key: LEGACY_TARGET_KEY, value: writeButtonTarget(link.openInNewTab) });
+        target = writeButtonTarget(link.openInNewTab);
+    }
+
+    if (target !== undefined) {
+        declared.push({ key: LEGACY_TARGET_KEY, value: target });
+    }
+
+    if (link.appearance !== undefined) {
         declared.push({ key: LEGACY_BUTTON_STYLE_KEY, value: link.appearance });
     }
 
