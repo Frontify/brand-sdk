@@ -4,7 +4,7 @@
 
 feat: add the 1.0 rich text editor as `@frontify/guideline-blocks-settings/rich-text-editor`
 
-The new entry point holds a `RichTextEditor` built on `@frontify/fondue/rich-text-editor` (Fondue 14.0.0-rc.6 or later), and presets made of Fondue plugins. The legacy `RichTextEditor`, its presets and its plugins at the package root do not change. Its styles are a separate stylesheet, `@frontify/guideline-blocks-settings/rich-text-editor/styles`, so the root stylesheet does not change.
+The new entry point holds a `RichTextEditor` built on `@frontify/fondue/rich-text-editor` (Fondue 14.0.0-rc.6 or later), and presets made of Fondue plugins. The legacy `RichTextEditor`, its presets and its plugins at the package root do not change. Its styles are a separate stylesheet, `@frontify/guideline-blocks-settings/rich-text-editor/styles`, so the root stylesheet does not change. The stylesheet carries the Tailwind utilities its markup needs, so a block needs no safelist or container-queries plugin for it.
 
 The stored value stays legacy Slate JSON: `value` and `onTextChange` are the same strings as before. The editor reads them through `convertLegacyRichText` and writes them through `toLegacyRichText`.
 
@@ -20,24 +20,26 @@ import { getDefaultPluginsWithLinkChooser, getTitlePlugins, RichTextEditor } fro
 To build your own set, add the configured parts to Fondue plugins:
 
 ```tsx
-import { boldPlugin, bulletListPlugin, italicPlugin } from '@frontify/fondue/rich-text-editor/plugins';
-import { TextStylePluginsWithoutImage, bulletListLook, getLinkPlugin } from '@frontify/guideline-blocks-settings/rich-text-editor';
+import { boldPlugin, bulletListPlugin, italicPlugin, linkPlugin } from '@frontify/fondue/rich-text-editor/plugins';
+import { TextStylePluginsWithoutImage, bulletListLook } from '@frontify/guideline-blocks-settings/rich-text-editor';
 
 const plugins = [
     ...TextStylePluginsWithoutImage,
     boldPlugin(),
     italicPlugin(),
-    getLinkPlugin({ appBridge, kinds: ['text', 'button'] }),
+    linkPlugin({ kinds: ['text', 'button'] }),
     bulletListPlugin({ look: bulletListLook }),
 ];
 ```
 
+Without the guideline's link search, `linkPlugin` offers URL entry only. Use `getDefaultPluginsWithLinkChooser` for the link search.
+
 What the entry point holds:
 
 - `RichTextEditor`, accepting `isEditing`, `value`, `placeholder`, `columns`, `gap`, `plugins` (a list of Fondue plugins), `showSerializedText`, `showToolbar` (default `true`, replacing `new PluginComposer({ noToolbar: true })` while keeping every plugin's shortcuts and typing rules), and `onTextChange`. Legacy props such as `id`, `border`, `padding`, `readonly`, and `onBlur` are dropped.
-- `getDefaultPluginsWithLinkChooser(appBridge, textStylePlugins = TextStylePluginsWithoutImage)`, `getTitlePlugins(textStylePlugins = AllTextStylePlugins)`, `getLinkPlugin({ appBridge, kinds })`, `TextStylePluginsWithoutImage`, `AllTextStylePlugins`, and the looks `textStyleLook`, `linkLook`, `bulletListLook` and `numberedListLook`. Each look reads the same `--f-theme-settings-*` variables as the legacy plugins.
+- `getDefaultPluginsWithLinkChooser(appBridge, textStylePlugins = TextStylePluginsWithoutImage)`, `getTitlePlugins(textStylePlugins = AllTextStylePlugins)`, `TextStylePluginsWithoutImage`, `AllTextStylePlugins`, and the looks `bulletListLook` and `numberedListLook`. Each look reads the same `--f-theme-settings-*` variables as the legacy plugins.
 - `columns` and `gap` add Fondue's column break with container-width collapse (`collapse: true`), so a block does not add a column break plugin itself.
-- `getLinkPlugin` searches link targets through the app-bridge `getLinkDestinations` method when available. The `@frontify/app-bridge` peer dependency stays at `^4.0.0` so blocks can adopt this release without upgrading `@frontify/app-bridge` at the same time; when a bridge has no `api` method internal search is omitted, and when a host or `^4.0.0` stub does not implement `getLinkDestinations` the link form reports a failed search while URL entry still works.
+- `getDefaultPluginsWithLinkChooser` searches link targets through the app-bridge `getLinkDestinations` method when available. The `@frontify/app-bridge` peer dependency stays at `^4.0.0` so blocks can adopt this release without upgrading `@frontify/app-bridge` at the same time; when a bridge has no `api` method internal search is omitted, and when a host or `^4.0.0` stub does not implement `getLinkDestinations` the link form reports a failed search while URL entry still works. An answer that is not a list of link destinations, or a list with a malformed item, also shows as a failed search.
 - Links keep their underline. The `--f-theme-settings-link-text-decoration` variable does not apply in the new editor, because a link must not be told apart by colour alone (WCAG 1.4.1).
 
 These stored values are shown read-only in edit mode so existing content is not lost on load:

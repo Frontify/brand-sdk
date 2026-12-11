@@ -10,6 +10,7 @@ import {
     codePlugin,
     historyPlugin,
     italicPlugin,
+    linkPlugin,
     numberedListPlugin,
     resetFormattingPlugin,
     softBreakPlugin,
@@ -19,8 +20,8 @@ import {
     underlinePlugin,
 } from '@frontify/fondue/rich-text-editor/plugins';
 
-import { getLinkPlugin } from './linkPlugin';
-import { bulletListLook, numberedListLook } from './looks';
+import { createLinkSearch } from './linkSearch';
+import { bulletListLook, linkLook, numberedListLook } from './looks';
 import { AllTextStylePlugins, TextStylePluginsWithoutImage } from './textStylePlugins';
 
 const LINK_KINDS_WITH_BUTTONS = ['text', 'button'] as const;
@@ -46,7 +47,7 @@ export const getDefaultPluginsWithLinkChooser = (
     italicPlugin(),
     underlinePlugin(),
     strikethroughPlugin(),
-    getLinkPlugin({ appBridge, kinds: LINK_KINDS_WITH_BUTTONS }),
+    linkPlugin({ search: createLinkSearch(appBridge), kinds: LINK_KINDS_WITH_BUTTONS, look: linkLook }),
     codePlugin(),
     alignPlugin(),
     bulletListPlugin({ look: bulletListLook }),

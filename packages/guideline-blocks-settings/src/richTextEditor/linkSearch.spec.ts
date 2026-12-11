@@ -27,7 +27,7 @@ const requireLinkSearch = (appBridge: AppBridgeBlock) => {
 };
 
 describe('createLinkSearch', () => {
-    it('should map valid destinations to label and href, ignore malformed entries, and call api with the query on the bridge', async () => {
+    it('should map valid destinations to label and href, and call api with the query on the bridge', async () => {
         const bridge: LinkDestinationsBridge = {
             api(request) {
                 expect(this).toBe(bridge);
@@ -36,8 +36,6 @@ describe('createLinkSearch', () => {
                 return Promise.resolve([
                     { id: '1', title: 'Brand Guidelines', permanentLink: 'https://example.com/document/1' },
                     { id: '2', title: 'Brand Colors', permanentLink: 'https://example.com/document/1#/colors' },
-                    { id: 'bad', title: 12, permanentLink: 'https://example.com/bad' },
-                    null,
                 ]);
             },
         };
@@ -61,13 +59,27 @@ describe('createLinkSearch', () => {
         await expect(search(QUERY, new AbortController().signal)).rejects.toThrow('Method is not stubbed');
     });
 
-    it('should return an empty list when the host response is not an array', async () => {
+    it('should reject when the host answer is not a list', async () => {
         const appBridge = getAppBridgeBlockStub();
         vi.spyOn(appBridge, 'api').mockResolvedValue(undefined);
 
-        const destinations = await requireLinkSearch(appBridge)(QUERY, new AbortController().signal);
+        await expect(requireLinkSearch(appBridge)(QUERY, new AbortController().signal)).rejects.toThrow(
+            'getLinkDestinations returned an answer that is not a list of link destinations.',
+        );
+    });
 
-        expect(destinations).toStrictEqual([]);
+    it('should reject when the host answer holds a malformed item', async () => {
+        const bridge: LinkDestinationsBridge = {
+            api: () =>
+                Promise.resolve([
+                    { id: '1', title: 'Brand Guidelines', permanentLink: 'https://example.com/document/1' },
+                    { id: 'bad', title: 12, permanentLink: 'https://example.com/bad' },
+                ]),
+        };
+
+        await expect(requireLinkSearch(asAppBridgeBlock(bridge))(QUERY, new AbortController().signal)).rejects.toThrow(
+            'getLinkDestinations returned an answer that is not a list of link destinations.',
+        );
     });
 
     it('should reject with the abort reason without calling api when the signal is already aborted', async () => {

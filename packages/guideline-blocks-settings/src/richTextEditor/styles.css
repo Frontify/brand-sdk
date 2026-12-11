@@ -1,1 +1,4 @@
 @import '@frontify/fondue/rich-text-editor/styles';
+
+@config '../../tailwind.richTextEditor.config.ts';
+@tailwind utilities;

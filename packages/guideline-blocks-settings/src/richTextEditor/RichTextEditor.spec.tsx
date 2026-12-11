@@ -486,7 +486,6 @@ describe('RichTextEditor', () => {
             expect(editor.querySelector(EDITABLE_SELECTOR)).toBeInTheDocument();
         });
 
-        expect(screen.getByTestId(RICH_TEXT_CONTAINER_TEST_ID)).toHaveClass('tw-@container');
         expect(editor.querySelector(EDITABLE_SELECTOR)).toHaveClass('rte-columnBreak__fromMedium');
         expect(editor.querySelector(EDITABLE_SELECTOR)).toHaveStyle({
             '--rte-columns': '4',

@@ -4,6 +4,7 @@ import { type AppBridgeBlock } from '@frontify/app-bridge';
 import { type LinkDestination, type LinkSearch } from '@frontify/fondue/rich-text-editor/plugins';
 
 const GET_LINK_DESTINATIONS_API_NAME = 'getLinkDestinations';
+const UNEXPECTED_ANSWER_MESSAGE = 'getLinkDestinations returned an answer that is not a list of link destinations.';
 
 type RawLinkDestination = { id: string; title: string; permanentLink: string };
 
@@ -27,15 +28,17 @@ const isRawLinkDestination = (value: unknown): value is RawLinkDestination =>
 
 const parseLinkDestinations = (value: unknown): LinkDestination[] => {
     if (!Array.isArray(value)) {
-        return [];
+        throw new TypeError(UNEXPECTED_ANSWER_MESSAGE);
     }
 
     const destinations: LinkDestination[] = [];
 
     for (const item of value) {
-        if (isRawLinkDestination(item)) {
-            destinations.push({ id: item.id, label: item.title, href: item.permanentLink });
+        if (!isRawLinkDestination(item)) {
+            throw new TypeError(UNEXPECTED_ANSWER_MESSAGE);
         }
+
+        destinations.push({ id: item.id, label: item.title, href: item.permanentLink });
     }
 
     return destinations;
