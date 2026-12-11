@@ -64,6 +64,44 @@ To use React components, you need to add the styles import from the `@frontify/g
 import '@frontify/guideline-blocks-settings/styles';
 ```
 
+## Converting legacy rich text
+
+The legacy rich text editor stores its value as Slate JSON. `convertLegacyRichText` turns a stored value into a document of the new rich text editor (`@frontify/fondue/rich-text-editor`). The function is pure: it never throws, and the same input always gives the same result.
+
+```ts
+import { convertLegacyRichText } from '@frontify/guideline-blocks-settings';
+
+const converted = convertLegacyRichText(storedValue);
+```
+
+### Outcomes
+
+| Outcome           | Document | Meaning                                                    |
+| ----------------- | -------- | ---------------------------------------------------------- |
+| `exact`           | yes      | Nothing was lost or guessed.                               |
+| `requires-review` | yes      | The document keeps everything, but a person must check it. |
+| `unsupported`     | `null`   | The value is not converted here.                           |
+| `invalid`         | `null`   | The value is not a legacy value.                           |
+
+Links, buttons and mentions are not read yet. A link or button is kept whole for review (`unknown-element`), and a value with a mention is `unsupported` (`reserved-type`).
+
+Each result has `diagnostics`: a list of `{ code, path }`. The path holds child indexes, from the root array of the legacy value. A diagnostic never holds text, URLs or ids from the value.
+
+### Diagnostic codes
+
+| Code                   | Outcome           | Cause                                                                               |
+| ---------------------- | ----------------- | ----------------------------------------------------------------------------------- |
+| `unknown-element`      | `requires-review` | An element type the new format does not have, or an element in the wrong place. It is kept as stored. |
+| `unknown-property`     | `requires-review` | A property the new format does not have. It is kept as stored where the format allows it. |
+| `color-unparsed`       | `requires-review` | A text colour that is not `rgb()`, `rgba()`, `#rgb`, `#rrggbb` or `#rrggbbaa`. It is removed. |
+| `excluded-marks`       | `requires-review` | Text that is both subscript and superscript. It keeps subscript.                    |
+| `indent-jump`          | `requires-review` | A to-do item indented more than one level below the item before it.                |
+| `html-value`           | `unsupported`     | The value is HTML or plain text, not JSON.                                          |
+| `reserved-type`        | `unsupported`     | An element that cannot be converted, or a node inside it, has the type name of a new-format block or inline, so it cannot be kept as stored. |
+| `limit-exceeded`       | `unsupported`     | The value is over 5 MiB, 50,000 nodes, 64 levels deep or 1,000,000 characters in one text. |
+| `invalid-value`        | `invalid`         | The value is JSON, but not an array.                                                |
+| `invalid-node`         | `invalid`         | A node in the array is not a text or an element.                                    |
+
 ## Development
 
 The package uses the workspace versions of `@frontify/sidebar-settings` and `@frontify/app-bridge` from their `dist` folders, so build those first. From the repository root:
