@@ -2,7 +2,6 @@
 
 import {
     type RichTextEditorProps as FondueRichTextEditorProps,
-    type RteDocument,
     type RtePlugin,
     RichTextEditor as FondueRichTextEditor,
 } from '@frontify/fondue/rich-text-editor';
@@ -11,7 +10,13 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from '
 
 import { useIsInViewport } from '../hooks/useIsInViewport';
 
-import { type StoredRichText, type WrittenRichText, readRichTextValue, writeRichTextValue } from './richTextValue';
+import {
+    type EditableDocument,
+    type StoredRichText,
+    type WrittenRichText,
+    readRichTextValue,
+    writeRichTextValue,
+} from './richTextValue';
 import { SerializedText } from './SerializedText';
 import { type RichTextEditorProps } from './types';
 
@@ -45,7 +50,7 @@ type EditableRichTextProps = Pick<
     RichTextEditorProps,
     'value' | 'columns' | 'placeholder' | 'onTextChange' | 'aria-label' | 'aria-labelledby'
 > & {
-    document: RteDocument;
+    document: EditableDocument;
     plugins: readonly RtePlugin[];
     showToolbar: boolean;
 };
@@ -83,7 +88,7 @@ const statusOf = (saveState: SaveState): FondueRichTextEditorProps['status'] => 
 
 type PendingFlushState = {
     value: RichTextEditorProps['value'];
-    document: RteDocument;
+    document: EditableDocument;
     columns: RichTextEditorProps['columns'];
     sentValues: string[];
     saveState: SaveState;
@@ -152,7 +157,7 @@ const EditableRichText = ({
         }
     }
 
-    const writeLatest = (editedDocument: RteDocument): WrittenRichText => {
+    const writeLatest = (editedDocument: EditableDocument): WrittenRichText => {
         const pending = pendingFlushRef.current;
         const previous = getLatestSentOrStoredValue(pending.sentValues, pending.value);
 
@@ -170,7 +175,7 @@ const EditableRichText = ({
         setSaveState(next.saveState);
     };
 
-    const saveLatest = (editedDocument: RteDocument) => {
+    const saveLatest = (editedDocument: EditableDocument) => {
         const pending = pendingFlushRef.current;
         const written = writeLatest(editedDocument);
 
@@ -192,7 +197,7 @@ const EditableRichText = ({
         }
     };
 
-    const handleBlur = (editedDocument: RteDocument) => {
+    const handleBlur = (editedDocument: EditableDocument) => {
         clearTimeout(saveTimerRef.current);
 
         if (!holdsUnsavedEdit(pendingFlushRef.current.saveState)) {
@@ -202,7 +207,7 @@ const EditableRichText = ({
         saveLatest(editedDocument);
     };
 
-    const handleValueChange = (editedDocument: RteDocument) => {
+    const handleValueChange = (editedDocument: EditableDocument) => {
         commitEdit({
             document: editedDocument,
             sentValues: pendingFlushRef.current.sentValues,

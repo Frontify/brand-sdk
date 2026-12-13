@@ -6,18 +6,19 @@ import { columnBreakPlugin, defaultPlugins } from '@frontify/fondue/rich-text-ed
 import { describe, expect, it } from 'vitest';
 
 import { getDefaultPluginsWithLinkChooser } from './pluginPresets';
-import { readRichTextValue, writeRichTextValue } from './richTextValue';
+import { type EditableDocument, readRichTextValue, writeRichTextValue } from './richTextValue';
 import { AllTextStylePlugins, TextStylePluginsWithoutImage } from './textStylePlugins';
 
 const COLUMNS = 2;
 const EDITOR_PLUGINS = [...defaultPlugins, columnBreakPlugin({ columns: COLUMNS })];
+const HTML_VALUE = '<h3><strong>Title</strong></h3><p><em>Body</em></p><ul><li>One</li></ul>';
 const NESTED_HTML_DEPTH = 5000;
 const OVER_THE_TEXT_LIMIT = 1_000_001;
 const DEEP_NESTING = 66;
 
 const stringify = (tree: unknown[]): string => JSON.stringify(tree);
 
-const readEditableDocument = (value: string): RteDocument => {
+const readEditableDocument = (value: string): EditableDocument => {
     const stored = readRichTextValue(value, EDITOR_PLUGINS);
     if (stored.access !== 'editable') {
         throw new Error(`Expected an editable value, got ${stored.access}`);
@@ -201,20 +202,21 @@ describe('readRichTextValue', () => {
         expect(stored.access).toBe('readonly');
     });
 
-    it('should show HTML read only through the plugins', () => {
-        const stored = readRichTextValue('<p>Lorem <strong>ipsum</strong></p>', EDITOR_PLUGINS);
+    it('should read HTML as an editable document through the plugins', () => {
+        const stored = readRichTextValue(HTML_VALUE, EDITOR_PLUGINS);
 
-        expect(stored.access).toBe('readonly');
-        if (stored.access === 'readonly') {
-            expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toBe('Lorem ipsum');
+        expect(stored.access).toBe('editable');
+        if (stored.access === 'editable') {
+            expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Title');
+            expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Body');
         }
     });
 
-    it('should show plain text read only', () => {
+    it('should read plain text as an editable document', () => {
         const stored = readRichTextValue('Lorem ipsum', EDITOR_PLUGINS);
 
-        expect(stored.access).toBe('readonly');
-        if (stored.access === 'readonly') {
+        expect(stored.access).toBe('editable');
+        if (stored.access === 'editable') {
             expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toBe('Lorem ipsum');
         }
     });

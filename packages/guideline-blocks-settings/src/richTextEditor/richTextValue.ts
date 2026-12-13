@@ -17,6 +17,7 @@ import {
     toLegacyRichText,
 } from '@frontify/fondue/rich-text-editor';
 
+export type EditableDocument = ReturnType<typeof parseHtml>;
 type OpenDocument = RteDocument<RtePlugin.BlockNode>;
 type OpenBlock = OpenDocument['blocks'][number];
 type OpenNode = OpenBlock | NonNullable<OpenBlock['children']>[number];
@@ -24,7 +25,7 @@ type NotReversibleResult = Extract<ToLegacyRichTextResult, { outcome: 'not-rever
 type LossyResult = Extract<ToLegacyRichTextResult, { outcome: 'lossy' }>;
 
 export type StoredRichText =
-    | { access: 'editable'; document: RteDocument }
+    | { access: 'editable'; document: EditableDocument }
     | { access: 'readonly'; document: OpenDocument }
     | { access: 'unreadable' };
 
@@ -80,7 +81,7 @@ const hasHiddenNode = (document: OpenDocument, uncovered: readonly UncoveredCont
 };
 
 const readHtmlValue = (value: string, plugins: readonly RtePlugin[]): StoredRichText => {
-    return { access: 'readonly', document: parseHtml(value, { plugins }) };
+    return { access: 'editable', document: parseHtml(value, { plugins }) };
 };
 
 const readLegacyPlainText = (value: string): StoredRichText => {
@@ -180,7 +181,7 @@ const writeLegacyTree = (tree: LegacyRichTextTree, previous: string | undefined)
 };
 
 export const writeRichTextValue = (
-    document: RteDocument,
+    document: EditableDocument,
     columns: number | undefined,
     previous: string | undefined,
 ): WrittenRichText => {

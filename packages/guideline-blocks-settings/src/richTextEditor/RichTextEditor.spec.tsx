@@ -64,6 +64,7 @@ const NEAR_LIMIT_FILLER_UNIT = 'x';
 const OVER_LIMIT_TEXT = 'b'.repeat(NEAR_LIMIT_HEADROOM_BYTES * 2);
 const UNDER_LIMIT_TEXT = 'c';
 const LEAVE_EDIT_BUTTON_NAME = 'Done';
+const HTML_VALUE = '<h3><strong>Title</strong></h3><p><em>Body</em></p><ul><li>One</li></ul>';
 const UNKNOWN_MARK = JSON.stringify([{ type: 'p', children: [{ text: 'Lossy text', highlight: 'yellow' }] }]);
 
 /**
@@ -270,6 +271,56 @@ describe('RichTextEditor', () => {
         expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveTextContent('Lossy text');
         expect(screen.queryByTestId(RICH_TEXT_EDITOR_TEST_ID)).not.toBeInTheDocument();
         expect(document.querySelector('[contenteditable]')).not.toBeInTheDocument();
+    });
+
+    it('should render an HTML value as an editable field in edit mode', async () => {
+        render(<RichTextEditor isEditing value={HTML_VALUE} />);
+
+        await enterViewport();
+        const editable = await findEditable();
+
+        expect(editable).toHaveAttribute('contenteditable', 'true');
+        expect(editable).toHaveTextContent('Title');
+    });
+
+    it('should not call onTextChange when an HTML value is blurred without typing', async () => {
+        const onTextChange = vi.fn();
+        render(<RichTextEditor isEditing value={HTML_VALUE} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await blur(editable);
+
+        expect(onTextChange).not.toHaveBeenCalled();
+    });
+
+    it('should not call onTextChange when an HTML value unmounts without typing', async () => {
+        const onTextChange = vi.fn();
+        const { unmount } = render(<RichTextEditor isEditing value={HTML_VALUE} onTextChange={onTextChange} />);
+        await enterViewport();
+        await findEditable();
+
+        unmount();
+
+        expect(onTextChange).not.toHaveBeenCalled();
+    });
+
+    it('should save an edited HTML value as legacy JSON holding the typed text', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        render(<RichTextEditor isEditing value={HTML_VALUE} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        vi.useFakeTimers();
+
+        await typeIntoWithFakeTimers(editable, 'Typed text');
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+        });
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        const saved: unknown = JSON.parse(onTextChange.mock.calls[0][0]);
+        expect(Array.isArray(saved)).toBe(true);
+        expect(JSON.stringify(saved)).toContain('Typed text');
     });
 
     it('should save dirty edits on unmount when leaving edit mode without blurring', async () => {

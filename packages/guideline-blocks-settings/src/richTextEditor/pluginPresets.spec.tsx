@@ -1,13 +1,13 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
-import { type RteDocument, type RtePlugin } from '@frontify/fondue/rich-text-editor';
+import { type RtePlugin } from '@frontify/fondue/rich-text-editor';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getDefaultPluginsWithLinkChooser, getTitlePlugins } from './pluginPresets';
 import { RichTextEditor } from './RichTextEditor';
-import { readRichTextValue, writeRichTextValue } from './richTextValue';
+import { type EditableDocument, readRichTextValue, writeRichTextValue } from './richTextValue';
 import { AllTextStylePlugins, TextStylePluginsWithoutImage } from './textStylePlugins';
 
 const RICH_TEXT_EDITOR_TEST_ID = 'rich-text-editor';
@@ -80,7 +80,7 @@ const PRESETS: [string, () => readonly RtePlugin[]][] = [
 
 const ALIGNMENTS = ['left', 'right'];
 
-const readEditableDocument = (value: string, plugins: readonly RtePlugin[]): RteDocument => {
+const readEditableDocument = (value: string, plugins: readonly RtePlugin[]): EditableDocument => {
     const stored = readRichTextValue(value, plugins);
     if (stored.access !== 'editable') {
         throw new Error(`Expected an editable value, got ${stored.access}`);
@@ -89,7 +89,7 @@ const readEditableDocument = (value: string, plugins: readonly RtePlugin[]): Rte
     return stored.document;
 };
 
-const writeLegacyValue = (document: RteDocument): string => {
+const writeLegacyValue = (document: EditableDocument): string => {
     const written = writeRichTextValue(document, undefined, undefined);
     if (written.outcome !== 'written') {
         throw new Error(`Expected a written value, got ${written.outcome}`);

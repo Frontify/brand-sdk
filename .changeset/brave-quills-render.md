@@ -45,8 +45,9 @@ What the entry point holds:
 These stored values are shown read-only in edit mode so existing content is not lost on load:
 
 - a value whose conversion needs a review (for example a link with an unsafe address, a link whose two stored addresses differ, or an element the new editor does not have);
-- a value with content that the mounted plugins cannot hold;
-- an HTML or plain text value, shown as the editor reads that HTML.
+- a value with content that the mounted plugins cannot hold.
+
+An HTML or plain text value opens editable, as the editor reads that HTML. Its first edit saves legacy JSON, as the legacy editor did; opening it alone saves nothing.
 
 A value that holds a block or inline type the mounted plugins do not register, or that the converter rejects (a type name of the new format used for another element, or a value over 5 MiB, 50,000 nodes or 1,000,000 characters in one text), shows only its text, one line per block. A value nested deeper than 64 levels or that is not a legacy value shows nothing, as before.
 
