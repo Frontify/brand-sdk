@@ -81,7 +81,7 @@ const PRESETS: [string, () => readonly RtePlugin[]][] = [
 const ALIGNMENTS = ['left', 'right'];
 
 const readEditableDocument = (value: string, plugins: readonly RtePlugin[]): EditableDocument => {
-    return readRichTextValue(value, plugins).document;
+    return readRichTextValue(value, plugins, undefined).document;
 };
 
 const writeLegacyValue = (document: EditableDocument): string => {
@@ -147,23 +147,32 @@ describe('plugin presets', () => {
 
     it('should cover a value with every default style with getDefaultPluginsWithLinkChooser', () => {
         const plugins = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub());
-        const stored = readRichTextValue(FULL_VALUE, plugins);
+        const stored = readRichTextValue(FULL_VALUE, plugins, undefined);
 
         expect(findUncoveredContent(stored.document, { plugins })).toEqual([]);
     });
 
     it('should cover a heading with marks and alignment with getTitlePlugins', () => {
         const plugins = getTitlePlugins();
-        const stored = readRichTextValue(MARKED_HEADING, plugins);
+        const stored = readRichTextValue(MARKED_HEADING, plugins, undefined);
 
         expect(findUncoveredContent(stored.document, { plugins })).toEqual([]);
     });
 
-    it('should leave the link of a value uncovered with getTitlePlugins', () => {
+    it('should not report the link of a value as uncovered with getTitlePlugins', () => {
         const plugins = getTitlePlugins();
-        const stored = readRichTextValue(LINKED_PARAGRAPH, plugins);
+        const stored = readRichTextValue(LINKED_PARAGRAPH, plugins, undefined);
 
-        expect(findUncoveredContent(stored.document, { plugins })).not.toEqual([]);
+        expect(findUncoveredContent(stored.document, { plugins })).toEqual([]);
+    });
+
+    it('should leave the list of a value uncovered with getTitlePlugins', () => {
+        const plugins = getTitlePlugins();
+        const stored = readRichTextValue(FULL_VALUE, plugins, undefined);
+
+        expect(findUncoveredContent(stored.document, { plugins })).toContainEqual(
+            expect.objectContaining({ kind: 'block', name: 'bulletList' }),
+        );
     });
 
     it('should include image style commands only when AllTextStylePlugins is passed to getDefaultPluginsWithLinkChooser', () => {

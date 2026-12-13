@@ -11,6 +11,10 @@ describe('textStyleLook', () => {
 });
 
 describe('linkLook', () => {
+    it('should read the link text decoration from the link theme variable', () => {
+        expect(linkLook.text?.textDecoration).toBe('var(--f-theme-settings-link-text-decoration)');
+    });
+
     it('should fall back to transparent and currentColor for the button colours', () => {
         const button = linkLook.button?.primary;
 

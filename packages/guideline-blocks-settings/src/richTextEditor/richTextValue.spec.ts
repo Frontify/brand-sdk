@@ -19,7 +19,7 @@ const DEEP_NESTING = 66;
 const stringify = (tree: unknown[]): string => JSON.stringify(tree);
 
 const readEditableDocument = (value: string): EditableDocument => {
-    return readRichTextValue(value, EDITOR_PLUGINS).document;
+    return readRichTextValue(value, EDITOR_PLUGINS, COLUMNS).document;
 };
 
 const PARAGRAPH = stringify([{ type: 'p', children: [{ text: 'Lorem ipsum' }] }]);
@@ -155,6 +155,7 @@ describe('readRichTextValue', () => {
                 { type: 'ul', children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'item' }] }] }] },
             ]),
             plugins,
+            undefined,
         );
 
         expect(stored.document.blocks.map(({ type }) => type)).toContain('bulletList');
@@ -165,6 +166,7 @@ describe('readRichTextValue', () => {
         const stored = readRichTextValue(
             stringify([{ text: 'loose' }, { type: 'unknown', children: [{ text: 'kept' }] }]),
             EDITOR_PLUGINS,
+            undefined,
         );
 
         expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('loose');
@@ -172,7 +174,7 @@ describe('readRichTextValue', () => {
     });
 
     it('should read an exact value as its converted document', () => {
-        const stored = readRichTextValue(PARAGRAPH, EDITOR_PLUGINS);
+        const stored = readRichTextValue(PARAGRAPH, EDITOR_PLUGINS, undefined);
 
         expect(stored).toEqual({
             document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'Lorem ipsum' }] }] },
@@ -180,7 +182,9 @@ describe('readRichTextValue', () => {
     });
 
     it('should read an empty value as a document without blocks', () => {
-        expect(readRichTextValue(undefined, EDITOR_PLUGINS)).toEqual({ document: { version: 1, blocks: [] } });
+        expect(readRichTextValue(undefined, EDITOR_PLUGINS, undefined)).toEqual({
+            document: { version: 1, blocks: [] },
+        });
     });
 
     it.each([
@@ -188,30 +192,50 @@ describe('readRichTextValue', () => {
         ['an alignment', ALIGNED_PARAGRAPH],
         ['a mark', MARKED_PARAGRAPH],
     ])('should read an exact value with %s as its converted document when no plugin covers it', (_name, value) => {
-        const stored = readRichTextValue(value, TextStylePluginsWithoutImage);
+        const stored = readRichTextValue(value, TextStylePluginsWithoutImage, undefined);
 
         expect(stored).toEqual({ document: readEditableDocument(value) });
     });
 
     it('should read a value that requires review as its converted document without a loss', () => {
-        const value = stringify([{ type: 'emoji', name: 'smile', children: [{ text: '' }] }]);
+        const value = stringify([
+            {
+                type: 'ul',
+                children: [
+                    { type: 'li', children: [{ type: 'lic', children: [{ text: 'L', textStyle: 'heading2' }] }] },
+                ],
+            },
+        ]);
 
-        const stored = readRichTextValue(value, EDITOR_PLUGINS);
+        const stored = readRichTextValue(value, EDITOR_PLUGINS, undefined);
 
         expect(stored).toEqual({
-            document: { version: 1, blocks: [{ type: 'emoji', name: 'smile', children: [{ text: '' }] }] },
+            document: {
+                version: 1,
+                blocks: [
+                    {
+                        type: 'bulletList',
+                        children: [
+                            {
+                                type: 'listItem',
+                                children: [{ type: 'paragraph', children: [{ text: 'L', textStyle: 'heading2' }] }],
+                            },
+                        ],
+                    },
+                ],
+            },
         });
     });
 
     it('should read a value with content the plugins do not cover as its converted document without a loss', () => {
-        const stored = readRichTextValue(BULLET_LIST, []);
+        const stored = readRichTextValue(BULLET_LIST, [], undefined);
 
         expect(stored.document.blocks.map(({ type }) => type)).toEqual(['bulletList']);
         expect(stored.loss).toBeUndefined();
     });
 
     it('should read HTML through the plugins', () => {
-        const stored = readRichTextValue(HTML_VALUE, EDITOR_PLUGINS);
+        const stored = readRichTextValue(HTML_VALUE, EDITOR_PLUGINS, undefined);
 
         expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Title');
         expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Body');
@@ -219,7 +243,7 @@ describe('readRichTextValue', () => {
     });
 
     it('should read plain text as the document holding that text', () => {
-        const stored = readRichTextValue('Lorem ipsum', EDITOR_PLUGINS);
+        const stored = readRichTextValue('Lorem ipsum', EDITOR_PLUGINS, undefined);
 
         expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toBe('Lorem ipsum');
     });
@@ -244,7 +268,7 @@ describe('readRichTextValue', () => {
         const plugins = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub());
         const value = stringify([{ type: 'p', children: [{ text: '' }, inline, { text: '' }] }]);
 
-        const stored = readRichTextValue(value, plugins);
+        const stored = readRichTextValue(value, plugins, undefined);
 
         expect(toPlainText(stored.document, { plugins })).toContain(text);
     });
@@ -252,7 +276,7 @@ describe('readRichTextValue', () => {
     it('should read deeply nested HTML without throwing', () => {
         const value = `${'<div>'.repeat(NESTED_HTML_DEPTH)}x`;
 
-        expect(() => readRichTextValue(value, EDITOR_PLUGINS)).not.toThrow();
+        expect(() => readRichTextValue(value, EDITOR_PLUGINS, undefined)).not.toThrow();
     });
 
     it.each([
@@ -261,7 +285,7 @@ describe('readRichTextValue', () => {
         ['a JSON number root', '42'],
         ['a JSON number root of three digits', '100'],
     ])('should read %s as one paragraph holding the raw text', (_name, value) => {
-        const stored = readRichTextValue(value, EDITOR_PLUGINS);
+        const stored = readRichTextValue(value, EDITOR_PLUGINS, undefined);
 
         expect(stored.document).toEqual({
             version: 1,
@@ -269,75 +293,30 @@ describe('readRichTextValue', () => {
         });
     });
 
-    it.each([
-        ['a node that is not a text or an element', stringify([{ type: 'p', children: [{ text: 5 }] }])],
-        ['a list with a number in it', '[1]'],
-    ])('should read %s as a paragraph without the nodes it cannot read', (_name, value) => {
-        expect(readRichTextValue(value, EDITOR_PLUGINS)).toEqual({
-            document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: '' }] }] },
+    it('should read a text that is not a string as its coerced text with the normalized code', () => {
+        const value = stringify([{ type: 'p', children: [{ text: 5 }] }]);
+
+        expect(readRichTextValue(value, EDITOR_PLUGINS, undefined)).toEqual({
+            document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: '5' }] }] },
+            normalized: ['text-coerced'],
         });
     });
 
-    it('should read an element named like a new format block as its text with a reserved-type loss', () => {
-        const value = stringify([{ type: 'textStyle', children: [{ text: 'Lorem' }] }]);
-
-        expect(readRichTextValue(value, EDITOR_PLUGINS)).toEqual({
-            document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'Lorem' }] }] },
-            loss: { code: 'reserved-type' },
+    it('should read a list with a number in it as a document without blocks and the normalized code', () => {
+        expect(readRichTextValue('[1]', EDITOR_PLUGINS, undefined)).toEqual({
+            document: { version: 1, blocks: [] },
+            normalized: ['node-dropped'],
         });
     });
 
-    it('should read the text around a reserved element with a reserved-type loss', () => {
-        const value = stringify([
-            {
-                type: 'p',
-                children: [
-                    { text: 'before ' },
-                    { type: 'mention', id: { value: 1 }, category: 'user', children: [{ text: '' }] },
-                    { text: ' after' },
-                ],
-            },
-        ]);
+    it('should read a value with an unknown element as its document with the normalized codes', () => {
+        const value = stringify([{ type: 'marquee', children: [{ text: 'Lorem' }] }]);
 
-        expect(readRichTextValue(value, EDITOR_PLUGINS)).toEqual({
-            document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'before  after' }] }] },
-            loss: { code: 'reserved-type' },
-        });
-    });
+        const stored = readRichTextValue(value, EDITOR_PLUGINS, undefined);
 
-    it('should read one paragraph per item of a list with a nested list item and a reserved-type loss', () => {
-        const value = stringify([
-            {
-                type: 'ul',
-                children: [
-                    {
-                        type: 'li',
-                        children: [
-                            { type: 'lic', children: [{ text: 'First' }] },
-                            {
-                                type: 'ul',
-                                children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'Nested' }] }] }],
-                            },
-                        ],
-                    },
-                    { type: 'li', children: [{ type: 'lic', children: [{ text: 'Second' }] }] },
-                    { type: 'textStyle', children: [{ text: '' }] },
-                ],
-            },
-        ]);
-
-        expect(readRichTextValue(value, EDITOR_PLUGINS)).toEqual({
-            document: {
-                version: 1,
-                blocks: [
-                    { type: 'paragraph', children: [{ text: 'First' }] },
-                    { type: 'paragraph', children: [{ text: 'Nested' }] },
-                    { type: 'paragraph', children: [{ text: 'Second' }] },
-                    { type: 'paragraph', children: [{ text: '' }] },
-                ],
-            },
-            loss: { code: 'reserved-type' },
-        });
+        expect(stored.normalized).toContain('unknown-element');
+        expect(stored.loss).toBeUndefined();
+        expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Lorem');
     });
 
     it('should read a value nested past the limit as its raw text with a limit-exceeded loss', () => {
@@ -347,7 +326,7 @@ describe('readRichTextValue', () => {
         }
         const value = stringify([node]);
 
-        expect(readRichTextValue(value, EDITOR_PLUGINS)).toEqual({
+        expect(readRichTextValue(value, EDITOR_PLUGINS, undefined)).toEqual({
             document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: value }] }] },
             loss: { code: 'limit-exceeded' },
         });
@@ -357,8 +336,8 @@ describe('readRichTextValue', () => {
         ['imageTitle', stringify([{ type: 'imageTitle', children: [{ text: 'Figure 1' }] }])],
         ['imageCaption', stringify([{ type: 'imageCaption', children: [{ text: 'Caption text' }] }])],
     ])('should read %s as the same document with and without a text style plugin mounted', (_name, value) => {
-        const withoutPlugins = readRichTextValue(value, []);
-        const withPlugins = readRichTextValue(value, AllTextStylePlugins);
+        const withoutPlugins = readRichTextValue(value, [], undefined);
+        const withPlugins = readRichTextValue(value, AllTextStylePlugins, undefined);
 
         expect(withoutPlugins).toEqual(withPlugins);
         expect(withPlugins.loss).toBeUndefined();
@@ -368,7 +347,7 @@ describe('readRichTextValue', () => {
         const text = 'a'.repeat(OVER_THE_TEXT_LIMIT);
         const value = stringify([{ type: 'p', children: [{ text }] }]);
 
-        expect(readRichTextValue(value, EDITOR_PLUGINS)).toEqual({
+        expect(readRichTextValue(value, EDITOR_PLUGINS, undefined)).toEqual({
             document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text }] }] },
             loss: { code: 'limit-exceeded' },
         });
@@ -396,8 +375,7 @@ describe('writeRichTextValue', () => {
         ]);
     });
 
-    // Fails until Fondue's legacy writer keeps a text leaf's textStyle that repeats its block's style.
-    it.fails('should write a heading text style on its text back', () => {
+    it('should write a heading text style on its text back', () => {
         const written = writeRichTextValue(readEditableDocument(STYLED_LIST_ITEM_CONTENT), undefined, undefined);
         if (written.outcome !== 'written') {
             throw new Error(`Expected a written value, got ${written.outcome}`);

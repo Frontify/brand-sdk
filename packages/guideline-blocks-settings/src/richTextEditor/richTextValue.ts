@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import {
+    type LegacyRichTextNormalizedCode,
     type LegacyRichTextTree,
     type LegacyRichTextUnsupportedCode,
     type MentionText,
@@ -19,7 +20,11 @@ type LossyResult = Extract<ToLegacyRichTextResult, { outcome: 'lossy' }>;
 /** What the read dropped from the stored value, so a save can report it. */
 export type ReadLoss = { code: LegacyRichTextUnsupportedCode };
 
-export type StoredRichText = { document: EditableDocument; loss?: ReadLoss };
+export type StoredRichText = {
+    document: EditableDocument;
+    loss?: ReadLoss;
+    normalized?: readonly LegacyRichTextNormalizedCode[];
+};
 
 export type WrittenRichText =
     | { outcome: 'written'; value: string }
@@ -29,7 +34,6 @@ export type WrittenRichText =
 const PLAIN_TEXT_LINE_BREAK = '\n';
 const PARAGRAPH_TYPE = 'paragraph';
 const HTML_VALUE_CODE = 'html-value';
-const INVALID_VALUE_CODE = 'invalid-value';
 
 // Block presets never offered mentions, and the legacy display showed no text for them.
 const NO_MENTION_TEXT: MentionText = () => '';
@@ -57,13 +61,15 @@ const readStoredText = (value: string, code: ReadLoss['code'] | undefined): Stor
     return readText(plain.text, code);
 };
 
-const readStoredValue = (value: string, plugins: readonly RtePlugin[]): StoredRichText => {
-    const converted = convertLegacyRichText(value);
+const readStoredValue = (value: string, plugins: readonly RtePlugin[], columns: number | undefined): StoredRichText => {
+    const converted = convertLegacyRichText(value, { columns });
 
     switch (converted.outcome) {
         case 'exact':
         case 'requires-review':
             return { document: converted.document };
+        case 'normalized':
+            return { document: converted.document, normalized: converted.diagnostics.map(({ code }) => code) };
         case 'unsupported': {
             if (converted.diagnostics.some(({ code }) => code === HTML_VALUE_CODE)) {
                 return { document: parseHtml(value, { plugins }) };
@@ -73,13 +79,8 @@ const readStoredValue = (value: string, plugins: readonly RtePlugin[]): StoredRi
 
             return readStoredText(value, first?.code);
         }
-        case 'invalid': {
-            if (converted.diagnostics.some(({ code }) => code === INVALID_VALUE_CODE)) {
-                return readText(value, undefined);
-            }
-
-            return readStoredText(value, undefined);
-        }
+        case 'invalid':
+            return readText(value, undefined);
     }
 };
 
@@ -87,13 +88,17 @@ const readStoredValue = (value: string, plugins: readonly RtePlugin[]): StoredRi
  * Reads a stored legacy value as an editable document, whatever it holds.
  * A value that is not a legacy tree opens as its plain text, one paragraph per line, and `loss` names the code when the read dropped formatting.
  */
-export const readRichTextValue = (value: string | undefined, plugins: readonly RtePlugin[]): StoredRichText => {
+export const readRichTextValue = (
+    value: string | undefined,
+    plugins: readonly RtePlugin[],
+    columns: number | undefined,
+): StoredRichText => {
     if (value === undefined) {
         return { document: { version: 1, blocks: [] } };
     }
 
     try {
-        return readStoredValue(value, plugins);
+        return readStoredValue(value, plugins, columns);
     } catch (error) {
         // HTML nested deeper than the call stack allows opens as its raw text.
         if (error instanceof RangeError) {

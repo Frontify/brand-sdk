@@ -46,6 +46,7 @@ const textLinkLook = (key: string): TextLinkLook => ({
     lineHeight: themeVariable(key, 'line-height'),
     letterSpacing: themeVariable(key, 'letter-spacing'),
     textTransform: themeVariable(key, 'text-transform'),
+    textDecoration: themeVariable(key, 'text-decoration'),
     color: themeVariable(key, 'color'),
 });
 

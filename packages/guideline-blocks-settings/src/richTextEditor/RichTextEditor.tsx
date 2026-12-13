@@ -30,6 +30,7 @@ const UNSAVED_MESSAGE =
 const UNSAVEABLE_ON_UNMOUNT_MESSAGE =
     'RichTextEditor: an unsaved edit was dropped because it cannot be stored as legacy rich text.';
 const LOSSY_SAVE_MESSAGE = 'Rich text saved to the legacy format with losses';
+const NORMALIZED_READ_MESSAGE = 'Rich text was normalized to open in the editor';
 
 const pluginIdsOf = (plugins: readonly RtePlugin[]): string => plugins.map(({ id }) => id).join(PLUGIN_ID_SEPARATOR);
 
@@ -54,6 +55,7 @@ type EditableRichTextProps = Pick<
 > & {
     document: EditableDocument;
     loss: ReadLoss | undefined;
+    normalized: StoredRichText['normalized'];
     plugins: readonly RtePlugin[];
     showToolbar: boolean;
 };
@@ -108,6 +110,7 @@ const EditableRichText = ({
     value,
     document: storedDocument,
     loss,
+    normalized,
     columns,
     placeholder,
     plugins,
@@ -125,6 +128,7 @@ const EditableRichText = ({
     const messageId = useId();
     const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const hasWarnedOfLossRef = useRef(false);
+    const initialNormalizedRef = useRef(normalized);
     const pendingFlushRef = useRef<PendingFlushState>({
         value,
         document: editorDocument,
@@ -240,6 +244,13 @@ const EditableRichText = ({
         }, SAVE_DELAY_MS);
     };
 
+    useEffect(() => {
+        const codes = initialNormalizedRef.current;
+        if (codes !== undefined) {
+            console.warn(NORMALIZED_READ_MESSAGE, { codes });
+        }
+    }, []);
+
     const shouldWarnBeforePageLeave = holdsUnsavedEdit(saveState);
 
     useEffect(() => {
@@ -335,7 +346,10 @@ const InternalRichTextEditor = memo(
         }, [plugins, columns, gap]);
 
         const stablePlugins = useKeptWhileKeyHolds(editorPlugins, pluginIdsOf(editorPlugins));
-        const stored = useMemo((): StoredRichText => readRichTextValue(value, stablePlugins), [value, stablePlugins]);
+        const stored = useMemo(
+            (): StoredRichText => readRichTextValue(value, stablePlugins, columns),
+            [value, stablePlugins, columns],
+        );
 
         if (isEnabled) {
             return (
@@ -343,6 +357,7 @@ const InternalRichTextEditor = memo(
                     value={value}
                     document={stored.document}
                     loss={stored.loss}
+                    normalized={stored.normalized}
                     columns={columns}
                     placeholder={placeholder}
                     plugins={editorPlugins}

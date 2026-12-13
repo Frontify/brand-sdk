@@ -65,11 +65,12 @@ const OVER_LIMIT_TEXT = 'b'.repeat(NEAR_LIMIT_HEADROOM_BYTES * 2);
 const UNDER_LIMIT_TEXT = 'c';
 const LEAVE_EDIT_BUTTON_NAME = 'Done';
 const HTML_VALUE = '<h3><strong>Title</strong></h3><p><em>Body</em></p><ul><li>One</li></ul>';
-const RESERVED_TYPE_VALUE = JSON.stringify([{ type: 'textStyle', children: [{ text: 'Reserved text' }] }]);
+const UNKNOWN_ELEMENT_VALUE = JSON.stringify([{ type: 'marquee', children: [{ text: 'Marquee text' }] }]);
 const OVER_THE_TEXT_LIMIT_VALUE = JSON.stringify([
     { type: 'p', children: [{ text: 'a'.repeat(MAX_TEXT_LENGTH + 1) }] },
 ]);
 const LOSSY_SAVE_MESSAGE = 'Rich text saved to the legacy format with losses';
+const NORMALIZED_READ_MESSAGE = 'Rich text was normalized to open in the editor';
 const TYPED_TEXT = 'Typed text';
 const STYLED_LIST_ITEM_CONTENT = JSON.stringify([
     { type: 'heading2', children: [{ text: 'Brand voice', textStyle: 'heading2' }] },
@@ -84,6 +85,12 @@ const STYLED_LIST_ITEM_CONTENT = JSON.stringify([
         ],
     },
 ]);
+const INDENTED_CHECK_ITEMS = JSON.stringify([
+    { type: 'checkbox-item', checked: false, children: [{ text: 'Top item' }] },
+    { type: 'checkbox-item', checked: false, indent: 1, children: [{ text: 'Second level' }] },
+    { type: 'checkbox-item', checked: false, indent: 2, children: [{ text: 'Third level' }] },
+]);
+const NESTED_CHECK_LIST_SELECTOR = 'ul[data-check-list] ul[data-check-list]';
 const UNKNOWN_MARK = JSON.stringify([{ type: 'p', children: [{ text: 'Lossy text', highlight: 'yellow' }] }]);
 
 /**
@@ -242,6 +249,18 @@ describe('RichTextEditor', () => {
         expect(screen.queryByTestId(RICH_TEXT_EDITOR_TEST_ID)).not.toBeInTheDocument();
     });
 
+    it('should render stored check items with indent 1 and 2 nested in view mode', async () => {
+        render(<RichTextEditor isEditing={false} value={INDENTED_CHECK_ITEMS} />);
+
+        const view = await screen.findByTestId(RTE_HTML_TEST_ID);
+        const secondLevel = view.querySelector(NESTED_CHECK_LIST_SELECTOR);
+        const thirdLevel = secondLevel?.querySelector(NESTED_CHECK_LIST_SELECTOR);
+
+        expect(secondLevel).toHaveTextContent('Second level');
+        expect(thirdLevel).toHaveTextContent('Third level');
+        expect(thirdLevel).not.toHaveTextContent('Second level');
+    });
+
     it('should render a html value in the read only view', async () => {
         render(<RichTextEditor isEditing={false} value="<p>Test Paragraph</p>" />);
 
@@ -341,28 +360,49 @@ describe('RichTextEditor', () => {
         expect(JSON.stringify(saved)).toContain(TYPED_TEXT);
     });
 
-    it.each([
-        ['reserved-type', RESERVED_TYPE_VALUE],
-        ['limit-exceeded', OVER_THE_TEXT_LIMIT_VALUE],
-    ])(
-        'should warn once with the %s code and no text when the first save follows a lossy read',
-        async (code, value) => {
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-            const onTextChange = vi.fn();
-            render(<RichTextEditor isEditing value={value} onTextChange={onTextChange} />);
-            await enterViewport();
-            const editable = await findEditable();
+    it('should warn once with the limit-exceeded code and no text when the first save follows a lossy read', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const onTextChange = vi.fn();
+        render(<RichTextEditor isEditing value={OVER_THE_TEXT_LIMIT_VALUE} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
 
-            await typeInto(editable, TYPED_TEXT);
-            await blur(editable);
-            await typeInto(editable, 'Typed again');
-            await blur(editable);
+        await typeInto(editable, TYPED_TEXT);
+        await blur(editable);
+        await typeInto(editable, 'Typed again');
+        await blur(editable);
 
-            expect(onTextChange).toHaveBeenCalledTimes(2);
-            expect(warn).toHaveBeenCalledOnce();
-            expect(warn).toHaveBeenCalledWith(LOSSY_SAVE_MESSAGE, { code });
-        },
-    );
+        expect(onTextChange).toHaveBeenCalledTimes(2);
+        expect(warn).toHaveBeenCalledOnce();
+        expect(warn).toHaveBeenCalledWith(LOSSY_SAVE_MESSAGE, { code: 'limit-exceeded' });
+    });
+
+    it('should open a normalized value editable and unmount without saving', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { unmount } = render(
+            <RichTextEditor isEditing value={UNKNOWN_ELEMENT_VALUE} onTextChange={onTextChange} />,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+
+        expect(editable).toHaveAttribute('contenteditable', 'true');
+        expect(editable).toHaveTextContent('Marquee text');
+
+        unmount();
+
+        expect(onTextChange).toHaveBeenCalledTimes(0);
+    });
+
+    it('should warn once with the normalized codes and no text when a normalized value opens', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        render(<RichTextEditor isEditing value={UNKNOWN_ELEMENT_VALUE} />);
+        await enterViewport();
+        await findEditable();
+
+        expect(warn).toHaveBeenCalledOnce();
+        expect(warn).toHaveBeenCalledWith(NORMALIZED_READ_MESSAGE, { codes: ['unknown-element'] });
+    });
 
     it('should not warn when the first save follows a read without a loss', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -630,7 +670,7 @@ describe('RichTextEditor', () => {
         );
     });
 
-    it('should save a column break beyond the column count as inactive', async () => {
+    it('should save a stored active column break as active with one column', async () => {
         const onTextChange = vi.fn();
         render(<RichTextEditor isEditing columns={1} value={ACTIVE_COLUMN_BREAK} onTextChange={onTextChange} />);
         await enterViewport();
@@ -643,7 +683,7 @@ describe('RichTextEditor', () => {
             JSON.stringify([
                 {
                     type: 'p',
-                    breakAfterColumn: 'inactive',
+                    breakAfterColumn: 'active',
                     children: [{ text: 'First column updated' }],
                 },
                 { type: 'p', children: [{ text: 'Second column' }] },
