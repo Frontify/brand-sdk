@@ -396,6 +396,21 @@ describe('writeRichTextValue', () => {
         ]);
     });
 
+    // Fails until Fondue's legacy writer keeps a text leaf's textStyle that repeats its block's style.
+    it.fails('should write a heading text style on its text back', () => {
+        const written = writeRichTextValue(readEditableDocument(STYLED_LIST_ITEM_CONTENT), undefined, undefined);
+        if (written.outcome !== 'written') {
+            throw new Error(`Expected a written value, got ${written.outcome}`);
+        }
+
+        const saved: unknown = JSON.parse(written.value);
+
+        expect(saved).toMatchObject([
+            { type: 'heading2', children: [{ text: 'Brand voice', textStyle: 'heading2' }] },
+            {},
+        ]);
+    });
+
     it('should report a document that writes the value it was read from as unchanged', () => {
         const written = writeRichTextValue(readEditableDocument(PARAGRAPH), COLUMNS, PARAGRAPH);
 
