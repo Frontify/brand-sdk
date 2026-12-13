@@ -1,33 +1,25 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import {
-    type LegacyRichTextDiagnostic,
     type LegacyRichTextTree,
     type LegacyRichTextUnsupportedCode,
     type MentionText,
-    type RichTextDocumentPath,
-    type RteDocument,
     type RtePlugin,
     type ToLegacyRichTextResult,
-    type UncoveredContent,
     convertLegacyRichText,
-    findUncoveredContent,
     parseHtml,
     toLegacyPlainText,
     toLegacyRichText,
 } from '@frontify/fondue/rich-text-editor';
 
 export type EditableDocument = ReturnType<typeof parseHtml>;
-type OpenDocument = RteDocument<RtePlugin.BlockNode>;
-type OpenBlock = OpenDocument['blocks'][number];
-type OpenNode = OpenBlock | NonNullable<OpenBlock['children']>[number];
 type NotReversibleResult = Extract<ToLegacyRichTextResult, { outcome: 'not-reversible' }>;
 type LossyResult = Extract<ToLegacyRichTextResult, { outcome: 'lossy' }>;
 
-export type StoredRichText =
-    | { access: 'editable'; document: EditableDocument }
-    | { access: 'readonly'; document: OpenDocument }
-    | { access: 'unreadable' };
+/** What the read dropped from the stored value, so a save can report it. */
+export type ReadLoss = { code: LegacyRichTextUnsupportedCode };
+
+export type StoredRichText = { document: EditableDocument; loss?: ReadLoss };
 
 export type WrittenRichText =
     | { outcome: 'written'; value: string }
@@ -36,135 +28,76 @@ export type WrittenRichText =
 
 const PLAIN_TEXT_LINE_BREAK = '\n';
 const PARAGRAPH_TYPE = 'paragraph';
+const HTML_VALUE_CODE = 'html-value';
+const INVALID_VALUE_CODE = 'invalid-value';
 
 // Block presets never offered mentions, and the legacy display showed no text for them.
 const NO_MENTION_TEXT: MentionText = () => '';
 
-const isOpenBlock = (node: OpenNode): node is OpenBlock => 'type' in node && typeof node.type === 'string';
-
-const hasChildrenAt = (document: OpenDocument, path: RichTextDocumentPath): boolean => {
-    const [rootIndex, ...childIndexes] = path;
-    if (rootIndex === undefined) {
-        return false;
-    }
-
-    let current: OpenNode | undefined = document.blocks[rootIndex];
-    for (const index of childIndexes) {
-        if (current === undefined || !isOpenBlock(current) || current.children === undefined) {
-            return false;
-        }
-
-        current = current.children[index];
-    }
-
-    return current !== undefined && isOpenBlock(current) && (current.children?.length ?? 0) > 0;
-};
-
-const hidesContent = (document: OpenDocument, item: UncoveredContent): boolean => {
-    switch (item.kind) {
-        case 'mark':
-        case 'attribute':
-        case 'placement':
-            return false;
-        case 'inline':
-        case 'text':
-            return true;
-        case 'block':
-            // The renderer skips an unregistered block; one without content (a column break) loses no text.
-            return hasChildrenAt(document, item.path);
-    }
-};
-
-// The renderer draws a node no plugin declares as nothing, so its text would vanish from the view.
-const hasHiddenNode = (document: OpenDocument, uncovered: readonly UncoveredContent[]): boolean => {
-    return uncovered.some((item) => hidesContent(document, item));
-};
-
-const readHtmlValue = (value: string, plugins: readonly RtePlugin[]): StoredRichText => {
-    return { access: 'editable', document: parseHtml(value, { plugins }) };
-};
-
-const readLegacyPlainText = (value: string): StoredRichText => {
-    const plain = toLegacyPlainText(value, { mentionText: NO_MENTION_TEXT });
-    if (plain.status === 'no-legacy-tree') {
-        return { access: 'unreadable' };
-    }
-
-    const blocks: OpenDocument['blocks'] = [];
-    for (const line of plain.text.split(PLAIN_TEXT_LINE_BREAK)) {
+const readText = (text: string, code: ReadLoss['code'] | undefined): StoredRichText => {
+    const blocks: EditableDocument['blocks'] = [];
+    for (const line of text.split(PLAIN_TEXT_LINE_BREAK)) {
         blocks.push({ type: PARAGRAPH_TYPE, children: [{ text: line }] });
     }
 
-    return { access: 'readonly', document: { version: 1, blocks } };
-};
-
-const readUnsupportedValue = (
-    value: string | undefined,
-    code: LegacyRichTextUnsupportedCode | undefined,
-    plugins: readonly RtePlugin[],
-): StoredRichText => {
-    if (value === undefined || code === undefined) {
-        return { access: 'unreadable' };
+    const document: EditableDocument = { version: 1, blocks };
+    if (code === undefined) {
+        return { document };
     }
 
-    switch (code) {
-        case 'html-value':
-            return readHtmlValue(value, plugins);
-        case 'reserved-type':
-        case 'limit-exceeded':
-            return readLegacyPlainText(value);
-    }
+    return { document, loss: { code } };
 };
 
-const readConvertedDocument = (
-    value: string | undefined,
-    document: OpenDocument,
-    uncovered: readonly UncoveredContent[],
-): StoredRichText => {
-    if (value !== undefined && hasHiddenNode(document, uncovered)) {
-        return readLegacyPlainText(value);
+const readStoredText = (value: string, code: ReadLoss['code'] | undefined): StoredRichText => {
+    const plain = toLegacyPlainText(value, { mentionText: NO_MENTION_TEXT });
+    if (plain.status === 'no-legacy-tree') {
+        return readText(value, code);
     }
 
-    return { access: 'readonly', document };
+    return readText(plain.text, code);
 };
 
-const readStoredValue = (value: string | undefined, plugins: readonly RtePlugin[]): StoredRichText => {
+const readStoredValue = (value: string, plugins: readonly RtePlugin[]): StoredRichText => {
     const converted = convertLegacyRichText(value);
 
     switch (converted.outcome) {
-        case 'exact': {
-            const uncovered = findUncoveredContent(converted.document, { plugins });
-            if (uncovered.length === 0) {
-                return { access: 'editable', document: converted.document };
+        case 'exact':
+        case 'requires-review':
+            return { document: converted.document };
+        case 'unsupported': {
+            if (converted.diagnostics.some(({ code }) => code === HTML_VALUE_CODE)) {
+                return { document: parseHtml(value, { plugins }) };
             }
 
-            return readConvertedDocument(value, converted.document, uncovered);
-        }
-        case 'requires-review': {
-            const uncovered = findUncoveredContent(converted.document, { plugins });
+            const first = converted.diagnostics.find(({ code }) => code !== HTML_VALUE_CODE);
 
-            return readConvertedDocument(value, converted.document, uncovered);
+            return readStoredText(value, first?.code);
         }
-        case 'unsupported': {
-            const first: LegacyRichTextDiagnostic<LegacyRichTextUnsupportedCode> | undefined = converted.diagnostics[0];
+        case 'invalid': {
+            if (converted.diagnostics.some(({ code }) => code === INVALID_VALUE_CODE)) {
+                return readText(value, undefined);
+            }
 
-            return readUnsupportedValue(value, first?.code, plugins);
+            return readStoredText(value, undefined);
         }
-        case 'invalid':
-            return { access: 'unreadable' };
     }
 };
 
 /**
- * Reads a stored legacy value for the editor: whether it can be edited without losing anything, only shown, or not read at all.
+ * Reads a stored legacy value as an editable document, whatever it holds.
+ * A value that is not a legacy tree opens as its plain text, one paragraph per line, and `loss` names the code when the read dropped formatting.
  */
 export const readRichTextValue = (value: string | undefined, plugins: readonly RtePlugin[]): StoredRichText => {
+    if (value === undefined) {
+        return { document: { version: 1, blocks: [] } };
+    }
+
     try {
         return readStoredValue(value, plugins);
     } catch (error) {
-        // HTML nested deeper than the call stack allows; the legacy reader failed on it too and showed nothing.
+        // HTML nested deeper than the call stack allows opens as its raw text.
         if (error instanceof RangeError) {
-            return { access: 'unreadable' };
+            return readText(value, undefined);
         }
 
         throw error;

@@ -65,6 +65,12 @@ const OVER_LIMIT_TEXT = 'b'.repeat(NEAR_LIMIT_HEADROOM_BYTES * 2);
 const UNDER_LIMIT_TEXT = 'c';
 const LEAVE_EDIT_BUTTON_NAME = 'Done';
 const HTML_VALUE = '<h3><strong>Title</strong></h3><p><em>Body</em></p><ul><li>One</li></ul>';
+const RESERVED_TYPE_VALUE = JSON.stringify([{ type: 'textStyle', children: [{ text: 'Reserved text' }] }]);
+const OVER_THE_TEXT_LIMIT_VALUE = JSON.stringify([
+    { type: 'p', children: [{ text: 'a'.repeat(MAX_TEXT_LENGTH + 1) }] },
+]);
+const LOSSY_SAVE_MESSAGE = 'Rich text saved to the legacy format with losses';
+const TYPED_TEXT = 'Typed text';
 const UNKNOWN_MARK = JSON.stringify([{ type: 'p', children: [{ text: 'Lossy text', highlight: 'yellow' }] }]);
 
 /**
@@ -263,14 +269,98 @@ describe('RichTextEditor', () => {
         expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
     });
 
-    it('should show a value that the editor would lose something from without making it editable', async () => {
+    it('should open a value with a mark the editor does not know as an editable field holding its text', async () => {
         render(<RichTextEditor isEditing value={UNKNOWN_MARK} />);
 
         await enterViewport();
+        const editable = await findEditable();
 
-        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveTextContent('Lossy text');
-        expect(screen.queryByTestId(RICH_TEXT_EDITOR_TEST_ID)).not.toBeInTheDocument();
-        expect(document.querySelector('[contenteditable]')).not.toBeInTheDocument();
+        expect(editable).toHaveAttribute('contenteditable', 'true');
+        expect(editable).toHaveTextContent('Lossy text');
+        expect(screen.queryByTestId(RTE_HTML_TEST_ID)).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['an unparsable string', '{not json'],
+        ['a JSON object root', '{"a":1}'],
+        ['a JSON number root', '42'],
+    ])('should open %s as an editable field holding the raw text', async (_name, value) => {
+        render(<RichTextEditor isEditing value={value} />);
+
+        await enterViewport();
+        const editable = await findEditable();
+
+        expect(editable).toHaveAttribute('contenteditable', 'true');
+        expect(editable).toHaveTextContent(value);
+    });
+
+    it.each([
+        ['an unparsable string', '{not json'],
+        ['a JSON object root', '{"a":1}'],
+        ['a JSON number root', '42'],
+    ])('should not call onTextChange when %s unmounts without typing', async (_name, value) => {
+        const onTextChange = vi.fn();
+        const { unmount } = render(<RichTextEditor isEditing value={value} onTextChange={onTextChange} />);
+        await enterViewport();
+        await findEditable();
+
+        unmount();
+
+        expect(onTextChange).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['an unparsable string', '{not json'],
+        ['a JSON object root', '{"a":1}'],
+        ['a JSON number root', '42'],
+    ])('should save a JSON array holding the typed text on the first edit of %s', async (_name, value) => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        render(<RichTextEditor isEditing value={value} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, TYPED_TEXT);
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        const saved: unknown = JSON.parse(onTextChange.mock.calls[0][0]);
+        expect(Array.isArray(saved)).toBe(true);
+        expect(JSON.stringify(saved)).toContain(TYPED_TEXT);
+    });
+
+    it.each([
+        ['reserved-type', RESERVED_TYPE_VALUE],
+        ['limit-exceeded', OVER_THE_TEXT_LIMIT_VALUE],
+    ])(
+        'should warn once with the %s code and no text when the first save follows a lossy read',
+        async (code, value) => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+            const onTextChange = vi.fn();
+            render(<RichTextEditor isEditing value={value} onTextChange={onTextChange} />);
+            await enterViewport();
+            const editable = await findEditable();
+
+            await typeInto(editable, TYPED_TEXT);
+            await blur(editable);
+            await typeInto(editable, 'Typed again');
+            await blur(editable);
+
+            expect(onTextChange).toHaveBeenCalledTimes(2);
+            expect(warn).toHaveBeenCalledOnce();
+            expect(warn).toHaveBeenCalledWith(LOSSY_SAVE_MESSAGE, { code });
+        },
+    );
+
+    it('should not warn when the first save follows a read without a loss', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={vi.fn()} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, TYPED_TEXT);
+        await blur(editable);
+
+        expect(warn).not.toHaveBeenCalled();
     });
 
     it('should render an HTML value as an editable field in edit mode', async () => {
@@ -597,12 +687,12 @@ describe('RichTextEditor', () => {
         expect(content).toHaveTextContent('now');
     });
 
-    it('should show a value that cannot be edited while editing even when the serialized text is off', async () => {
+    it('should open an editable field while editing even when the serialized text is off', async () => {
         render(<RichTextEditor isEditing value={UNKNOWN_MARK} showSerializedText={false} />);
 
         await enterViewport();
 
-        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveTextContent('Lossy text');
+        expect(await findEditable()).toHaveTextContent('Lossy text');
     });
 
     it('should stop warning before the page is left once editing ends', async () => {
@@ -634,8 +724,6 @@ describe('RichTextEditor', () => {
         expect(first).not.toBe(second);
         expect(first).not.toContainElement(second);
         expect(second).not.toContainElement(first);
-        expect(first.tagName).toBe('P');
-        expect(second.tagName).toBe('P');
     });
 
     it('should keep its own text while the parent hands the saves back in order', async () => {

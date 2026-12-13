@@ -12,6 +12,7 @@ import { useIsInViewport } from '../hooks/useIsInViewport';
 
 import {
     type EditableDocument,
+    type ReadLoss,
     type StoredRichText,
     type WrittenRichText,
     readRichTextValue,
@@ -28,6 +29,7 @@ const UNSAVED_MESSAGE =
     'This text cannot be saved because it is too large or cannot be stored. Shorten it to save your changes.';
 const UNSAVEABLE_ON_UNMOUNT_MESSAGE =
     'RichTextEditor: an unsaved edit was dropped because it cannot be stored as legacy rich text.';
+const LOSSY_SAVE_MESSAGE = 'Rich text saved to the legacy format with losses';
 
 const pluginIdsOf = (plugins: readonly RtePlugin[]): string => plugins.map(({ id }) => id).join(PLUGIN_ID_SEPARATOR);
 
@@ -51,6 +53,7 @@ type EditableRichTextProps = Pick<
     'value' | 'columns' | 'placeholder' | 'onTextChange' | 'aria-label' | 'aria-labelledby'
 > & {
     document: EditableDocument;
+    loss: ReadLoss | undefined;
     plugins: readonly RtePlugin[];
     showToolbar: boolean;
 };
@@ -89,6 +92,7 @@ const statusOf = (saveState: SaveState): FondueRichTextEditorProps['status'] => 
 type PendingFlushState = {
     value: RichTextEditorProps['value'];
     document: EditableDocument;
+    loss: ReadLoss | undefined;
     columns: RichTextEditorProps['columns'];
     sentValues: string[];
     saveState: SaveState;
@@ -103,6 +107,7 @@ type CommittedEdit = Pick<PendingFlushState, 'document' | 'sentValues' | 'saveSt
 const EditableRichText = ({
     value,
     document: storedDocument,
+    loss,
     columns,
     placeholder,
     plugins,
@@ -119,9 +124,11 @@ const EditableRichText = ({
     const editorId = useId();
     const messageId = useId();
     const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const hasWarnedOfLossRef = useRef(false);
     const pendingFlushRef = useRef<PendingFlushState>({
         value,
         document: editorDocument,
+        loss,
         columns,
         sentValues,
         saveState,
@@ -132,12 +139,13 @@ const EditableRichText = ({
         pendingFlushRef.current = {
             value,
             document: editorDocument,
+            loss,
             columns,
             sentValues,
             saveState,
             onTextChange,
         };
-    }, [value, editorDocument, columns, sentValues, saveState, onTextChange]);
+    }, [value, editorDocument, loss, columns, sentValues, saveState, onTextChange]);
 
     if (renderedValue !== value) {
         setRenderedValue(value);
@@ -164,6 +172,16 @@ const EditableRichText = ({
         return writeRichTextValue(editedDocument, pending.columns, previous);
     };
 
+    const warnOnFirstLossySave = () => {
+        const { loss: readLoss } = pendingFlushRef.current;
+        if (readLoss === undefined || hasWarnedOfLossRef.current) {
+            return;
+        }
+
+        hasWarnedOfLossRef.current = true;
+        console.warn(LOSSY_SAVE_MESSAGE, { code: readLoss.code });
+    };
+
     const commitEdit = (next: CommittedEdit) => {
         pendingFlushRef.current = {
             ...pendingFlushRef.current,
@@ -186,6 +204,7 @@ const EditableRichText = ({
                     sentValues: [...pending.sentValues, written.value],
                     saveState: 'saved',
                 });
+                warnOnFirstLossySave();
                 pending.onTextChange?.(written.value);
                 return;
             case 'unchanged':
@@ -252,6 +271,7 @@ const EditableRichText = ({
 
             switch (written.outcome) {
                 case 'written':
+                    warnOnFirstLossySave();
                     pending.onTextChange?.(written.value);
                     return;
                 case 'unchanged':
@@ -317,11 +337,12 @@ const InternalRichTextEditor = memo(
         const stablePlugins = useKeptWhileKeyHolds(editorPlugins, pluginIdsOf(editorPlugins));
         const stored = useMemo((): StoredRichText => readRichTextValue(value, stablePlugins), [value, stablePlugins]);
 
-        if (isEnabled && stored.access === 'editable') {
+        if (isEnabled) {
             return (
                 <EditableRichText
                     value={value}
                     document={stored.document}
+                    loss={stored.loss}
                     columns={columns}
                     placeholder={placeholder}
                     plugins={editorPlugins}
@@ -333,13 +354,7 @@ const InternalRichTextEditor = memo(
             );
         }
 
-        // Editing always showed the content; the flag only governs the view outside editing.
-        let show = showSerializedText;
-        if (isEnabled) {
-            show = true;
-        }
-
-        return <SerializedText stored={stored} show={show} plugins={editorPlugins} />;
+        return <SerializedText stored={stored} show={showSerializedText} plugins={editorPlugins} />;
     },
 );
 InternalRichTextEditor.displayName = 'InternalRichTextEditor';

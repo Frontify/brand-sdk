@@ -5,7 +5,7 @@ import { RichTextRenderer, isEmpty } from '@frontify/fondue/rich-text-editor';
 import { type SerializedTextProps } from './types';
 
 export const SerializedText = ({ stored, show = true, plugins }: SerializedTextProps) => {
-    if (stored.access === 'unreadable' || !show || isEmpty(stored.document)) {
+    if (!show || isEmpty(stored.document)) {
         return null;
     }
 

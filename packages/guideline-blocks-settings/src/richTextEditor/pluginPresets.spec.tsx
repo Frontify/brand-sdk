@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
-import { type RtePlugin } from '@frontify/fondue/rich-text-editor';
+import { type RtePlugin, findUncoveredContent } from '@frontify/fondue/rich-text-editor';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -81,12 +81,7 @@ const PRESETS: [string, () => readonly RtePlugin[]][] = [
 const ALIGNMENTS = ['left', 'right'];
 
 const readEditableDocument = (value: string, plugins: readonly RtePlugin[]): EditableDocument => {
-    const stored = readRichTextValue(value, plugins);
-    if (stored.access !== 'editable') {
-        throw new Error(`Expected an editable value, got ${stored.access}`);
-    }
-
-    return stored.document;
+    return readRichTextValue(value, plugins).document;
 };
 
 const writeLegacyValue = (document: EditableDocument): string => {
@@ -150,22 +145,25 @@ describe('plugin presets', () => {
         });
     });
 
-    it('should keep a value with every default style editable with getDefaultPluginsWithLinkChooser', () => {
-        const stored = readRichTextValue(FULL_VALUE, getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub()));
+    it('should cover a value with every default style with getDefaultPluginsWithLinkChooser', () => {
+        const plugins = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub());
+        const stored = readRichTextValue(FULL_VALUE, plugins);
 
-        expect(stored.access).toBe('editable');
+        expect(findUncoveredContent(stored.document, { plugins })).toEqual([]);
     });
 
-    it('should keep a heading with marks and alignment editable with getTitlePlugins', () => {
-        const stored = readRichTextValue(MARKED_HEADING, getTitlePlugins());
+    it('should cover a heading with marks and alignment with getTitlePlugins', () => {
+        const plugins = getTitlePlugins();
+        const stored = readRichTextValue(MARKED_HEADING, plugins);
 
-        expect(stored.access).toBe('editable');
+        expect(findUncoveredContent(stored.document, { plugins })).toEqual([]);
     });
 
-    it('should show a value with a link read only with getTitlePlugins', () => {
-        const stored = readRichTextValue(LINKED_PARAGRAPH, getTitlePlugins());
+    it('should leave the link of a value uncovered with getTitlePlugins', () => {
+        const plugins = getTitlePlugins();
+        const stored = readRichTextValue(LINKED_PARAGRAPH, plugins);
 
-        expect(stored.access).toBe('readonly');
+        expect(findUncoveredContent(stored.document, { plugins })).not.toEqual([]);
     });
 
     it('should include image style commands only when AllTextStylePlugins is passed to getDefaultPluginsWithLinkChooser', () => {

@@ -42,13 +42,12 @@ What the entry point holds:
 - `getDefaultPluginsWithLinkChooser` searches link targets through the app-bridge `getLinkDestinations` method when available. The `@frontify/app-bridge` peer dependency stays at `^4.0.0` so blocks can adopt this release without upgrading `@frontify/app-bridge` at the same time; when a bridge has no `api` method internal search is omitted, and when a host or `^4.0.0` stub does not implement `getLinkDestinations` the link form reports a failed search while URL entry still works. An answer that is not a list of link destinations, or a list with a malformed item, also shows as a failed search.
 - Links keep their underline. The `--f-theme-settings-link-text-decoration` variable does not apply in the new editor, because a link must not be told apart by colour alone (WCAG 1.4.1).
 
-These stored values are shown read-only in edit mode so existing content is not lost on load:
+In edit mode every stored value opens editable:
 
-- a value whose conversion needs a review (for example a link with an unsafe address, a link whose two stored addresses differ, or an element the new editor does not have);
-- a value with content that the mounted plugins cannot hold.
+- A value that needs review, or holds content the plugins do not cover, opens as converted. The uncovered content is kept and written back.
+- An HTML or plain text value opens as `parseHtml` reads it.
+- A value the converter leaves unconverted (a reserved type, or over the size limits), or that is not a legacy tree (a JSON root that is not a list, or JSON that does not parse), opens as its plain text, one paragraph per line. Its first edit saves that text as legacy JSON. When the read lost formatting, the save is logged with `console.warn` (the code only, never text).
 
-An HTML or plain text value opens editable, as the editor reads that HTML. Its first edit saves legacy JSON, as the legacy editor did; opening it alone saves nothing.
-
-A value that holds a block or inline type the mounted plugins do not register, or that the converter rejects (a type name of the new format used for another element, or a value over 5 MiB, 50,000 nodes or 1,000,000 characters in one text), shows only its text, one line per block. A value nested deeper than 64 levels or that is not a legacy value shows nothing, as before.
+Opening a value alone saves nothing.
 
 Edits save through `onTextChange` 500 ms after typing stops (the delay of the legacy editor), on blur, and when the editor closes (such as when leaving edit mode, switching tabs, or reordering cards) with unsaved changes. When `toLegacyRichText` returns `lossy` or `not-reversible`, the editor skips saving on blur, marks the field as invalid, shows a message under it, and keeps the page's warning about unsaved changes. The presets are wrapped in `withLegacyRichTextLimits`, so the list shapes the legacy format cannot hold (a bulleted or numbered list in a to-do item, a to-do list in a bulleted or numbered list, an in-progress to-do item) cannot be made. Every `lossy` or `not-reversible` result is refused, for example a document over the legacy reader's limits (size, nodes or depth). On unmount the dropped edit is reported with `console.error` (codes and paths only, never text). Leaving edit mode by clicking elsewhere blurs the field first, so the error is on screen before the field closes.
