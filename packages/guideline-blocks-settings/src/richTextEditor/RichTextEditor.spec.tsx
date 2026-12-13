@@ -71,6 +71,19 @@ const OVER_THE_TEXT_LIMIT_VALUE = JSON.stringify([
 ]);
 const LOSSY_SAVE_MESSAGE = 'Rich text saved to the legacy format with losses';
 const TYPED_TEXT = 'Typed text';
+const STYLED_LIST_ITEM_CONTENT = JSON.stringify([
+    { type: 'heading2', children: [{ text: 'Brand voice', textStyle: 'heading2' }] },
+    {
+        type: 'ul',
+        children: [
+            {
+                type: 'li',
+                children: [{ type: 'lic', children: [{ text: 'Lead with the outcome' }], textStyle: 'p' }],
+            },
+            { type: 'li', children: [{ type: 'lic', children: [{ text: 'Use plain words' }] }] },
+        ],
+    },
+]);
 const UNKNOWN_MARK = JSON.stringify([{ type: 'p', children: [{ text: 'Lossy text', highlight: 'yellow' }] }]);
 
 /**
@@ -393,6 +406,41 @@ describe('RichTextEditor', () => {
         unmount();
 
         expect(onTextChange).not.toHaveBeenCalled();
+    });
+
+    it('should open a list item with a leftover text style editable without saving', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { unmount } = render(
+            <RichTextEditor isEditing value={STYLED_LIST_ITEM_CONTENT} onTextChange={onTextChange} />,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+
+        expect(editable).toHaveAttribute('contenteditable', 'true');
+
+        unmount();
+
+        expect(onTextChange).toHaveBeenCalledTimes(0);
+    });
+
+    it('should keep a list item content text style when another part is edited', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        render(<RichTextEditor isEditing value={STYLED_LIST_ITEM_CONTENT} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        vi.useFakeTimers();
+
+        await typeIntoWithFakeTimers(editable, TYPED_TEXT);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+        });
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        const saved: unknown = JSON.parse(onTextChange.mock.calls[0][0]);
+        expect(saved).toMatchObject([
+            { type: 'heading2' },
+            { type: 'ul', children: [{ type: 'li', children: [{ type: 'lic', textStyle: 'p' }] }, { type: 'li' }] },
+        ]);
     });
 
     it('should save an edited HTML value as legacy JSON holding the typed text', async () => {

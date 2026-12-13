@@ -25,6 +25,19 @@ const readEditableDocument = (value: string): EditableDocument => {
 const PARAGRAPH = stringify([{ type: 'p', children: [{ text: 'Lorem ipsum' }] }]);
 const ALIGNED_PARAGRAPH = stringify([{ type: 'p', align: 'center', children: [{ text: 'Lorem ipsum' }] }]);
 const MARKED_PARAGRAPH = stringify([{ type: 'p', children: [{ text: 'Lorem ipsum', bold: true }] }]);
+const STYLED_LIST_ITEM_CONTENT = stringify([
+    { type: 'heading2', children: [{ text: 'Brand voice', textStyle: 'heading2' }] },
+    {
+        type: 'ul',
+        children: [
+            {
+                type: 'li',
+                children: [{ type: 'lic', children: [{ text: 'Lead with the outcome' }], textStyle: 'p' }],
+            },
+            { type: 'li', children: [{ type: 'lic', children: [{ text: 'Use plain words' }] }] },
+        ],
+    },
+]);
 const BULLET_LIST = stringify([
     { type: 'ul', children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'Lorem ipsum' }] }] }] },
 ]);
@@ -367,6 +380,20 @@ describe('writeRichTextValue', () => {
         const written = writeRichTextValue(readEditableDocument(PARAGRAPH), COLUMNS, undefined);
 
         expect(written).toEqual({ outcome: 'written', value: PARAGRAPH });
+    });
+
+    it('should write a list item content text style back', () => {
+        const written = writeRichTextValue(readEditableDocument(STYLED_LIST_ITEM_CONTENT), undefined, undefined);
+        if (written.outcome !== 'written') {
+            throw new Error(`Expected a written value, got ${written.outcome}`);
+        }
+
+        const saved: unknown = JSON.parse(written.value);
+
+        expect(saved).toMatchObject([
+            { type: 'heading2' },
+            { type: 'ul', children: [{ type: 'li', children: [{ type: 'lic', textStyle: 'p' }] }, { type: 'li' }] },
+        ]);
     });
 
     it('should report a document that writes the value it was read from as unchanged', () => {
