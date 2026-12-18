@@ -25,7 +25,7 @@ describe('EditModal', () => {
         );
         expect(getByTestId(URL_ID).tagName).toBe('A');
         expect(getByTestId(URL_ID).getAttribute('href')).toBe('https://frontify.com');
-        expect(getByTestId(URL_ID).innerText).toBe('https://frontify.com');
+        expect(getByTestId(URL_ID).textContent).toBe('https://frontify.com');
     });
 
     it('should not use the theme link color for the url', () => {

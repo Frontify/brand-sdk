@@ -5,7 +5,6 @@ import {
     type InputBlock,
     maximumNumericalOrPixelOrAutoRule,
     minimumNumericalOrPixelRule,
-    type MultiInputBlock,
     MultiInputLayout,
     numericalOrPixelRule,
 } from '@frontify/sidebar-settings';
@@ -16,6 +15,14 @@ import { BorderStyle } from '../settings';
 import { BORDER_COLOR_DEFAULT_VALUE } from '../settings/defaultValues';
 
 import { getBorderSettings } from './border';
+
+const getMultiInput = (settings: SwitchBlock) => {
+    const block = settings.on?.[0];
+    if (!block || !('blocks' in block)) {
+        throw new Error('Expected the first "on" block to have nested blocks');
+    }
+    return block;
+};
 
 describe('getBorderSettings', () => {
     it('should return border settings without arguments', () => {
@@ -29,7 +36,7 @@ describe('getBorderSettings', () => {
         expect(borderSettings.on?.[0]).toHaveProperty('type', 'multiInput');
         expect(borderSettings.on?.[0]).toHaveProperty('lastItemFullWidth', true);
         expect(borderSettings.on?.[0]).toHaveProperty('layout', MultiInputLayout.Columns);
-        expect((borderSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[0]).toEqual({
+        expect(getMultiInput(borderSettings).blocks[0]).toEqual({
             id: 'borderStyle',
             type: 'dropdown',
             defaultValue: BorderStyle.Solid,
@@ -48,29 +55,21 @@ describe('getBorderSettings', () => {
                 },
             ],
         });
-        expect((borderSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[1]).toHaveProperty(
-            'id',
-            'borderWidth',
+        expect(getMultiInput(borderSettings).blocks[1]).toHaveProperty('id', 'borderWidth');
+        expect(getMultiInput(borderSettings).blocks[1]).toHaveProperty('type', 'input');
+        expect((getMultiInput(borderSettings).blocks[1] as InputBlock<AppBridgeBlock>).rules).toHaveLength(3);
+
+        expect((getMultiInput(borderSettings).blocks[1] as InputBlock<AppBridgeBlock>).rules?.[0].errorMessage).toBe(
+            numericalOrPixelRule.errorMessage,
         );
-        expect((borderSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[1]).toHaveProperty('type', 'input');
-        expect(
-            ((borderSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[1] as InputBlock<AppBridgeBlock>).rules,
-        ).toHaveLength(3);
+        expect((getMultiInput(borderSettings).blocks[1] as InputBlock<AppBridgeBlock>).rules?.[1].errorMessage).toBe(
+            minimumNumericalOrPixelRule(0).errorMessage,
+        );
+        expect((getMultiInput(borderSettings).blocks[1] as InputBlock<AppBridgeBlock>).rules?.[2].errorMessage).toBe(
+            maximumNumericalOrPixelOrAutoRule(500).errorMessage,
+        );
 
-        expect(
-            ((borderSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[1] as InputBlock<AppBridgeBlock>)
-                .rules?.[0].errorMessage,
-        ).toBe(numericalOrPixelRule.errorMessage);
-        expect(
-            ((borderSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[1] as InputBlock<AppBridgeBlock>)
-                .rules?.[1].errorMessage,
-        ).toBe(minimumNumericalOrPixelRule(0).errorMessage);
-        expect(
-            ((borderSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[1] as InputBlock<AppBridgeBlock>)
-                .rules?.[2].errorMessage,
-        ).toBe(maximumNumericalOrPixelOrAutoRule(500).errorMessage);
-
-        expect((borderSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[2]).toEqual({
+        expect(getMultiInput(borderSettings).blocks[2]).toEqual({
             id: 'borderColor',
             type: 'colorInput',
             defaultValue: BORDER_COLOR_DEFAULT_VALUE,
@@ -83,7 +82,7 @@ describe('getBorderSettings', () => {
 
     it('should return border settings with custom color', () => {
         const borderSettings = getBorderSettings({ defaultColor: { red: 255, green: 0, blue: 0 } }) as SwitchBlock;
-        expect((borderSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[2]).toEqual({
+        expect(getMultiInput(borderSettings).blocks[2]).toEqual({
             id: 'borderColor',
             type: 'colorInput',
             defaultValue: { red: 255, green: 0, blue: 0 },

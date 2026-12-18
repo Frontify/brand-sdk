@@ -47,42 +47,53 @@ describe('getSecurityGlobalControlSetting', () => {
 
 describe('getSecurityDownloadableSetting', () => {
     it('should return downloadable setting without arguments', () => {
-        expect(getSecurityDownloadableSetting()).toEqual({
+        const { show, ...setting } = getSecurityDownloadableSetting();
+
+        expect(setting).toEqual({
             id: 'downloadable',
             type: 'switch',
             defaultValue: false,
             label: 'Downloadable',
-            show: expect.any(Function),
         });
+        expect(show).toBeTypeOf('function');
     });
 
     it('should return downloadable setting with custom id', () => {
-        expect(getSecurityDownloadableSetting({ id: 'customId' })).toEqual({
+        const { show, ...setting } = getSecurityDownloadableSetting({ id: 'customId' });
+
+        expect(setting).toEqual({
             id: 'customId',
             type: 'switch',
             defaultValue: false,
             label: 'Downloadable',
-            show: expect.any(Function),
         });
+        expect(show).toBeTypeOf('function');
     });
 
     it('should return downloadable setting with custom global control id', () => {
-        expect(getSecurityDownloadableSetting({ globalControlId: 'globalCustomId' })).toEqual({
+        const { show, ...setting } = getSecurityDownloadableSetting({ globalControlId: 'globalCustomId' });
+
+        expect(setting).toEqual({
             id: 'downloadable',
             type: 'switch',
             defaultValue: false,
             label: 'Downloadable',
-            show: expect.any(Function),
         });
+        expect(show).toBeTypeOf('function');
     });
 
     it('should return downloadable setting with custom id and global control id', () => {
-        expect(getSecurityDownloadableSetting({ id: 'customId', globalControlId: 'globalCustomId' })).toEqual({
+        const { show, ...setting } = getSecurityDownloadableSetting({
+            id: 'customId',
+            globalControlId: 'globalCustomId',
+        });
+
+        expect(setting).toEqual({
             id: 'customId',
             type: 'switch',
             defaultValue: false,
             label: 'Downloadable',
-            show: expect.any(Function),
         });
+        expect(show).toBeTypeOf('function');
     });
 });

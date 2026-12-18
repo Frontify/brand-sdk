@@ -74,7 +74,7 @@ describe('useAttachments', () => {
 
 describe('useAttachmentsContext', () => {
     it('should throw an error when not a child of a provider', () => {
-        expect(() => renderHook(() => useAttachmentsContext())).toThrowError();
+        expect(() => renderHook(() => useAttachmentsContext())).toThrow();
     });
 
     it('should return correct info', async () => {
