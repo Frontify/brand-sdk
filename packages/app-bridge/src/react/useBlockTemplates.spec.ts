@@ -192,7 +192,7 @@ describe('useBlockTemplates hook', () => {
 
         await act(() => result.current.deleteTemplateIdsFromKey('key', [1]));
 
-        expect(result.current.error).toEqual("Couldn't delete templates");
+        expect(result.current.error).toBe("Couldn't delete templates");
     });
 
     it('should keep the same functions across re-renders', async () => {

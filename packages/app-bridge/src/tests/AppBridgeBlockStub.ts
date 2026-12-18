@@ -4,7 +4,7 @@ import sinon from 'sinon';
 
 import { type EventCallbackParameter } from '../AppBridge';
 import { type AppBridgeBlock, type BlockEvent } from '../AppBridgeBlock';
-import { type Template, type TemplateLegacy, type User } from '../types';
+import { type Template, type User } from '../types';
 import { type Asset } from '../types/Asset';
 import { type PrivacySettings } from '../types/PrivacySettings';
 import { mergeDeep } from '../utilities/object';
@@ -316,8 +316,8 @@ export const getAppBridgeBlockStub = ({
             };
         }),
 
-        // TODO: Stub the following methods
-        getTemplateById: sinon.stub<Parameters<AppBridgeBlock['getTemplateById']>>().resolves({} as TemplateLegacy),
+        // Minimal stubs: these resolve without realistic data.
+        getTemplateById: sinon.stub<Parameters<AppBridgeBlock['getTemplateById']>>().resolves({}),
         state: sinon.stub<Parameters<AppBridgeBlock['state']>>().resolves(),
         dispatch: sinon.stub<Parameters<AppBridgeBlock['dispatch']>>().resolves(),
     };
