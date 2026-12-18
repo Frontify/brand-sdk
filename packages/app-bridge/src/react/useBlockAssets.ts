@@ -1,21 +1,21 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 import { type AppBridgeBlock } from '../AppBridgeBlock';
 import { type Asset } from '../types';
 
-export const useBlockAssets = (appBridge: AppBridgeBlock) => {
-    const [blockAssets, setBlockAssets] = useState<Record<string, Asset[]>>(
-        () => appBridge.context('assets').get() ?? {},
-    );
+// One shared object, so a host without assets in its context doesn't give `useSyncExternalStore` a new snapshot on every read.
+const NO_BLOCK_ASSETS: Record<string, Asset[]> = {};
 
-    useEffect(() => {
-        setBlockAssets(appBridge.context('assets').get() ?? {});
-        return appBridge.context('assets').subscribe((nextAssets) => {
-            setBlockAssets(nextAssets ?? {});
-        });
-    }, [appBridge]);
+export const useBlockAssets = (appBridge: AppBridgeBlock) => {
+    // `context()` returns a new object on every call, so keep `subscribe` stable to avoid resubscribing on every render.
+    const subscribe = useCallback(
+        (onStoreChange: () => void) => appBridge.context('assets').subscribe(onStoreChange),
+        [appBridge],
+    );
+    const getSnapshot = useCallback(() => appBridge.context('assets').get() ?? NO_BLOCK_ASSETS, [appBridge]);
+    const blockAssets = useSyncExternalStore(subscribe, getSnapshot);
 
     const updateAssetIdsFromKey = useCallback(
         async (key: string, newAssetIds: number[]) => {
