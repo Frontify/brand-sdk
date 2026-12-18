@@ -12,7 +12,7 @@ const exampleMap: Record<string, string> = {
 };
 
 describe('presetCustomValue', () => {
-    test('it should set predefined value to custom size input', () => {
+    test('should set predefined value to custom size input', () => {
         const SLIDER_ID = 'sliderId';
         const INPUT_ID = 'inputId';
 
@@ -26,8 +26,7 @@ describe('presetCustomValue', () => {
                 return null;
             },
             setBlockValue(): void {},
-            // oxlint-disable-next-line typescript/no-explicit-any
-            getAppBridge(): any {},
+            getAppBridge(): void {},
         };
 
         const setBlockValueSpy = vi.spyOn(bundle, 'setBlockValue');
@@ -36,7 +35,7 @@ describe('presetCustomValue', () => {
         expect(setBlockValueSpy).toHaveBeenCalledWith(INPUT_ID, '30px');
     });
 
-    test('it should not call setBlockValue if a custom size is defined', () => {
+    test('should not call setBlockValue if a custom size is defined', () => {
         const SLIDER_ID = 'sliderId';
         const INPUT_ID = 'inputId';
 
@@ -50,8 +49,7 @@ describe('presetCustomValue', () => {
                 return null;
             },
             setBlockValue(): void {},
-            // oxlint-disable-next-line typescript/no-explicit-any
-            getAppBridge(): any {},
+            getAppBridge(): void {},
         };
 
         const setBlockValueSpy = vi.spyOn(bundle, 'setBlockValue');
