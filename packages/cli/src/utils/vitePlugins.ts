@@ -52,7 +52,7 @@ export function reactBareExternalPlugin(): Plugin {
                         return null;
                     }
                     const regex = new RegExp(`${escapedBase}@id\\/(${[...resolved].join('|')})`, 'g');
-                    return code.replace(regex, (_, mod: string) => mod);
+                    return code.replaceAll(regex, (_, mod: string) => mod);
                 },
             });
         },
