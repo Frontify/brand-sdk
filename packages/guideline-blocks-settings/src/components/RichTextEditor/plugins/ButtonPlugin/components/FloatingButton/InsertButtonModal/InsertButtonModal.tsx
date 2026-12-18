@@ -66,7 +66,7 @@ type Props = {
 
 const HoverableButton = ({ id, styles, isActive, onClick, children }: Props): ReactElement => {
     const [hovered, setHovered] = useState(false);
-    const getStyles = () => (styles && styles.hover && hovered ? { ...styles, ...styles.hover } : styles);
+    const getStyles = () => (styles?.hover && hovered ? { ...styles, ...styles.hover } : styles);
 
     return (
         <button

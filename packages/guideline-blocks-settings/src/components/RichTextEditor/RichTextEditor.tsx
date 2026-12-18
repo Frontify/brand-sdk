@@ -100,7 +100,6 @@ export const RichTextEditor = (props: RichTextEditorProps) => {
 
     useEffect(() => {
         if (!isEditing) {
-            // oxlint-disable-next-line @eslint-react/set-state-in-effect
             setHasEnteredViewport(false);
         }
     }, [isEditing]);

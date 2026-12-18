@@ -88,16 +88,19 @@ export const Attachments = ({
         // oxlint-disable-next-line @eslint-react/exhaustive-deps
     }, [doneAll, uploadResults]);
 
+    const onAssetsBrowsed = async (result: Asset[]) => {
+        closeAssetChooser();
+        handleFlyoutOpenChange(true);
+        setIsBrowseLoading(true);
+        await onBrowse(result);
+        setIsBrowseLoading(false);
+    };
+
     const onOpenAssetChooser = () => {
         handleFlyoutOpenChange(false);
         openAssetChooser(
-            // oxlint-disable-next-line typescript/no-misused-promises
-            async (result: Asset[]) => {
-                closeAssetChooser();
-                handleFlyoutOpenChange(true);
-                setIsBrowseLoading(true);
-                await onBrowse(result);
-                setIsBrowseLoading(false);
+            (result: Asset[]) => {
+                onAssetsBrowsed(result).catch(console.error);
             },
             {
                 multiSelection: true,
@@ -106,16 +109,19 @@ export const Attachments = ({
         );
     };
 
+    const onItemReplacementBrowsed = async (toReplace: Asset, result: Asset[]) => {
+        handleFlyoutOpenChange(true);
+        closeAssetChooser();
+        setAssetIdsLoading([...assetIdsLoading, toReplace.id]);
+        await onReplaceWithBrowse(toReplace, result[0]);
+        setAssetIdsLoading(assetIdsLoading.filter((id) => id !== toReplace.id));
+    };
+
     const onReplaceItemWithBrowse = (toReplace: Asset) => {
         handleFlyoutOpenChange(false);
         openAssetChooser(
-            // oxlint-disable-next-line typescript/no-misused-promises
-            async (result: Asset[]) => {
-                handleFlyoutOpenChange(true);
-                closeAssetChooser();
-                setAssetIdsLoading([...assetIdsLoading, toReplace.id]);
-                await onReplaceWithBrowse(toReplace, result[0]);
-                setAssetIdsLoading(assetIdsLoading.filter((id) => id !== toReplace.id));
+            (result: Asset[]) => {
+                onItemReplacementBrowsed(toReplace, result).catch(console.error);
             },
             {
                 multiSelection: false,

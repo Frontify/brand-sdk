@@ -1,12 +1,19 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type AppBridgeBlock } from '@frontify/app-bridge';
-import { type MultiInputBlock, MultiInputLayout } from '@frontify/sidebar-settings';
+import { MultiInputLayout } from '@frontify/sidebar-settings';
 import { describe, expect, it } from 'vitest';
 
 import { type SwitchBlock } from '..';
 
 import { Margin, getMarginExtendedSettings } from '.';
+
+const getMultiInput = (settings: SwitchBlock) => {
+    const block = settings.on?.[0];
+    if (!block || !('blocks' in block)) {
+        throw new Error('Expected the first "on" block to have nested blocks');
+    }
+    return block;
+};
 
 describe('getMarginExtendedSettings', () => {
     it('should return extended margin settings without arguments', () => {
@@ -20,22 +27,10 @@ describe('getMarginExtendedSettings', () => {
         expect(extendedMarginSettings.on?.[0]).toHaveProperty('type', 'multiInput');
         expect(extendedMarginSettings.on?.[0]).toHaveProperty('layout', MultiInputLayout.Spider);
 
-        expect((extendedMarginSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[0]).toHaveProperty(
-            'id',
-            'extendedMarginTop',
-        );
-        expect((extendedMarginSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[1]).toHaveProperty(
-            'id',
-            'extendedMarginLeft',
-        );
-        expect((extendedMarginSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[2]).toHaveProperty(
-            'id',
-            'extendedMarginRight',
-        );
-        expect((extendedMarginSettings.on?.[0] as MultiInputBlock<AppBridgeBlock>).blocks[3]).toHaveProperty(
-            'id',
-            'extendedMarginBottom',
-        );
+        expect(getMultiInput(extendedMarginSettings).blocks[0]).toHaveProperty('id', 'extendedMarginTop');
+        expect(getMultiInput(extendedMarginSettings).blocks[1]).toHaveProperty('id', 'extendedMarginLeft');
+        expect(getMultiInput(extendedMarginSettings).blocks[2]).toHaveProperty('id', 'extendedMarginRight');
+        expect(getMultiInput(extendedMarginSettings).blocks[3]).toHaveProperty('id', 'extendedMarginBottom');
         expect(extendedMarginSettings.off?.[0]).toHaveProperty('id', 'extendedMarginChoice');
         expect(extendedMarginSettings.off?.[0]).toHaveProperty('type', 'segmentedControls');
         expect(extendedMarginSettings.off?.[0]).toHaveProperty('defaultValue', Margin.None);

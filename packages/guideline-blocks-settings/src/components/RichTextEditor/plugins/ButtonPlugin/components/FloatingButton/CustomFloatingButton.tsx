@@ -4,7 +4,7 @@ import { type UseVirtualFloatingOptions, flip, offset, useEditorRef } from '@fro
 
 import { FloatingToolbarStyles } from '../../../../../RichTextEditor/plugins/styles';
 import { ScopedThemePortal } from '../../../ScopedThemePortal';
-import { useFloatingButtonEdit, useFloatingButtonInsert, useFloatingButtonSelectors } from '../FloatingButton';
+import { floatingButtonHooks, useFloatingButtonEdit, useFloatingButtonInsert } from '../FloatingButton';
 
 import { EditModal } from './EditButtonModal/EditModal';
 import { InsertButtonModal } from './InsertButtonModal/InsertButtonModal';
@@ -25,10 +25,9 @@ export const CustomFloatingButton = () => {
     const { ref: insertRef, ...insertProps } = useFloatingButtonInsert(floatingOptions);
     const { ref: editRef, ...editProps } = useFloatingButtonEdit(floatingOptions);
     const editor = useEditorRef();
-    const state = useFloatingButtonSelectors();
-    const isOpen = state.isOpen(editor.id);
-    const isEditing = state.isEditing();
-    const mode = state.mode();
+    const isOpen = floatingButtonHooks.isOpen(String(editor.id));
+    const isEditing = floatingButtonHooks.isEditing();
+    const mode = floatingButtonHooks.mode();
 
     const input = <InsertButtonModal />;
     const editContent = isEditing ? input : <EditModal />;

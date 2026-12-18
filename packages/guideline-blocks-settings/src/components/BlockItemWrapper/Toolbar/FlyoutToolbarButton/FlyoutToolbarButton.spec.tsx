@@ -5,7 +5,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DragPreviewContextProvider } from '../context/DragPreviewContext';
-import { MultiFlyoutContextProvider } from '../context/MultiFlyoutContext';
+import { MultiFlyoutContextProvider, type MultiFlyoutContextType } from '../context/MultiFlyoutContext';
 
 import { FlyoutToolbarButton } from './FlyoutToolbarButton';
 
@@ -32,11 +32,11 @@ describe('FlyoutToolbarButton', () => {
 
         fireEvent.click(getByTestId(BUTTON_ID));
 
-        expect(console.error).toBeCalled();
+        expect(console.error).toHaveBeenCalled();
     });
 
     it('should use flyoutId in flyout context', () => {
-        const setOpenFlyoutIdsStub = vi.fn();
+        const setOpenFlyoutIdsStub = vi.fn<MultiFlyoutContextType['setOpenFlyoutIds']>();
 
         const { getByTestId } = render(
             <MultiFlyoutContextProvider openFlyoutIds={[]} setOpenFlyoutIds={setOpenFlyoutIdsStub}>
@@ -52,12 +52,13 @@ describe('FlyoutToolbarButton', () => {
         fireEvent.click(getByTestId(BUTTON_ID));
 
         expect(setOpenFlyoutIdsStub).toHaveBeenCalled();
-        const dispatchedStateResult = setOpenFlyoutIdsStub.mock.lastCall?.[0]([]);
+        const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
+        const dispatchedStateResult = typeof update === 'function' ? update([]) : update;
         expect(dispatchedStateResult).toEqual([TEST_FLYOUT_ID]);
     });
 
     it('should display content', () => {
-        const setOpenFlyoutIdsStub = vi.fn();
+        const setOpenFlyoutIdsStub = vi.fn<MultiFlyoutContextType['setOpenFlyoutIds']>();
 
         const { getByTestId } = render(
             <MultiFlyoutContextProvider openFlyoutIds={[TEST_FLYOUT_ID]} setOpenFlyoutIds={setOpenFlyoutIdsStub}>
@@ -78,7 +79,7 @@ describe('FlyoutToolbarButton', () => {
     });
 
     it('should show tooltip content', async () => {
-        const setOpenFlyoutIdsStub = vi.fn();
+        const setOpenFlyoutIdsStub = vi.fn<MultiFlyoutContextType['setOpenFlyoutIds']>();
 
         const { getByTestId } = render(
             <MultiFlyoutContextProvider openFlyoutIds={[]} setOpenFlyoutIds={setOpenFlyoutIdsStub}>

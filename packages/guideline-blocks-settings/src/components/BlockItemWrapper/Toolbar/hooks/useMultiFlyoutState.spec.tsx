@@ -21,40 +21,43 @@ const renderMultiFlyoutState = ({ openFlyoutIds, setOpenFlyoutIds }: MultiFlyout
 describe('useMultiFlyoutState', () => {
     it('should be open when flyout id in context array', () => {
         const { result } = renderMultiFlyoutState({ openFlyoutIds: [FLYOUT_ID], setOpenFlyoutIds: vi.fn() });
-        expect(result.current.isOpen).toEqual(true);
+        expect(result.current.isOpen).toBe(true);
     });
 
     it('should be closed when flyout id is not in context array', () => {
         const { result } = renderMultiFlyoutState({ openFlyoutIds: [], setOpenFlyoutIds: vi.fn() });
-        expect(result.current.isOpen).toEqual(false);
+        expect(result.current.isOpen).toBe(false);
     });
 
     it('should add id to array when opening', () => {
-        const setOpenFlyoutIdsStub = vi.fn();
+        const setOpenFlyoutIdsStub = vi.fn<MultiFlyoutContextType['setOpenFlyoutIds']>();
         const { result } = renderMultiFlyoutState({ openFlyoutIds: [], setOpenFlyoutIds: setOpenFlyoutIdsStub });
 
         result.current.onOpenChange(true);
-        const dispatchedResult = setOpenFlyoutIdsStub.mock.lastCall?.[0]([]);
+        const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
+        const dispatchedResult = typeof update === 'function' ? update([]) : update;
 
         expect(dispatchedResult).toEqual([FLYOUT_ID]);
     });
 
     it('should remove id from array when closing', () => {
-        const setOpenFlyoutIdsStub = vi.fn();
+        const setOpenFlyoutIdsStub = vi.fn<MultiFlyoutContextType['setOpenFlyoutIds']>();
         const { result } = renderMultiFlyoutState({ openFlyoutIds: [], setOpenFlyoutIds: setOpenFlyoutIdsStub });
 
         result.current.onOpenChange(false);
-        const dispatchedResult = setOpenFlyoutIdsStub.mock.lastCall?.[0]([FLYOUT_ID]);
+        const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
+        const dispatchedResult = typeof update === 'function' ? update([FLYOUT_ID]) : update;
 
         expect(dispatchedResult).toEqual([]);
     });
 
     it('should remove duplicates from array', () => {
-        const setOpenFlyoutIdsStub = vi.fn();
+        const setOpenFlyoutIdsStub = vi.fn<MultiFlyoutContextType['setOpenFlyoutIds']>();
         const { result } = renderMultiFlyoutState({ openFlyoutIds: [], setOpenFlyoutIds: setOpenFlyoutIdsStub });
 
         result.current.onOpenChange(true);
-        const dispatchedResult = setOpenFlyoutIdsStub.mock.lastCall?.[0]([FLYOUT_ID, FLYOUT_ID, FLYOUT_ID]);
+        const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
+        const dispatchedResult = typeof update === 'function' ? update([FLYOUT_ID, FLYOUT_ID, FLYOUT_ID]) : update;
 
         expect(dispatchedResult).toEqual([FLYOUT_ID]);
     });
