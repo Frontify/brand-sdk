@@ -33,7 +33,7 @@ describe('useBlockAssets hook', () => {
         const { result, appBridgeStub } = loadUseBlockAssets();
 
         expect(result.current.blockAssets.key.map(({ id }) => id)).toEqual([1]);
-        sinon.assert.notCalled(appBridgeStub.getBlockAssets);
+        expect(appBridgeStub.getBlockAssets.notCalled).toBe(true);
     });
 
     it('should fall back to empty assets when context does not provide assets', () => {
@@ -46,7 +46,7 @@ describe('useBlockAssets hook', () => {
         const { result } = renderHook(() => useBlockAssets(appBridgeStub));
 
         expect(result.current.blockAssets).toStrictEqual({});
-        sinon.assert.notCalled(appBridgeStub.getBlockAssets);
+        expect(appBridgeStub.getBlockAssets.notCalled).toBe(true);
     });
 
     it('should start from the current assets when it mounts after assets were added', async () => {
@@ -78,7 +78,7 @@ describe('useBlockAssets hook', () => {
 
         const call = appBridgeStub.deleteAssetIdsFromBlockAssetKey.getCall(0);
         await waitFor(() => {
-            expect(call.firstArg).toEqual('key');
+            expect(call.firstArg).toBe('key');
             expect(call.lastArg).toEqual([1]);
             expect(result.current.blockAssets).toStrictEqual({ key: [] });
         });
@@ -92,10 +92,12 @@ describe('useBlockAssets hook', () => {
         });
 
         await waitFor(() => {
-            sinon.assert.calledWithExactly(appBridgeStub.api, {
-                name: 'setAssetIdsByBlockAssetKey',
-                payload: { key: 'key', assetIds: [2, 1] },
-            });
+            expect(
+                appBridgeStub.api.calledWithExactly({
+                    name: 'setAssetIdsByBlockAssetKey',
+                    payload: { key: 'key', assetIds: [2, 1] },
+                }),
+            ).toBe(true);
             expect(result.current.blockAssets.key.map((asset) => asset.id)).toEqual([2, 1]);
         });
     });
@@ -125,7 +127,7 @@ describe('useBlockAssets hook', () => {
 
         const call = appBridgeStub.addAssetIdsToBlockAssetKey.getCall(0);
         await waitFor(() => {
-            expect(call.firstArg).toEqual('key');
+            expect(call.firstArg).toBe('key');
             expect(call.lastArg).toEqual([2]);
             expect(result.current.blockAssets.key.map(({ id }) => id)).toEqual([1, 2]);
         });
@@ -144,7 +146,7 @@ describe('useBlockAssets hook', () => {
             await result.current.updateAssetIdsFromKey('key', [3]);
         });
 
-        sinon.assert.notCalled(appBridgeStub.getBlockAssets);
+        expect(appBridgeStub.getBlockAssets.notCalled).toBe(true);
     });
 
     it('should unsubscribe from Context.assets on unmount', () => {
@@ -160,10 +162,10 @@ describe('useBlockAssets hook', () => {
         });
 
         const { unmount } = renderHook(() => useBlockAssets(appBridgeStub));
-        sinon.assert.notCalled(unsubscribe);
+        expect(unsubscribe.notCalled).toBe(true);
 
         unmount();
-        sinon.assert.calledOnce(unsubscribe);
+        expect(unsubscribe.calledOnce).toBe(true);
     });
 
     it('should keep the same functions across re-renders', async () => {

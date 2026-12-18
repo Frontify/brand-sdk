@@ -7,7 +7,7 @@ import { dependencies as dependenciesMap, peerDependencies as peerDependenciesMa
 
 // Externalize every declared dependency and any of its subpaths (e.g. 'react/jsx-runtime').
 const external = [...Object.keys(dependenciesMap), ...Object.keys(peerDependenciesMap)].map(
-    (dependency) => new RegExp(`^${dependency.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')}(/.*)?$`),
+    (dependency) => new RegExp(`^${dependency.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}(/.*)?$`),
 );
 
 export default defineConfig({

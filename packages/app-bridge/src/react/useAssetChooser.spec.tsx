@@ -46,7 +46,7 @@ describe('useAssetChooser hook', () => {
         const { getByTestId } = render(<BlockWithStubs />);
         const openAssetChooserButton = getByTestId(OPEN_ASSET_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         openAssetChooserButton.click();
-        sinon.assert.calledWith(appBridge.dispatch, sinon.match.has('name', 'openAssetChooser'));
+        expect(appBridge.dispatch.calledWith(sinon.match.has('name', 'openAssetChooser'))).toBe(true);
     });
 
     it('should close the asset chooser', () => {
@@ -54,7 +54,7 @@ describe('useAssetChooser hook', () => {
         const { getByTestId } = render(<BlockWithStubs />);
         const closeAssetChooserButton = getByTestId(CLOSE_ASSET_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         closeAssetChooserButton.click();
-        sinon.assert.calledWith(appBridge.dispatch, sinon.match.has('name', 'closeAssetChooser'));
+        expect(appBridge.dispatch.calledWith(sinon.match.has('name', 'closeAssetChooser'))).toBe(true);
     });
 
     it('should call the onAssetChosen callback when an asset is chosen', () => {
@@ -63,7 +63,7 @@ describe('useAssetChooser hook', () => {
         const { getByTestId } = render(<BlockWithStubs onAssetChosen={onAssetChosen} />);
         const openAssetChooserButton = getByTestId(OPEN_ASSET_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         openAssetChooserButton.click();
-        sinon.assert.calledWith(onAssetChosen, [AssetDummy.with(123)]);
+        expect(onAssetChosen.calledWith([AssetDummy.with(123)])).toBe(true);
     });
 
     it('should unsubscribe if asset chooser gets opened and closed', () => {
@@ -74,7 +74,7 @@ describe('useAssetChooser hook', () => {
         openTemplateChooserButton.click();
         const closeTemplateChooserButton = getByTestId(CLOSE_ASSET_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         closeTemplateChooserButton.click();
-        sinon.assert.calledOnce(unsubscribeSpy);
+        expect(unsubscribeSpy.calledOnce).toBe(true);
     });
 
     it('should only call the callback of the latest open when the chooser was dismissed and opened again', () => {

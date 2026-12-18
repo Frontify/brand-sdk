@@ -25,7 +25,7 @@ describe('useAssetViewer', () => {
     };
 
     it('should open the asset viewer', async () => {
-        const { result, appBridgeStub, asset } = await loadUseAssetViewer();
+        const { result, appBridgeStub, asset } = loadUseAssetViewer();
         result.current.open(asset);
 
         await waitFor(() => {
