@@ -1,5 +1,11 @@
 # @frontify/frontify-cli
 
+## 6.5.2
+
+### Patch Changes
+
+- [#1848](https://github.com/Frontify/brand-sdk/pull/1848) [`da20364`](https://github.com/Frontify/brand-sdk/commit/da20364b013c438f3055def0b2b924e3e06496d0) Thanks [@ragi96](https://github.com/ragi96)! - fix(deps): require `vite` `^8.3.7`, which fixes [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) for development servers that are exposed to the network
+
 ## 6.5.1
 
 ### Patch Changes
