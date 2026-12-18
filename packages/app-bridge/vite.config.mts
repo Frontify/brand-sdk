@@ -6,9 +6,10 @@ import { defineConfig } from 'vitest/config';
 import { dependencies as dependenciesMap, peerDependencies as peerDependenciesMap } from './package.json';
 
 // Externalize every declared dependency and any of its subpaths (e.g. 'react/jsx-runtime').
-const external = [...Object.keys(dependenciesMap), ...Object.keys(peerDependenciesMap)].map(
-    (dependency) => new RegExp(`^${dependency.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}(/.*)?$`),
-);
+const external = [...Object.keys(dependenciesMap), ...Object.keys(peerDependenciesMap)].map((dependency) => {
+    const escapedDependency = dependency.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+    return new RegExp(`^${escapedDependency}(/.*)?$`);
+});
 
 export default defineConfig({
     plugins: [
