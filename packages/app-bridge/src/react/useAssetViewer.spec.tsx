@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AssetDummy, getAppBridgeBlockStub } from '../tests';
 
@@ -9,6 +9,7 @@ import { useAssetViewer } from './useAssetViewer';
 
 describe('useAssetViewer', () => {
     afterEach(() => {
+        vi.restoreAllMocks();
         cleanup();
     });
 
@@ -34,6 +35,19 @@ describe('useAssetViewer', () => {
                     payload: { token: asset.token, isDownloadable: undefined },
                 }),
             ).toBe(true);
+        });
+    });
+
+    it('should log the error when the asset viewer fails to open', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const error = new Error('Unsuccessful dispatch');
+        const { result, appBridgeStub, asset } = loadUseAssetViewer();
+        appBridgeStub.dispatch.rejects(error);
+
+        result.current.open(asset);
+
+        await waitFor(() => {
+            expect(consoleError).toHaveBeenCalledExactlyOnceWith(error);
         });
     });
 });

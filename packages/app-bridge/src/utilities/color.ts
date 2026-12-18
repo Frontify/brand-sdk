@@ -12,13 +12,13 @@ export const rgbStringToRgbObject = (
 
     const isColorArrayCorrectTypes = colorArray
         .slice(0, 2)
-        .every((value) => value.trim() === parseInt(value).toString());
+        .every((value) => value.trim() === Number.parseInt(value).toString());
 
     if (!isRgbaStringFormat(rgbString) || !isColorArrayCorrectTypes) {
         throw new Error(`String is not a valid color (passed: "${rgbString}").`);
     }
 
-    const parsedColorArray = colorArray.map((value) => parseFloat(value));
+    const parsedColorArray = colorArray.map((value) => Number.parseFloat(value));
 
     return {
         red: parsedColorArray[0],
