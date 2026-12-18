@@ -29,7 +29,7 @@ const startBulkDownload = (generateBulkDownload: () => Promise<void>) => {
 };
 
 const getSignalOfCall = (api: AppBridgeBlock['api'], callIndex: number) =>
-    (api as sinon.SinonStub).getCall(callIndex).args[0].payload.signal as AbortSignal;
+    (api as sinon.SinonStub<[{ payload: { signal: AbortSignal } }]>).getCall(callIndex).args[0].payload.signal;
 
 describe('useAssetBulkDownload', () => {
     beforeEach(() => {

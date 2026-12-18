@@ -7,7 +7,7 @@ const isObject = (item: unknown): item is Record<string, unknown> => {
 // oxlint-disable-next-line typescript/no-explicit-any
 export const mergeDeep = <T = Record<string, unknown>>(target: any, ...sources: unknown[]): T => {
     if (sources.length === 0) {
-        return target;
+        return target as T;
     }
 
     const source = sources.shift();
