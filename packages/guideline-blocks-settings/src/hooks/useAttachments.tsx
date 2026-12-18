@@ -1,46 +1,61 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type AppBridgeBlock, type Asset, useBlockAssets } from '@frontify/app-bridge';
-import { type ReactNode, createContext, useContext } from 'react';
+import { type ReactNode, createContext, useCallback, useContext, useMemo } from 'react';
 
 import { type BlockProps } from '../types';
 
 export const useAttachmentOperations = (attachmentKey: string, blockAssetBundle: ReturnType<typeof useBlockAssets>) => {
     const { blockAssets, addAssetIdsToKey, deleteAssetIdsFromKey, updateAssetIdsFromKey } = blockAssetBundle;
-    const attachments = blockAssets?.[attachmentKey] || [];
+    const attachments = useMemo(() => blockAssets?.[attachmentKey] || [], [blockAssets, attachmentKey]);
 
-    const onAttachmentsAdd = async (newAssets: Asset[]) => {
-        await addAssetIdsToKey(
-            attachmentKey,
-            newAssets.map((asset) => asset.id),
-        );
-    };
+    const onAttachmentsAdd = useCallback(
+        async (newAssets: Asset[]) => {
+            await addAssetIdsToKey(
+                attachmentKey,
+                newAssets.map((asset) => asset.id),
+            );
+        },
+        [addAssetIdsToKey, attachmentKey],
+    );
 
-    const onAttachmentDelete = async (assetToDelete: Asset) => {
-        await deleteAssetIdsFromKey(attachmentKey, [assetToDelete.id]);
-    };
+    const onAttachmentDelete = useCallback(
+        async (assetToDelete: Asset) => {
+            await deleteAssetIdsFromKey(attachmentKey, [assetToDelete.id]);
+        },
+        [deleteAssetIdsFromKey, attachmentKey],
+    );
 
-    const onAttachmentReplace = async (attachmentToReplace: Asset, newAsset: Asset) => {
-        const newAssetIds = attachments.map((attachment) =>
-            attachment.id === attachmentToReplace.id ? newAsset.id : attachment.id,
-        );
+    const onAttachmentReplace = useCallback(
+        async (attachmentToReplace: Asset, newAsset: Asset) => {
+            const newAssetIds = attachments.map((attachment) =>
+                attachment.id === attachmentToReplace.id ? newAsset.id : attachment.id,
+            );
 
-        await updateAssetIdsFromKey(attachmentKey, newAssetIds);
-    };
+            await updateAssetIdsFromKey(attachmentKey, newAssetIds);
+        },
+        [attachments, updateAssetIdsFromKey, attachmentKey],
+    );
 
-    const onAttachmentsSorted = async (assets: Asset[]) => {
-        const newAssetIds = assets.map((asset) => asset.id);
+    const onAttachmentsSorted = useCallback(
+        async (assets: Asset[]) => {
+            const newAssetIds = assets.map((asset) => asset.id);
 
-        await updateAssetIdsFromKey(attachmentKey, newAssetIds);
-    };
+            await updateAssetIdsFromKey(attachmentKey, newAssetIds);
+        },
+        [updateAssetIdsFromKey, attachmentKey],
+    );
 
-    return {
-        onAttachmentsAdd,
-        onAttachmentDelete,
-        onAttachmentReplace,
-        onAttachmentsSorted,
-        attachments,
-    };
+    return useMemo(
+        () => ({
+            onAttachmentsAdd,
+            onAttachmentDelete,
+            onAttachmentReplace,
+            onAttachmentsSorted,
+            attachments,
+        }),
+        [onAttachmentsAdd, onAttachmentDelete, onAttachmentReplace, onAttachmentsSorted, attachments],
+    );
 };
 
 export const useAttachments = (appBridge: AppBridgeBlock, attachmentKey: string) => {
@@ -85,13 +100,13 @@ export const AttachmentOperationsProvider = ({
     assetId: string;
     appBridge: AppBridgeBlock;
 }) => {
-    const attachmentContext = useAttachmentOperations(assetId, blockAssetBundle);
-
-    return (
-        <AttachmentsContext.Provider value={{ ...attachmentContext, appBridge }}>
-            {children}
-        </AttachmentsContext.Provider>
+    const attachmentOperations = useAttachmentOperations(assetId, blockAssetBundle);
+    const attachmentContext = useMemo(
+        () => ({ ...attachmentOperations, appBridge }),
+        [attachmentOperations, appBridge],
     );
+
+    return <AttachmentsContext.Provider value={attachmentContext}>{children}</AttachmentsContext.Provider>;
 };
 
 export const useAttachmentsContext = () => {

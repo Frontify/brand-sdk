@@ -92,7 +92,7 @@ export const useInsertModal = () => {
     };
 
     const onToggleTab = (checked: boolean) => {
-        checked ? dispatch({ type: 'NEW_TAB' }) : dispatch({ type: 'SAME_TAB' });
+        dispatch({ type: checked ? 'NEW_TAB' : 'SAME_TAB' });
     };
 
     const onCancel = () => {

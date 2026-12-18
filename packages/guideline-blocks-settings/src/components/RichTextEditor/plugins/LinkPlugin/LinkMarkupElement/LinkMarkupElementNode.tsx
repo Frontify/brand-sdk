@@ -5,6 +5,7 @@ import {
     type TLinkElement as TPlateLinkElement,
     useRichTextEditorContext,
 } from '@frontify/fondue/rte';
+import { type ReactNode } from 'react';
 
 import { LINK_PLUGIN } from '../id';
 
@@ -17,7 +18,9 @@ export type TLinkElement = TPlateLinkElement & {
     };
 };
 
-export const LinkMarkupElementNode = (props: PlateRenderElementProps & { element: TLinkElement }) => {
+export const LinkMarkupElementNode = (
+    props: Omit<PlateRenderElementProps, 'children'> & { element: TLinkElement; children: ReactNode },
+) => {
     const { attributes, children } = props;
 
     const { styles } = useRichTextEditorContext();
