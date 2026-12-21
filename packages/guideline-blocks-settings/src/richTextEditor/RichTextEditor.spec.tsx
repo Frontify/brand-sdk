@@ -263,14 +263,14 @@ describe('RichTextEditor', () => {
         expect(thirdLevel).not.toHaveTextContent('Second level');
     });
 
-    it('should make the root its own formatting context so edge margins stay inside', async () => {
+    it('should render the read only root as a flow-root block', async () => {
         render(<RichTextEditor isEditing={false} value={PARAGRAPH} />);
 
         expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toBeInTheDocument();
         expect(screen.getByTestId('rich-text-editor-container')).toHaveClass('tw-flow-root');
     });
 
-    it('should make the editing root its own formatting context so edge margins stay inside', () => {
+    it('should render the editing root as a flow-root block', () => {
         render(<RichTextEditor isEditing value={PARAGRAPH} />);
 
         expect(screen.getByTestId('rich-text-editor-container')).toHaveClass('tw-flow-root');
