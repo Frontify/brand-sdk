@@ -21,6 +21,7 @@ const EDIT_SETTLE_MS = 50;
 const SAVE_DELAY_MS = 500;
 
 const PARAGRAPH = JSON.stringify([{ type: 'p', children: [{ text: 'Hello there!' }] }]);
+const EMPTY_PARAGRAPH = JSON.stringify([{ type: 'p', children: [{ text: '' }] }]);
 const HEADING = JSON.stringify([{ type: 'heading1', children: [{ text: 'Test Heading' }] }]);
 const ACTIVE_COLUMN_BREAK = JSON.stringify([
     {
@@ -854,6 +855,43 @@ describe('RichTextEditor', () => {
         expect(editor.querySelector(EDITABLE_SELECTOR)).toHaveStyle({
             '--rte-columns': '4',
             '--rte-column-gap': '30px',
+        });
+    });
+
+    describe('typed text rewrites', () => {
+        it.each([
+            ['a — b', 'a -- b'],
+            ['a —- b', 'a --- b'],
+            ['wait…', 'wait...'],
+            ['a ⇒ b', 'a => b'],
+            ['a ⇐ b', 'a <= b'],
+            ['a → b', 'a -> b'],
+            ['x²', 'x^2'],
+            ['H₂O', 'H~2O'],
+            ['© ½', '(c) 1/2'],
+            ['"quoted" it\'s', '"quoted" it\'s'],
+            ['a != b', 'a != b'],
+            ['a ←> b', 'a <-> b'],
+            ['3x4', '3x4'],
+            ['(sm) +/-', '(sm) +/-'],
+        ])('should show %j after typing %j with getDefaultPluginsWithLinkChooser', async (expected, typed) => {
+            const user = userEvent.setup();
+            render(
+                <RichTextEditor
+                    isEditing
+                    value={EMPTY_PARAGRAPH}
+                    onTextChange={() => {}}
+                    plugins={getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub())}
+                />,
+            );
+
+            await enterViewport();
+            const editable = await findEditable();
+
+            await user.click(editable);
+            await user.keyboard(typed);
+
+            expect(editable.textContent).toBe(expected);
         });
     });
 

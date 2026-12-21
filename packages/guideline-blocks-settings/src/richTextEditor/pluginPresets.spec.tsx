@@ -80,6 +80,67 @@ const PRESETS: [string, () => readonly RtePlugin[]][] = [
 
 const ALIGNMENTS = ['left', 'right'];
 
+// The legacy editor's autoformat table, written out independently of the preset to prove parity.
+const LEGACY_AUTOFORMAT_REPLACEMENTS: readonly [string, string][] = [
+    ['--', '—'],
+    ['...', '…'],
+    ['>>', '»'],
+    ['<<', '«'],
+    ['->', '→'],
+    ['<-', '←'],
+    ['=>', '⇒'],
+    ['<=', '⇐'],
+    ['(tm)', '™'],
+    ['(TM)', '™'],
+    ['(r)', '®'],
+    ['(R)', '®'],
+    ['(c)', '©'],
+    ['(C)', '©'],
+    ['~0', '₀'],
+    ['~1', '₁'],
+    ['~2', '₂'],
+    ['~3', '₃'],
+    ['~4', '₄'],
+    ['~5', '₅'],
+    ['~6', '₆'],
+    ['~7', '₇'],
+    ['~8', '₈'],
+    ['~9', '₉'],
+    ['~+', '₊'],
+    ['~-', '₋'],
+    ['^0', '⁰'],
+    ['^1', '¹'],
+    ['^2', '²'],
+    ['^3', '³'],
+    ['^4', '⁴'],
+    ['^5', '⁵'],
+    ['^6', '⁶'],
+    ['^7', '⁷'],
+    ['^8', '⁸'],
+    ['^9', '⁹'],
+    ['^o', '°'],
+    ['^+', '⁺'],
+    ['^-', '⁻'],
+    ['1/2', '½'],
+    ['1/3', '⅓'],
+    ['1/4', '¼'],
+    ['1/5', '⅕'],
+    ['1/6', '⅙'],
+    ['1/7', '⅐'],
+    ['1/8', '⅛'],
+    ['1/9', '⅑'],
+    ['1/10', '⅒'],
+    ['2/3', '⅔'],
+    ['2/5', '⅖'],
+    ['3/4', '¾'],
+    ['3/5', '⅗'],
+    ['3/8', '⅜'],
+    ['4/5', '⅘'],
+    ['5/6', '⅚'],
+    ['5/8', '⅝'],
+    ['7/8', '⅞'],
+];
+
 const readEditableDocument = (value: string, plugins: readonly RtePlugin[]): EditableDocument => {
     return readRichTextValue(value, plugins, undefined).document;
 };
@@ -200,6 +261,42 @@ describe('plugin presets', () => {
 
         expect(matches).toContain('[x] ');
         expect(matches).not.toContain('[~] ');
+    });
+
+    it.each(LEGACY_AUTOFORMAT_REPLACEMENTS)(
+        'should rewrite %s to %s while typing with getDefaultPluginsWithLinkChooser',
+        (match, replace) => {
+            const autoformat = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub()).find(
+                ({ id }) => id === 'legacy-autoformat',
+            );
+
+            expect(autoformat?.inputRules).toContainEqual({ kind: 'text', match, replace });
+        },
+    );
+
+    it('should rewrite exactly the legacy autoformat set while typing with getDefaultPluginsWithLinkChooser', () => {
+        const autoformat = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub()).find(
+            ({ id }) => id === 'legacy-autoformat',
+        );
+
+        const replacements = (autoformat?.inputRules ?? [])
+            .filter((rule) => 'replace' in rule)
+            .map((rule) => [rule.match, rule.replace]);
+
+        expect(replacements).toEqual(LEGACY_AUTOFORMAT_REPLACEMENTS);
+    });
+
+    it('should not add the typography plugin with getDefaultPluginsWithLinkChooser', () => {
+        const ids = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub()).map(({ id }) => id);
+
+        expect(ids).not.toContain('typography');
+    });
+
+    it('should not rewrite typed text with getTitlePlugins', () => {
+        const ids = getTitlePlugins().map(({ id }) => id);
+
+        expect(ids).not.toContain('legacy-autoformat');
+        expect(ids).not.toContain('typography');
     });
 
     it.each(ALIGNMENTS)("should keep the legacy alignment value %s through the preset's align plugin", (align) => {
