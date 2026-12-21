@@ -19,7 +19,8 @@ export type RichTextEditorProps = {
     gap?: ColumnBreakPluginOptions['gap'];
     /**
      * The plugins the editor mounts.
-     * Pass `getDefaultPluginsWithLinkChooser(appBridge)` for the guideline block preset.
+     * Pass `getDefaultPluginsWithLinkChooser(appBridge)` for the guideline block preset, or `getTitlePlugins()` for a title.
+     * A set you build yourself is not wrapped: pass it through `withLegacyRichTextLimits`, and add `linkPlugin({ kinds: ['text', 'button'] })` for the Style select in the Link form.
      * @default defaultPlugins from `@frontify/fondue/rich-text-editor/plugins`, wrapped in withLegacyRichTextLimits
      */
     plugins?: readonly RtePlugin[];

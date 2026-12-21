@@ -7,3 +7,9 @@
 .rte-document__document.rte-document__document.rte-document__document > * {
     margin-block-end: var(--rte-own-margin-bottom, var(--rte-block-gap));
 }
+
+/* Legacy lists end with a 10px margin; Fondue's lists have none. Direct children only, so nested lists keep 0. */
+.rte-document__document.rte-document__document.rte-document__document > .rte-list__bulletList,
+.rte-document__document.rte-document__document.rte-document__document > .rte-list__numberedList {
+    margin-block-end: 10px;
+}

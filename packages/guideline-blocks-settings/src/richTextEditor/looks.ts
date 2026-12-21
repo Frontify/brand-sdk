@@ -21,8 +21,8 @@ const BULLET_SIZE_FALLBACK = '1em';
 const NUMBERED_MARKER_FALLBACKS = ['decimal', 'lower-alpha', 'lower-roman'] as const;
 // The legacy list's 15px margin and 10px padding.
 const LEGACY_LIST_ROOM = '25px';
-// Half the line-height-wide box the legacy marker was centred in.
-const MARKER_HALF_BOX = '0.5lh';
+// Half the body line box the legacy marker was centred in; the li's own `lh` is Fondue's root style, not the body style.
+const MARKER_HALF_BOX = `calc((${themeVariable(THEME_KEYS.body, 'font-size', '1em')} * ${themeVariable(THEME_KEYS.body, 'line-height', '1.6')}) / 2)`;
 
 const textLook = (key: string): TextLook => ({
     fontFamily: themeVariable(key, 'font-family'),
