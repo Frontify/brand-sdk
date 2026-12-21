@@ -92,6 +92,7 @@ const INDENTED_CHECK_ITEMS = JSON.stringify([
     { type: 'checkbox-item', checked: false, indent: 2, children: [{ text: 'Third level' }] },
 ]);
 const NESTED_CHECK_LIST_SELECTOR = 'ul[data-check-list] ul[data-check-list]';
+const CHECK_ITEM_SELECTOR = 'li.rte-checkList__item';
 const UNKNOWN_MARK = JSON.stringify([{ type: 'p', children: [{ text: 'Lossy text', highlight: 'yellow' }] }]);
 
 /**
@@ -901,6 +902,35 @@ describe('RichTextEditor', () => {
             await user.keyboard(typed);
 
             expect(editable.textContent).toBe(expected);
+        });
+    });
+
+    describe('default plugins', () => {
+        it('should not make an in-progress to-do item with the default plugins', async () => {
+            const user = userEvent.setup();
+            render(<RichTextEditor isEditing value={EMPTY_PARAGRAPH} />);
+
+            await enterViewport();
+            const editable = await findEditable();
+
+            await user.click(editable);
+            await user.keyboard('[[~] ');
+
+            expect(editable.querySelector(CHECK_ITEM_SELECTOR)).toBeNull();
+            expect(editable.textContent).toBe('[~] ');
+        });
+
+        it('should make a check item from "[] " with the default plugins', async () => {
+            const user = userEvent.setup();
+            render(<RichTextEditor isEditing value={EMPTY_PARAGRAPH} />);
+
+            await enterViewport();
+            const editable = await findEditable();
+
+            await user.click(editable);
+            await user.keyboard('[[] ');
+
+            expect(editable.querySelector(CHECK_ITEM_SELECTOR)).not.toBeNull();
         });
     });
 

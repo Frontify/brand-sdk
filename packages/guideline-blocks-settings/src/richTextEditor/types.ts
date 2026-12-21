@@ -20,7 +20,7 @@ export type RichTextEditorProps = {
     /**
      * The plugins the editor mounts.
      * Pass `getDefaultPluginsWithLinkChooser(appBridge)` for the guideline block preset.
-     * @default defaultPlugins (from `@frontify/fondue/rich-text-editor/plugins`)
+     * @default defaultPlugins from `@frontify/fondue/rich-text-editor/plugins`, wrapped in withLegacyRichTextLimits
      */
     plugins?: readonly RtePlugin[];
     showSerializedText?: boolean;

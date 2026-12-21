@@ -4,6 +4,7 @@ import {
     type RichTextEditorProps as FondueRichTextEditorProps,
     type RtePlugin,
     RichTextEditor as FondueRichTextEditor,
+    withLegacyRichTextLimits,
 } from '@frontify/fondue/rich-text-editor';
 import { columnBreakPlugin, defaultPlugins } from '@frontify/fondue/rich-text-editor/plugins';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -31,6 +32,8 @@ const UNSAVEABLE_ON_UNMOUNT_MESSAGE =
     'RichTextEditor: an unsaved edit was dropped because it cannot be stored as legacy rich text.';
 const LOSSY_SAVE_MESSAGE = 'Rich text saved to the legacy format with losses';
 const NORMALIZED_READ_MESSAGE = 'Rich text was normalized to open in the editor';
+// Storage is legacy JSON, so the default plugins drop what legacy cannot store.
+const LEGACY_DEFAULT_PLUGINS = withLegacyRichTextLimits(defaultPlugins);
 
 const pluginIdsOf = (plugins: readonly RtePlugin[]): string => plugins.map(({ id }) => id).join(PLUGIN_ID_SEPARATOR);
 
@@ -330,7 +333,7 @@ const InternalRichTextEditor = memo(
         columns,
         gap,
         placeholder,
-        plugins = defaultPlugins,
+        plugins = LEGACY_DEFAULT_PLUGINS,
         onTextChange,
         showSerializedText,
         showToolbar = true,
