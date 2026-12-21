@@ -159,7 +159,7 @@ describe('readRichTextValue', () => {
         );
 
         expect(stored.document.blocks.map(({ type }) => type)).toContain('bulletList');
-        expect(stored.read).not.toBe('lossy');
+        expect(stored.read).toBe('exact');
     });
 
     it('should keep the text of a top-level text run and of an unknown block when reading', () => {
@@ -234,7 +234,7 @@ describe('readRichTextValue', () => {
         const stored = readRichTextValue(BULLET_LIST, [], undefined);
 
         expect(stored.document.blocks.map(({ type }) => type)).toEqual(['bulletList']);
-        expect(stored.read).not.toBe('lossy');
+        expect(stored.read).toBe('exact');
     });
 
     it('should read HTML through the plugins', () => {
@@ -242,7 +242,7 @@ describe('readRichTextValue', () => {
 
         expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Title');
         expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Body');
-        expect(stored.read).not.toBe('lossy');
+        expect(stored.read).toBe('exact');
     });
 
     it('should read plain text as the document holding that text', () => {
@@ -349,7 +349,7 @@ describe('readRichTextValue', () => {
         const withPlugins = readRichTextValue(value, AllTextStylePlugins, undefined);
 
         expect(withoutPlugins).toEqual(withPlugins);
-        expect(withPlugins.read).not.toBe('lossy');
+        expect(withPlugins.read).toBe('exact');
     });
 
     it('should read a text over the size limit as its text with a limit-exceeded loss', () => {
