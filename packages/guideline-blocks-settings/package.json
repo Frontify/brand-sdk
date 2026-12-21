@@ -56,7 +56,7 @@
     },
     "devDependencies": {
         "@frontify/app-bridge": "workspace:^",
-        "@frontify/fondue": "file:../../.tarballs/fondue-8db758a4.tgz",
+        "@frontify/fondue": "14.0.0-rc.11",
         "@frontify/oxfmt-config": "^0.0.2",
         "@frontify/oxlint-config-react": "^0.1.0",
         "@microsoft/api-extractor": "^7.59.4",
@@ -89,7 +89,7 @@
     },
     "peerDependencies": {
         "@frontify/app-bridge": "^4.0.0",
-        "@frontify/fondue": "^14.0.0-rc.6",
+        "@frontify/fondue": "^14.0.0-rc.11",
         "react": "^18",
         "react-dom": "^18"
     }
