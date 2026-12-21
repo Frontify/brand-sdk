@@ -2,3 +2,8 @@
 
 @config '../../tailwind.richTextEditor.config.ts';
 @tailwind utilities;
+
+/* A guideline page styles its headings with a two-class selector plus an element, which outranks Fondue's two-class block margin rule. One more class keeps the editor's own margin. */
+.rte-document__document.rte-document__document.rte-document__document > * {
+    margin-block-end: var(--rte-own-margin-bottom, var(--rte-block-gap));
+}
