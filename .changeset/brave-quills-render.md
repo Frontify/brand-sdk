@@ -20,35 +20,36 @@ import { getDefaultPluginsWithLinkChooser, getTitlePlugins, RichTextEditor } fro
 To build your own set, add the configured parts to Fondue plugins:
 
 ```tsx
+import { withLegacyRichTextLimits } from '@frontify/fondue/rich-text-editor';
 import { boldPlugin, bulletListPlugin, italicPlugin, linkPlugin } from '@frontify/fondue/rich-text-editor/plugins';
 import { TextStylePluginsWithoutImage, bulletListLook } from '@frontify/guideline-blocks-settings/rich-text-editor';
 
-const plugins = [
+const plugins = withLegacyRichTextLimits([
     ...TextStylePluginsWithoutImage,
     boldPlugin(),
     italicPlugin(),
     linkPlugin({ kinds: ['text', 'button'] }),
     bulletListPlugin({ look: bulletListLook }),
-];
+]);
 ```
 
 Without the guideline's link search, `linkPlugin` offers URL entry only. Use `getDefaultPluginsWithLinkChooser` for the link search.
 
 What the entry point holds:
 
-- `RichTextEditor`, accepting `isEditing`, `value`, `placeholder`, `columns`, `gap`, `plugins` (a list of Fondue plugins), `showSerializedText`, `showToolbar` (default `true`, replacing `new PluginComposer({ noToolbar: true })` while keeping every plugin's shortcuts and typing rules), `onTextChange`, and `aria-label` and `aria-labelledby` to give each field its own accessible name. Legacy props such as `id`, `border`, `padding`, `readonly`, and `onBlur` are dropped.
+- `RichTextEditor`, accepting `isEditing`, `value`, `placeholder`, `columns`, `gap`, `plugins` (a list of Fondue plugins), `showSerializedText`, `showToolbar` (default `true`, replacing `new PluginComposer({ noToolbar: true })` while keeping every plugin's shortcuts and typing rules), `onTextChange`, and `aria-label` and `aria-labelledby` to give each field its own accessible name.
 - `getDefaultPluginsWithLinkChooser(appBridge, textStylePlugins = TextStylePluginsWithoutImage)`, `getTitlePlugins(textStylePlugins = AllTextStylePlugins)`, `TextStylePluginsWithoutImage`, `AllTextStylePlugins`, and the looks `bulletListLook` and `numberedListLook`. Each look reads the same `--f-theme-settings-*` variables as the legacy plugins, and keeps the legacy room between the list marker and the item text.
 - `columns` and `gap` add Fondue's column break with container-width collapse (`collapse: true`), so a block does not add a column break plugin itself.
 - `getDefaultPluginsWithLinkChooser` searches link targets through the app-bridge `getLinkDestinations` method when available. The `@frontify/app-bridge` peer dependency stays at `^4.0.0` so blocks can adopt this release without upgrading `@frontify/app-bridge` at the same time; when a bridge has no `api` method internal search is omitted, and when a host or `^4.0.0` stub does not implement `getLinkDestinations` the link form reports a failed search while URL entry still works. An answer that is not a list of link destinations, or a list with a malformed item, also shows as a failed search.
 - Links follow the guideline's link text decoration (`--f-theme-settings-link-text-decoration`), as the legacy editor did.
 - The legacy Button toolbar item is the Style select in the link form: choose primary, secondary or tertiary there, and a stored `button` element opens and saves unchanged. The legacy Ctrl+Shift+K shortcut for a button is gone; Mod-K opens the link form, which holds the Style select. A custom plugin list needs `linkPlugin({ kinds: ['text', 'button'] })` to offer the Style select.
-- Typed text is rewritten as in the legacy editor: `--` gives an em dash, and arrows, legal signs, sub- and superscripts and fractions convert as before. Quotes stay as typed.
+- Typed text is rewritten as in the legacy editor: `--` gives an em dash, and arrows, legal signs, sub- and superscripts and fractions convert as before. Quotes stay as typed. `_x_` gives italic, where the legacy editor gave underline.
 
 In edit mode every stored value opens editable:
 
 - A value that needs review, or holds content the plugins do not cover, opens as converted. The uncovered content is kept and written back.
 - An HTML or plain text value opens as `parseHtml` reads it.
-- A value Fondue normalizes to open (for example a column break moved after its list, a check item indent clamped, or an unknown element made a paragraph) opens editable. Opening alone saves nothing, and the change codes are logged once per field with `console.warn` (the codes only, never text).
+- A value Fondue normalizes to open (for example a column break moved after its list, a check item indent clamped, or an unknown element made a paragraph) opens editable, and the change codes are logged once per field with `console.warn` (the codes only, never text).
 - A value the converter leaves unconverted (over the size limits) opens as its plain text, one paragraph per line. Its first edit saves that text as legacy JSON. When the read lost formatting, the save is logged with `console.warn` (the code only, never text).
 - A JSON value that is not a list, or JSON that does not parse, opens as its raw text, one paragraph per line.
 

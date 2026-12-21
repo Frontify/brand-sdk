@@ -38,8 +38,8 @@ const LEGACY_DEFAULT_PLUGINS = withLegacyRichTextLimits(defaultPlugins);
 const pluginIdsOf = (plugins: readonly RtePlugin[]): string => plugins.map(({ id }) => id).join(PLUGIN_ID_SEPARATOR);
 
 /**
- * Blocks rebuild their plugins every render, and Fondue shows any document it was not handed back, so the
- * plugins (and the stored value read with them) change only with their ids, as Fondue's own rebuild does.
+ * Blocks rebuild their plugins every render. The stored value is read with them, so keep it until the plugin ids
+ * change instead of converting the document on every render.
  */
 const useKeptWhileKeyHolds = <TValue,>(value: TValue, key: string): TValue => {
     const keptRef = useRef({ key, value });
