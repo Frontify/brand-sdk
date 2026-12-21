@@ -41,6 +41,7 @@ What the entry point holds:
 - `columns` and `gap` add Fondue's column break with container-width collapse (`collapse: true`), so a block does not add a column break plugin itself.
 - `getDefaultPluginsWithLinkChooser` searches link targets through the app-bridge `getLinkDestinations` method when available. The `@frontify/app-bridge` peer dependency stays at `^4.0.0` so blocks can adopt this release without upgrading `@frontify/app-bridge` at the same time; when a bridge has no `api` method internal search is omitted, and when a host or `^4.0.0` stub does not implement `getLinkDestinations` the link form reports a failed search while URL entry still works. An answer that is not a list of link destinations, or a list with a malformed item, also shows as a failed search.
 - Links follow the guideline's link text decoration (`--f-theme-settings-link-text-decoration`), as the legacy editor did.
+- The legacy Button toolbar item is the Style select in the link form: choose primary, secondary or tertiary there, and a stored `button` element opens and saves unchanged. The legacy Ctrl+Shift+K shortcut for a button is gone; Mod-K opens the link form, which holds the Style select. A custom plugin list needs `linkPlugin({ kinds: ['text', 'button'] })` to offer the Style select.
 - Typed text is rewritten as in the legacy editor: `--` gives an em dash, and arrows, legal signs, sub- and superscripts and fractions convert as before. Quotes stay as typed.
 
 In edit mode every stored value opens editable:
