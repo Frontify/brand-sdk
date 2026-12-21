@@ -25,7 +25,7 @@ export const useAssetChooser = (appBridge: AppBridgeBlock): UseAssetChooserType 
     const handleOpenAssetChooser = useCallback(
         (callback: (selectedAsset: Asset[]) => void, options: AssetChooserOptions) => {
             unsubscribeRef.current?.();
-            appBridge.dispatch(openAssetChooser(options));
+            appBridge.dispatch(openAssetChooser(options)).catch(console.error);
             unsubscribeRef.current = appBridge.subscribe('assetsChosen', (selectedAssets) => {
                 callback(selectedAssets.assets);
             });
@@ -36,7 +36,7 @@ export const useAssetChooser = (appBridge: AppBridgeBlock): UseAssetChooserType 
     const handleCloseAssetChooser = useCallback(() => {
         unsubscribeRef.current?.();
         unsubscribeRef.current = undefined;
-        appBridge.dispatch(closeAssetChooser());
+        appBridge.dispatch(closeAssetChooser()).catch(console.error);
     }, [appBridge]);
 
     return {

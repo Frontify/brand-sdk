@@ -131,7 +131,7 @@ describe('useBlockAssets hook', () => {
         });
     });
 
-    it('does not fetch block assets after a mutation', async () => {
+    it('should not fetch block assets after a mutation', async () => {
         const { result, appBridgeStub } = loadUseBlockAssets();
 
         await act(async () => {
@@ -147,14 +147,15 @@ describe('useBlockAssets hook', () => {
         sinon.assert.notCalled(appBridgeStub.getBlockAssets);
     });
 
-    it('unsubscribes from Context.assets on unmount', () => {
+    it('should unsubscribe from Context.assets on unmount', () => {
         const appBridgeStub = getAppBridgeBlockStub({
             blockId: 123,
             blockAssets: { key: [AssetDummy.with(1)] },
         });
         const unsubscribe = sinon.spy();
+        const assets = {};
         appBridgeStub.context.withArgs('assets').returns({
-            get: () => ({}),
+            get: () => assets,
             subscribe: () => unsubscribe,
         });
 
