@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { bulletListLook, linkLook, numberedListLook, textStyleLook } from './looks';
 
-const BODY_FONT_SIZE = '--f-theme-settings-body-font-size';
-const BODY_LINE_HEIGHT = '--f-theme-settings-body-line-height';
+const MARKER_HALF_BOX =
+    'calc((var(--f-theme-settings-body-font-size, 1em) * var(--f-theme-settings-body-line-height, 1.6)) / 2)';
 
 describe('textStyleLook', () => {
     it('should name the image styles with dashes in their theme variables', () => {
@@ -39,18 +39,17 @@ describe('bulletListLook', () => {
     });
 
     it('should give the first level the legacy room before its text from the body line box', () => {
-        expect(bulletListLook[0]?.indent).toContain(BODY_FONT_SIZE);
-        expect(bulletListLook[0]?.indent).toContain(BODY_LINE_HEIGHT);
-        expect(bulletListLook[0]?.indent).not.toMatch(/lh\)|0\.5lh/);
-        expect(bulletListLook[0]?.gap).toContain(BODY_FONT_SIZE);
-        expect(bulletListLook[0]?.gap).toContain(BODY_LINE_HEIGHT);
-        expect(bulletListLook[0]?.gap).not.toMatch(/lh\)|0\.5lh/);
+        expect(bulletListLook[0]?.indent).toBe(`calc(25px + ${MARKER_HALF_BOX})`);
+        expect(bulletListLook[0]?.gap).toBe(MARKER_HALF_BOX);
     });
 
     it('should give a nested level the legacy room from its parent item from the body line box', () => {
-        expect(bulletListLook[1]?.indent).toContain(BODY_FONT_SIZE);
-        expect(bulletListLook[1]?.indent).toContain(BODY_LINE_HEIGHT);
-        expect(bulletListLook[1]?.indent).not.toMatch(/lh\)|0\.5lh/);
+        expect(bulletListLook[1]?.indent).toBe(`calc(25px - ${MARKER_HALF_BOX})`);
+    });
+
+    it('should give the third level the same nested room and gap as the first', () => {
+        expect(bulletListLook[2]?.indent).toBe(`calc(25px - ${MARKER_HALF_BOX})`);
+        expect(bulletListLook[2]?.gap).toBe(MARKER_HALF_BOX);
     });
 });
 
@@ -62,17 +61,16 @@ describe('numberedListLook', () => {
     });
 
     it('should give the first level the legacy room before its text from the body line box', () => {
-        expect(numberedListLook[0]?.indent).toContain(BODY_FONT_SIZE);
-        expect(numberedListLook[0]?.indent).toContain(BODY_LINE_HEIGHT);
-        expect(numberedListLook[0]?.indent).not.toMatch(/lh\)|0\.5lh/);
-        expect(numberedListLook[0]?.gap).toContain(BODY_FONT_SIZE);
-        expect(numberedListLook[0]?.gap).toContain(BODY_LINE_HEIGHT);
-        expect(numberedListLook[0]?.gap).not.toMatch(/lh\)|0\.5lh/);
+        expect(numberedListLook[0]?.indent).toBe(`calc(25px + ${MARKER_HALF_BOX})`);
+        expect(numberedListLook[0]?.gap).toBe(MARKER_HALF_BOX);
     });
 
     it('should give a nested level the legacy room from its parent item from the body line box', () => {
-        expect(numberedListLook[1]?.indent).toContain(BODY_FONT_SIZE);
-        expect(numberedListLook[1]?.indent).toContain(BODY_LINE_HEIGHT);
-        expect(numberedListLook[1]?.indent).not.toMatch(/lh\)|0\.5lh/);
+        expect(numberedListLook[1]?.indent).toBe(`calc(25px - ${MARKER_HALF_BOX})`);
+    });
+
+    it('should give the third level the same nested room and gap as the first', () => {
+        expect(numberedListLook[2]?.indent).toBe(`calc(25px - ${MARKER_HALF_BOX})`);
+        expect(numberedListLook[2]?.gap).toBe(MARKER_HALF_BOX);
     });
 });

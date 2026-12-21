@@ -14,6 +14,8 @@ import { getDefaultPluginsWithLinkChooser, RichTextEditor } from '@frontify/guid
 
 Stored values stay legacy Slate JSON. `value` and `onTextChange` are the same strings, read and written byte-identically.
 
+A title set that had autoformat adds `legacyAutoformatPlugin()` from the same entry.
+
 Behaviour changes:
 
 - The legacy Button toolbar item is the Style select in the Link form. Ctrl+Shift+K is gone; Mod-K opens the form.
