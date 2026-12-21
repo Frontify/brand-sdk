@@ -20,11 +20,10 @@ type LossyResult = Extract<ToLegacyRichTextResult, { outcome: 'lossy' }>;
 /** What the read dropped from the stored value, so a save can report it. */
 export type ReadLoss = { code: LegacyRichTextUnsupportedCode };
 
-export type StoredRichText = {
-    document: EditableDocument;
-    loss?: ReadLoss;
-    normalized?: readonly LegacyRichTextNormalizedCode[];
-};
+export type StoredRichText =
+    | { read: 'exact'; document: EditableDocument }
+    | { read: 'normalized'; document: EditableDocument; normalized: readonly LegacyRichTextNormalizedCode[] }
+    | { read: 'lossy'; document: EditableDocument; loss: ReadLoss };
 
 export type WrittenRichText =
     | { outcome: 'written'; value: string }
@@ -33,7 +32,7 @@ export type WrittenRichText =
 
 const PLAIN_TEXT_LINE_BREAK = '\n';
 const PARAGRAPH_TYPE = 'paragraph';
-const HTML_VALUE_CODE = 'html-value';
+const HTML_VALUE_CODE: LegacyRichTextUnsupportedCode = 'html-value';
 
 // Block presets never offered mentions, and the legacy display showed no text for them.
 const NO_MENTION_TEXT: MentionText = () => '';
@@ -46,10 +45,10 @@ const readText = (text: string, code: ReadLoss['code'] | undefined): StoredRichT
 
     const document: EditableDocument = { version: 1, blocks };
     if (code === undefined) {
-        return { document };
+        return { read: 'exact', document };
     }
 
-    return { document, loss: { code } };
+    return { read: 'lossy', document, loss: { code } };
 };
 
 const readStoredText = (value: string, code: ReadLoss['code'] | undefined): StoredRichText => {
@@ -61,18 +60,35 @@ const readStoredText = (value: string, code: ReadLoss['code'] | undefined): Stor
     return readText(plain.text, code);
 };
 
+const readHtml = (value: string, plugins: readonly RtePlugin[]): StoredRichText => {
+    try {
+        return { read: 'exact', document: parseHtml(value, { plugins }) };
+    } catch (error) {
+        // HTML nested deeper than the call stack allows opens as its raw text.
+        if (error instanceof RangeError) {
+            return readText(value, undefined);
+        }
+
+        throw error;
+    }
+};
+
 const readStoredValue = (value: string, plugins: readonly RtePlugin[], columns: number | undefined): StoredRichText => {
     const converted = convertLegacyRichText(value, { columns });
 
     switch (converted.outcome) {
         case 'exact':
         case 'requires-review':
-            return { document: converted.document };
+            return { read: 'exact', document: converted.document };
         case 'normalized':
-            return { document: converted.document, normalized: converted.diagnostics.map(({ code }) => code) };
+            return {
+                read: 'normalized',
+                document: converted.document,
+                normalized: converted.diagnostics.map(({ code }) => code),
+            };
         case 'unsupported': {
             if (converted.diagnostics.some(({ code }) => code === HTML_VALUE_CODE)) {
-                return { document: parseHtml(value, { plugins }) };
+                return readHtml(value, plugins);
             }
 
             const first = converted.diagnostics.find(({ code }) => code !== HTML_VALUE_CODE);
@@ -94,19 +110,10 @@ export const readRichTextValue = (
     columns: number | undefined,
 ): StoredRichText => {
     if (value === undefined) {
-        return { document: { version: 1, blocks: [] } };
+        return { read: 'exact', document: { version: 1, blocks: [] } };
     }
 
-    try {
-        return readStoredValue(value, plugins, columns);
-    } catch (error) {
-        // HTML nested deeper than the call stack allows opens as its raw text.
-        if (error instanceof RangeError) {
-            return readText(value, undefined);
-        }
-
-        throw error;
-    }
+    return readStoredValue(value, plugins, columns);
 };
 
 const writeLegacyTree = (tree: LegacyRichTextTree, previous: string | undefined): WrittenRichText => {

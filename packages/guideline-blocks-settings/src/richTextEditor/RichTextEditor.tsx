@@ -13,7 +13,6 @@ import { useIsInViewport } from '../hooks/useIsInViewport';
 
 import {
     type EditableDocument,
-    type ReadLoss,
     type StoredRichText,
     type WrittenRichText,
     readRichTextValue,
@@ -56,9 +55,7 @@ type EditableRichTextProps = Pick<
     RichTextEditorProps,
     'value' | 'columns' | 'placeholder' | 'onTextChange' | 'aria-label' | 'aria-labelledby'
 > & {
-    document: EditableDocument;
-    loss: ReadLoss | undefined;
-    normalized: StoredRichText['normalized'];
+    stored: StoredRichText;
     plugins: readonly RtePlugin[];
     showToolbar: boolean;
 };
@@ -97,7 +94,7 @@ const statusOf = (saveState: SaveState): FondueRichTextEditorProps['status'] => 
 type PendingFlushState = {
     value: RichTextEditorProps['value'];
     document: EditableDocument;
-    loss: ReadLoss | undefined;
+    stored: StoredRichText;
     columns: RichTextEditorProps['columns'];
     sentValues: string[];
     saveState: SaveState;
@@ -111,9 +108,7 @@ type CommittedEdit = Pick<PendingFlushState, 'document' | 'sentValues' | 'saveSt
  */
 const EditableRichText = ({
     value,
-    document: storedDocument,
-    loss,
-    normalized,
+    stored,
     columns,
     placeholder,
     plugins,
@@ -122,7 +117,7 @@ const EditableRichText = ({
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
 }: EditableRichTextProps) => {
-    const [editorDocument, setEditorDocument] = useState(storedDocument);
+    const [editorDocument, setEditorDocument] = useState(stored.document);
     const [renderedValue, setRenderedValue] = useState(value);
     // What this editor sent that the parent has not handed back yet, oldest first.
     const [sentValues, setSentValues] = useState<string[]>([]);
@@ -131,11 +126,11 @@ const EditableRichText = ({
     const messageId = useId();
     const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const hasWarnedOfLossRef = useRef(false);
-    const initialNormalizedRef = useRef(normalized);
+    const initialStoredRef = useRef(stored);
     const pendingFlushRef = useRef<PendingFlushState>({
         value,
         document: editorDocument,
-        loss,
+        stored,
         columns,
         sentValues,
         saveState,
@@ -146,13 +141,13 @@ const EditableRichText = ({
         pendingFlushRef.current = {
             value,
             document: editorDocument,
-            loss,
+            stored,
             columns,
             sentValues,
             saveState,
             onTextChange,
         };
-    }, [value, editorDocument, loss, columns, sentValues, saveState, onTextChange]);
+    }, [value, editorDocument, stored, columns, sentValues, saveState, onTextChange]);
 
     if (renderedValue !== value) {
         setRenderedValue(value);
@@ -164,7 +159,7 @@ const EditableRichText = ({
 
         if (echoIndex === -1) {
             // Fondue shows any document it was not handed back, so only a value from elsewhere replaces its own.
-            setEditorDocument(storedDocument);
+            setEditorDocument(stored.document);
             setSentValues([]);
             setSaveState('saved');
         } else {
@@ -180,13 +175,13 @@ const EditableRichText = ({
     };
 
     const warnOnFirstLossySave = () => {
-        const { loss: readLoss } = pendingFlushRef.current;
-        if (readLoss === undefined || hasWarnedOfLossRef.current) {
+        const { stored: readStored } = pendingFlushRef.current;
+        if (readStored.read !== 'lossy' || hasWarnedOfLossRef.current) {
             return;
         }
 
         hasWarnedOfLossRef.current = true;
-        console.warn(LOSSY_SAVE_MESSAGE, { code: readLoss.code });
+        console.warn(LOSSY_SAVE_MESSAGE, { code: readStored.loss.code });
     };
 
     const commitEdit = (next: CommittedEdit) => {
@@ -248,9 +243,9 @@ const EditableRichText = ({
     };
 
     useEffect(() => {
-        const codes = initialNormalizedRef.current;
-        if (codes !== undefined) {
-            console.warn(NORMALIZED_READ_MESSAGE, { codes });
+        const initial = initialStoredRef.current;
+        if (initial.read === 'normalized') {
+            console.warn(NORMALIZED_READ_MESSAGE, { codes: initial.normalized });
         }
     }, []);
 
@@ -358,9 +353,7 @@ const InternalRichTextEditor = memo(
             return (
                 <EditableRichText
                     value={value}
-                    document={stored.document}
-                    loss={stored.loss}
-                    normalized={stored.normalized}
+                    stored={stored}
                     columns={columns}
                     placeholder={placeholder}
                     plugins={editorPlugins}

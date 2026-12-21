@@ -159,7 +159,7 @@ describe('readRichTextValue', () => {
         );
 
         expect(stored.document.blocks.map(({ type }) => type)).toContain('bulletList');
-        expect(stored.loss).toBeUndefined();
+        expect(stored.read).not.toBe('lossy');
     });
 
     it('should keep the text of a top-level text run and of an unknown block when reading', () => {
@@ -177,12 +177,14 @@ describe('readRichTextValue', () => {
         const stored = readRichTextValue(PARAGRAPH, EDITOR_PLUGINS, undefined);
 
         expect(stored).toEqual({
+            read: 'exact',
             document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'Lorem ipsum' }] }] },
         });
     });
 
     it('should read an empty value as a document without blocks', () => {
         expect(readRichTextValue(undefined, EDITOR_PLUGINS, undefined)).toEqual({
+            read: 'exact',
             document: { version: 1, blocks: [] },
         });
     });
@@ -194,7 +196,7 @@ describe('readRichTextValue', () => {
     ])('should read an exact value with %s as its converted document when no plugin covers it', (_name, value) => {
         const stored = readRichTextValue(value, TextStylePluginsWithoutImage, undefined);
 
-        expect(stored).toEqual({ document: readEditableDocument(value) });
+        expect(stored).toEqual({ read: 'exact', document: readEditableDocument(value) });
     });
 
     it('should read a value that requires review as its converted document without a loss', () => {
@@ -210,6 +212,7 @@ describe('readRichTextValue', () => {
         const stored = readRichTextValue(value, EDITOR_PLUGINS, undefined);
 
         expect(stored).toEqual({
+            read: 'exact',
             document: {
                 version: 1,
                 blocks: [
@@ -231,7 +234,7 @@ describe('readRichTextValue', () => {
         const stored = readRichTextValue(BULLET_LIST, [], undefined);
 
         expect(stored.document.blocks.map(({ type }) => type)).toEqual(['bulletList']);
-        expect(stored.loss).toBeUndefined();
+        expect(stored.read).not.toBe('lossy');
     });
 
     it('should read HTML through the plugins', () => {
@@ -239,7 +242,7 @@ describe('readRichTextValue', () => {
 
         expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Title');
         expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Body');
-        expect(stored.loss).toBeUndefined();
+        expect(stored.read).not.toBe('lossy');
     });
 
     it('should read plain text as the document holding that text', () => {
@@ -297,6 +300,7 @@ describe('readRichTextValue', () => {
         const value = stringify([{ type: 'p', children: [{ text: 5 }] }]);
 
         expect(readRichTextValue(value, EDITOR_PLUGINS, undefined)).toEqual({
+            read: 'normalized',
             document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: '5' }] }] },
             normalized: ['text-coerced'],
         });
@@ -304,6 +308,7 @@ describe('readRichTextValue', () => {
 
     it('should read a list with a number in it as a document without blocks and the normalized code', () => {
         expect(readRichTextValue('[1]', EDITOR_PLUGINS, undefined)).toEqual({
+            read: 'normalized',
             document: { version: 1, blocks: [] },
             normalized: ['node-dropped'],
         });
@@ -314,8 +319,11 @@ describe('readRichTextValue', () => {
 
         const stored = readRichTextValue(value, EDITOR_PLUGINS, undefined);
 
+        if (stored.read !== 'normalized') {
+            throw new Error(`expected a normalized read, got ${stored.read}`);
+        }
+
         expect(stored.normalized).toContain('unknown-element');
-        expect(stored.loss).toBeUndefined();
         expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Lorem');
     });
 
@@ -327,6 +335,7 @@ describe('readRichTextValue', () => {
         const value = stringify([node]);
 
         expect(readRichTextValue(value, EDITOR_PLUGINS, undefined)).toEqual({
+            read: 'lossy',
             document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: value }] }] },
             loss: { code: 'limit-exceeded' },
         });
@@ -340,7 +349,7 @@ describe('readRichTextValue', () => {
         const withPlugins = readRichTextValue(value, AllTextStylePlugins, undefined);
 
         expect(withoutPlugins).toEqual(withPlugins);
-        expect(withPlugins.loss).toBeUndefined();
+        expect(withPlugins.read).not.toBe('lossy');
     });
 
     it('should read a text over the size limit as its text with a limit-exceeded loss', () => {
@@ -348,6 +357,7 @@ describe('readRichTextValue', () => {
         const value = stringify([{ type: 'p', children: [{ text }] }]);
 
         expect(readRichTextValue(value, EDITOR_PLUGINS, undefined)).toEqual({
+            read: 'lossy',
             document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text }] }] },
             loss: { code: 'limit-exceeded' },
         });
