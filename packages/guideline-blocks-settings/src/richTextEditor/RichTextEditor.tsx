@@ -38,8 +38,8 @@ const LEGACY_DEFAULT_PLUGINS = withLegacyRichTextLimits(defaultPlugins);
 const pluginIdsOf = (plugins: readonly RtePlugin[]): string => plugins.map(({ id }) => id).join(PLUGIN_ID_SEPARATOR);
 
 /**
- * Blocks rebuild their plugins every render. The stored value is read with them, so keep it until the plugin ids
- * change instead of converting the document on every render.
+ * Blocks rebuild their plugins every render. Keeps the previous plugin list while its ids hold, so the stored value
+ * read with it is not converted again on every render.
  */
 const useKeptWhileKeyHolds = <TValue,>(value: TValue, key: string): TValue => {
     const keptRef = useRef({ key, value });

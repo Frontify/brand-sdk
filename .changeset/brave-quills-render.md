@@ -4,7 +4,7 @@
 
 feat: add the 1.0 rich text editor as `@frontify/guideline-blocks-settings/rich-text-editor`
 
-The new entry point holds a `RichTextEditor` built on `@frontify/fondue/rich-text-editor` (Fondue 14.0.0-rc.11 or later), and presets made of Fondue plugins. The legacy `RichTextEditor`, its presets and its plugins at the package root do not change. Its styles are a separate stylesheet, `@frontify/guideline-blocks-settings/rich-text-editor/styles`, so the root stylesheet does not change. The stylesheet carries the Tailwind utilities its markup needs, so a block needs no safelist or container-queries plugin for it.
+The new entry point holds a `RichTextEditor` built on `@frontify/fondue/rich-text-editor` (Fondue 14.0.0-rc.11 or a later 14 release), and presets made of Fondue plugins. The legacy `RichTextEditor`, its presets and its plugins at the package root do not change. Its styles are a separate stylesheet, `@frontify/guideline-blocks-settings/rich-text-editor/styles`, so the root stylesheet does not change. The stylesheet carries the Tailwind utilities its markup needs, so a block needs no safelist or container-queries plugin for it.
 
 The stored value stays legacy Slate JSON: `value` and `onTextChange` are the same strings as before. The editor reads them through `convertLegacyRichText` and writes them through `toLegacyRichText`, both from `@frontify/fondue/rich-text-editor`. `columns` is used to read as well as to save.
 
@@ -49,7 +49,7 @@ In edit mode every stored value opens editable:
 
 - A value that needs review, or holds content the plugins do not cover, opens as converted. The uncovered content is kept and written back.
 - An HTML or plain text value opens as `parseHtml` reads it.
-- A value Fondue normalizes to open (for example a column break moved after its list, a check item indent clamped, or an unknown element made a paragraph) opens editable, and the change codes are logged once per field with `console.warn` (the codes only, never text).
+- A value Fondue normalizes to open (for example a column break moved after its list, a check item indent clamped, or an unknown element made a paragraph) opens editable, and the change codes are logged with `console.warn` once each time the field opens for editing (the codes only, never text).
 - A value the converter leaves unconverted (over the size limits) opens as its plain text, one paragraph per line. Its first edit saves that text as legacy JSON. When the read lost formatting, the save is logged with `console.warn` (the code only, never text).
 - A JSON value that is not a list, or JSON that does not parse, opens as its raw text, one paragraph per line.
 
