@@ -13,3 +13,15 @@
 .rte-document__document.rte-document__document.rte-document__document > .rte-list__numberedList {
     margin-block-end: 10px;
 }
+
+/* The list item takes the body text style, so the list look's 0.5lh is half the body line box for any line-height unit. */
+.rte-document__document .rte-list__item {
+    font-size: var(--rte-body-font-size, inherit);
+    line-height: var(--rte-body-line-height, inherit);
+}
+
+/* The legacy quote drew no bar and no indent, and the theme has no quote border setting. */
+.rte-document__document {
+    --rte-quote-border-inline-start-width: 0;
+    --rte-quote-padding-inline-start: 0;
+}
