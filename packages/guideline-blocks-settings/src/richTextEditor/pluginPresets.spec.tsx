@@ -264,7 +264,7 @@ describe('plugin presets', () => {
     });
 
     it.each(LEGACY_AUTOFORMAT_REPLACEMENTS)(
-        'should rewrite %s to %s while typing with getDefaultPluginsWithLinkChooser',
+        'should register the typed-text rule %s to %s with getDefaultPluginsWithLinkChooser',
         (match, replace) => {
             const autoformat = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub()).find(
                 ({ id }) => id === 'legacy-autoformat',
@@ -274,16 +274,14 @@ describe('plugin presets', () => {
         },
     );
 
-    it('should rewrite exactly the legacy autoformat set while typing with getDefaultPluginsWithLinkChooser', () => {
-        const autoformat = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub()).find(
-            ({ id }) => id === 'legacy-autoformat',
+    it('should register exactly the legacy autoformat typed-text rules with getDefaultPluginsWithLinkChooser', () => {
+        const textRules = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub())
+            .flatMap((plugin) => plugin.inputRules ?? [])
+            .filter((rule) => 'kind' in rule && rule.kind === 'text');
+
+        expect(textRules).toEqual(
+            LEGACY_AUTOFORMAT_REPLACEMENTS.map(([match, replace]) => ({ kind: 'text', match, replace })),
         );
-
-        const replacements = (autoformat?.inputRules ?? [])
-            .filter((rule) => 'replace' in rule)
-            .map((rule) => [rule.match, rule.replace]);
-
-        expect(replacements).toEqual(LEGACY_AUTOFORMAT_REPLACEMENTS);
     });
 
     it('should not add the typography plugin with getDefaultPluginsWithLinkChooser', () => {
@@ -292,11 +290,12 @@ describe('plugin presets', () => {
         expect(ids).not.toContain('typography');
     });
 
-    it('should not rewrite typed text with getTitlePlugins', () => {
-        const ids = getTitlePlugins().map(({ id }) => id);
+    it('should register no typed-text rules with getTitlePlugins', () => {
+        const textRules = getTitlePlugins()
+            .flatMap((plugin) => plugin.inputRules ?? [])
+            .filter((rule) => 'kind' in rule && rule.kind === 'text');
 
-        expect(ids).not.toContain('legacy-autoformat');
-        expect(ids).not.toContain('typography');
+        expect(textRules).toEqual([]);
     });
 
     it.each(ALIGNMENTS)("should keep the legacy alignment value %s through the preset's align plugin", (align) => {

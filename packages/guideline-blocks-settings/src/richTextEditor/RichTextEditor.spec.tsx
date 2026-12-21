@@ -874,6 +874,15 @@ describe('RichTextEditor', () => {
             ['a ←> b', 'a <-> b'],
             ['3x4', '3x4'],
             ['(sm) +/-', '(sm) +/-'],
+            ['⅒', '1/10'],
+            ['5°', '5^o'],
+            ['x₊ y⁻', 'x~+ y^-'],
+            ['⅞', '7/8'],
+            ['a ⁹', 'a ^9'],
+            ['a ₀', 'a ~0'],
+            ['a » b', 'a >> b'],
+            ['a « b', 'a << b'],
+            ['™ ®', '(tm) (R)'],
         ])('should show %j after typing %j with getDefaultPluginsWithLinkChooser', async (expected, typed) => {
             const user = userEvent.setup();
             render(

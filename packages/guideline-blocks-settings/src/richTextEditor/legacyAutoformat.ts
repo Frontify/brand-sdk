@@ -76,6 +76,6 @@ const LEGACY_AUTOFORMAT_RULES: readonly TextInputRule[] = LEGACY_REPLACEMENTS.ma
     replace,
 }));
 
-/** Rewrites typed text the way the legacy editor's autoformat did: dashes, arrows, legal signs, sub- and superscripts, fractions. It never rewrites quotes. */
+/** Rewrites typed text the way the legacy editor's autoformat did: dashes, ellipsis, guillemets, arrows, legal signs, sub- and superscripts and fractions. It never rewrites quotes. */
 export const legacyAutoformatPlugin = (): RtePlugin =>
     definePlugin({ id: 'legacy-autoformat', inputRules: LEGACY_AUTOFORMAT_RULES });
