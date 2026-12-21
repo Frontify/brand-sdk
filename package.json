@@ -27,15 +27,15 @@
         "@types/react": "^18.3.31",
         "@vitejs/plugin-react": "^5.2.0",
         "glob": "^14.0.0",
-        "oxlint": "^1.81.0",
-        "oxlint-tsgolint": "^7.0.2001",
+        "oxlint": "^1.98.0",
+        "oxlint-tsgolint": "^7.1.2000",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
         "tailwindcss": "^3.4.19",
         "taze": "^19.17.2",
         "ts-node": "^10.9.2",
         "typescript": "^5.9.3",
-        "vite": "^7.3.7",
+        "vite": "^7.3.8",
         "vitest": "^4.1.12"
     },
     "engines": {

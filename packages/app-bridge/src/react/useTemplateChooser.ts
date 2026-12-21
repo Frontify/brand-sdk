@@ -25,7 +25,7 @@ export const useTemplateChooser = (appBridge: AppBridgeBlock): UseTemplateChoose
     const handleOpenTemplateChooser = useCallback(
         (callback: (selectedTemplate: TemplateLegacy) => void) => {
             unsubscribeRef.current?.();
-            appBridge.dispatch(openTemplateChooser());
+            appBridge.dispatch(openTemplateChooser()).catch(console.error);
             unsubscribeRef.current = appBridge.subscribe('templateChosen', (selectedTemplate) => {
                 callback(selectedTemplate.template);
             });
@@ -34,7 +34,7 @@ export const useTemplateChooser = (appBridge: AppBridgeBlock): UseTemplateChoose
     );
 
     const handleCloseTemplateChooser = useCallback(() => {
-        appBridge.dispatch(closeTemplateChooser());
+        appBridge.dispatch(closeTemplateChooser()).catch(console.error);
         unsubscribeRef.current?.();
         unsubscribeRef.current = undefined;
     }, [appBridge]);

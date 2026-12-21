@@ -1,11 +1,11 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-const isObject = (item: unknown) => {
-    return item && typeof item === 'object' && !Array.isArray(item);
+const isObject = (item: unknown): item is Record<string, unknown> => {
+    return Boolean(item) && typeof item === 'object' && !Array.isArray(item);
 };
 
 // oxlint-disable-next-line typescript/no-explicit-any
-export const mergeDeep = <T = Record<string, unknown>>(target: any, ...sources: any): T => {
+export const mergeDeep = <T = Record<string, unknown>>(target: any, ...sources: unknown[]): T => {
     if (sources.length === 0) {
         return target;
     }
