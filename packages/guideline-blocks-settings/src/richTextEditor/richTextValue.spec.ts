@@ -304,6 +304,29 @@ describe('readRichTextValue', () => {
         expect(stored.read).toBe('exact');
     });
 
+    it('should give an HTML link without a target the new tab target and leave a link with an explicit _self target without it', () => {
+        const plugins = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub());
+        const value =
+            '<p><a href="https://example.com">docs</a> <a href="https://example.org" target="_self">self</a></p>';
+        const { document } = readRichTextValue(value, plugins, undefined);
+
+        expect(writeRichTextValue(document, undefined, undefined)).toEqual({
+            outcome: 'written',
+            value: stringify([
+                {
+                    type: 'p',
+                    children: [
+                        { text: '' },
+                        { type: 'a', url: 'https://example.com', target: '_blank', children: [{ text: 'docs' }] },
+                        { text: ' ' },
+                        { type: 'a', url: 'https://example.org', children: [{ text: 'self' }] },
+                        { text: '' },
+                    ],
+                },
+            ]),
+        });
+    });
+
     it('should read plain text as the document holding that text', () => {
         const stored = readRichTextValue('Lorem ipsum', EDITOR_PLUGINS, undefined);
 

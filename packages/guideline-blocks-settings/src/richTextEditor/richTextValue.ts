@@ -42,6 +42,10 @@ export type WrittenRichText =
 const PLAIN_TEXT_LINE_BREAK = '\n';
 const PARAGRAPH_TYPE = 'paragraph';
 const HTML_VALUE_CODE: LegacyRichTextUnsupportedCode = 'html-value';
+const HTML_MIME_TYPE = 'text/html';
+const LINK_WITHOUT_TARGET_SELECTOR = 'a:not([target])';
+const TARGET_ATTRIBUTE = 'target';
+const NEW_TAB_TARGET = '_blank';
 
 // Block presets never offered mentions, and the legacy display showed no text for them.
 const NO_MENTION_TEXT: MentionText = () => '';
@@ -60,9 +64,20 @@ const readText = (text: string, code: ReadLoss['code'] | undefined): StoredRichT
     return { read: 'lossy', document, loss: { code } };
 };
 
+// The legacy editor opened a link from stored HTML in a new tab.
+const withNewTabLinks = (html: string): string => {
+    const { body } = new DOMParser().parseFromString(html, HTML_MIME_TYPE);
+
+    for (const link of body.querySelectorAll(LINK_WITHOUT_TARGET_SELECTOR)) {
+        link.setAttribute(TARGET_ATTRIBUTE, NEW_TAB_TARGET);
+    }
+
+    return body.innerHTML;
+};
+
 const readHtml = (value: string, plugins: readonly RtePlugin[]): StoredRichText => {
     try {
-        return { read: 'exact', document: parseHtml(value, { plugins }) };
+        return { read: 'exact', document: parseHtml(withNewTabLinks(value), { plugins }) };
     } catch (error) {
         // HTML nested deeper than the call stack allows opens as its raw text.
         if (error instanceof RangeError) {

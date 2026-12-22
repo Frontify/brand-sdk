@@ -35,8 +35,8 @@ describe('bulletListLook', () => {
         expect(bulletListLook[0]?.size).toBe('var(--f-theme-settings-list-bullet1-size, 1em)');
     });
 
-    it('should give the first level the legacy room before its text from the body line box', () => {
-        expect(bulletListLook[0]?.indent).toBe('calc(25px + 0.5lh)');
+    it('should give the first level the same room from the body line box as a nested level', () => {
+        expect(bulletListLook[0]?.indent).toBe('calc(25px - 0.5lh)');
         expect(bulletListLook[0]?.gap).toBe('0.5lh');
     });
 
@@ -57,8 +57,8 @@ describe('numberedListLook', () => {
         expect(numberedListLook[2]?.marker).toBe('var(--f-theme-settings-list-numbered3-counter-type, lower-roman)');
     });
 
-    it('should give the first level the legacy room before its text from the body line box', () => {
-        expect(numberedListLook[0]?.indent).toBe('calc(25px + 0.5lh)');
+    it('should give the first level the same room from the body line box as a nested level', () => {
+        expect(numberedListLook[0]?.indent).toBe('calc(25px - 0.5lh)');
         expect(numberedListLook[0]?.gap).toBe('0.5lh');
     });
 

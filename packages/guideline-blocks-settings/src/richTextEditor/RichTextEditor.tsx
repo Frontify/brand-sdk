@@ -27,6 +27,7 @@ const EDITOR_TEST_ID = 'rich-text-editor';
 const PLUGIN_ID_SEPARATOR = ',';
 // Matches the legacy editor's save delay.
 const SAVE_DELAY_MS = 500;
+const REMEMBERED_SENT_VALUES = 20;
 const UNSAVED_MESSAGE =
     'This text cannot be saved because it is too large or cannot be stored. Shorten it to save your changes.';
 const UNSAVEABLE_ON_UNMOUNT_MESSAGE =
@@ -59,6 +60,9 @@ type EditableRichTextProps = Pick<
     plugins: readonly RtePlugin[];
     showToolbar: boolean;
 };
+
+const isSentValue = (sentValues: readonly string[], value: string | undefined): boolean =>
+    value !== undefined && sentValues.includes(value);
 
 const getLatestSentOrStoredValue = (sentValues: readonly string[], value: string | undefined): string | undefined => {
     if (sentValues.length > 0) {
@@ -120,7 +124,7 @@ const EditableRichText = ({
     const [editorDocument, setEditorDocument] = useState(stored.document);
     const [renderedValue, setRenderedValue] = useState(value);
     const [renderedColumns, setRenderedColumns] = useState(columns);
-    // What this editor sent that the parent has not handed back yet, oldest first.
+    // Values this editor sent, newest last, so a late hand-back is not taken for an outside change.
     const [sentValues, setSentValues] = useState<string[]>([]);
     const [saveState, setSaveState] = useState<SaveState>('saved');
     const editorId = useId();
@@ -158,18 +162,10 @@ const EditableRichText = ({
     if (renderedValue !== value) {
         setRenderedValue(value);
 
-        let echoIndex = -1;
-        if (value !== undefined) {
-            echoIndex = sentValues.indexOf(value);
-        }
-
-        if (echoIndex === -1) {
-            // Fondue shows any document it was not handed back, so only a value from elsewhere replaces its own.
+        // A parent may hand any sent value back late or twice, and typed text wins.
+        if (!holdsUnsavedEdit(saveState) && !isSentValue(sentValues, value)) {
             setEditorDocument(stored.document);
             setSentValues([]);
-            setSaveState('saved');
-        } else {
-            setSentValues(sentValues.slice(echoIndex + 1));
         }
     }
 
@@ -213,7 +209,7 @@ const EditableRichText = ({
             case 'written':
                 commitEdit({
                     document: editedDocument,
-                    sentValues: [...pending.sentValues, written.value],
+                    sentValues: [...pending.sentValues, written.value].slice(-REMEMBERED_SENT_VALUES),
                     saveState: 'saved',
                 });
                 warnOnFirstLossySave();

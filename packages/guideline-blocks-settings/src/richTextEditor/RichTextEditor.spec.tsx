@@ -3,6 +3,7 @@
 import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
 import { definePlugin, withLegacyRichTextLimits } from '@frontify/fondue/rich-text-editor';
 import {
+    alignPlugin,
     bulletListContent,
     bulletListPlugin,
     checkListPlugin,
@@ -133,6 +134,17 @@ const ONE_BULLET_ITEM = JSON.stringify([
 const TICKED_ITEMS = JSON.stringify([{ type: 'checkbox-item', checked: true, children: [{ text: 'Ticked task' }] }]);
 const HOST_BULLET_COLOR = 'rgb(1, 2, 3)';
 const BULLET_LEVEL_ONE_COLOR_VARIABLE = '--rte-bullet-list1-color';
+const NUMBERED_LEVEL_ONE_COLOR_VARIABLE = '--rte-numbered-list1-color';
+const LINK_COLOR_VARIABLE = '--rte-link-color';
+const COLUMN_GAP_VARIABLE = '--rte-column-gap';
+const PACKAGE_BULLET_COLOR = 'var(--f-theme-settings-list-bullet1-color, currentColor)';
+const PACKAGE_NUMBERED_COLOR = 'var(--f-theme-settings-list-numbered1-color, currentColor)';
+const PACKAGE_LINK_COLOR = 'var(--f-theme-settings-link-color)';
+const PRESET_LOOKS_VALUE = JSON.stringify([
+    { type: 'ul', children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'alpha' }] }] }] },
+    { type: 'ol', children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'first' }] }] }] },
+    { type: 'p', children: [{ type: 'a', url: 'https://example.com', children: [{ text: 'docs' }] }] },
+]);
 const NESTED_CHECK_LIST_SELECTOR = 'ul[data-check-list] ul[data-check-list]';
 const CHECK_ITEM_SELECTOR = 'li.rte-checkList__item';
 const UNKNOWN_MARK = JSON.stringify([{ type: 'p', children: [{ text: 'Lossy text', highlight: 'yellow' }] }]);
@@ -375,10 +387,10 @@ describe('RichTextEditor', () => {
     it.each([
         ['empty', ''],
         ['undefined', undefined],
-    ])('should not render the read only view when the value is %s', (_name, value) => {
+    ])('should render the read only view when the value is %s', async (_name, value) => {
         render(<RichTextEditor isEditing={false} value={value} />);
 
-        expect(screen.queryByTestId(RTE_HTML_TEST_ID)).not.toBeInTheDocument();
+        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveClass('rich-text-view');
     });
 
     it('should not render the read only view when show serialized text is off', () => {
@@ -768,7 +780,7 @@ describe('RichTextEditor', () => {
         expect(onTextChange).toHaveBeenCalledOnce();
     });
 
-    it('should not write an outside value back when the parent replaces it before the pending save fires', async () => {
+    it('should save the typed text, not the outside value, when the parent replaces it before the pending save fires', async () => {
         const onTextChange = vi.fn<(value: string) => void>();
         const outsideValue = JSON.stringify([{ type: 'paragraph', children: [{ text: 'outside' }] }]);
         const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
@@ -782,7 +794,8 @@ describe('RichTextEditor', () => {
             await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
         });
 
-        expect(onTextChange).not.toHaveBeenCalled();
+        expect(editable).toHaveTextContent('Hello world');
+        expect(onTextChange).toHaveBeenCalledWith(expect.stringContaining('Hello world'));
     });
 
     it('should not call onTextChange on unmount when a dirty edit matches the stored value', async () => {
@@ -996,6 +1009,99 @@ describe('RichTextEditor', () => {
         }
 
         expect(onTextChange).toHaveBeenCalledTimes(3);
+    });
+
+    it('should keep typed text when the parent hands back a sent value after a newer one', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'A');
+        await blur(editable);
+        const [firstSent] = onTextChange.mock.lastCall as [string];
+        await typeInto(editable, 'AB');
+        await blur(editable);
+        const [secondSent] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={secondSent} onTextChange={onTextChange} />);
+        rerender(<RichTextEditor isEditing value={firstSent} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+
+        expect(editable).toHaveTextContent(/^AB$/);
+
+        await typeInto(editable, 'ABC');
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenLastCalledWith(expect.stringContaining('ABC'));
+    });
+
+    it('should keep typed text when a sent value is handed back again after the text was typed on', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'A');
+        await blur(editable);
+        const [firstSent] = onTextChange.mock.lastCall as [string];
+        await typeInto(editable, 'AB');
+        await blur(editable);
+        const [secondSent] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={firstSent} onTextChange={onTextChange} />);
+        rerender(<RichTextEditor isEditing value={secondSent} onTextChange={onTextChange} />);
+        await typeInto(editable, 'ABC');
+        rerender(<RichTextEditor isEditing value={firstSent} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+        await blur(editable);
+
+        expect(editable).toHaveTextContent('ABC');
+        expect(onTextChange).toHaveBeenLastCalledWith(expect.stringContaining('ABC'));
+    });
+
+    it('should keep typed text when the parent sets the original value before the pending save', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'A');
+        await blur(editable);
+        const [sent] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={sent} onTextChange={onTextChange} />);
+        await typeInto(editable, 'AB');
+        rerender(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+        await blur(editable);
+
+        expect(editable).toHaveTextContent('AB');
+        expect(onTextChange).toHaveBeenLastCalledWith(expect.stringContaining('AB'));
+    });
+
+    it('should show the original value again when the parent sets it after the editor sent and got back its own value', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'A');
+        await blur(editable);
+        const [sent] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={sent} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+        rerender(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+
+        expect(editable).toHaveTextContent('Hello there!');
     });
 
     it('should render the columns layout with narrow-container collapse in edit mode', async () => {
@@ -1468,5 +1574,40 @@ describe('RichTextEditor', () => {
         const root = screen.getByTestId(RTE_HTML_TEST_ID).querySelector<HTMLElement>('.rte-document__document');
 
         expect(root?.style.getPropertyValue(BULLET_LEVEL_ONE_COLOR_VARIABLE)).toBe(HOST_BULLET_COLOR);
+    });
+
+    it('should draw a stored centred paragraph in the read only view when the plugin set has no alignment', () => {
+        const plugins = getTitlePlugins().filter(({ id }) => id !== alignPlugin().id);
+        const value = JSON.stringify([{ type: 'p', align: 'center', children: [{ text: 'Centred text' }] }]);
+        render(<RichTextEditor isEditing={false} value={value} plugins={plugins} />);
+
+        expect(screen.getByText('Centred text').closest('p')).toHaveStyle({ textAlign: 'center' });
+    });
+
+    it('should draw a stored code mark as code in the read only view when the plugin set has no code', () => {
+        const value = JSON.stringify([{ type: 'p', children: [{ text: 'Run ' }, { text: 'npm', code: true }] }]);
+        render(<RichTextEditor isEditing={false} value={value} plugins={getTitlePlugins()} />);
+
+        expect(screen.getByTestId(RTE_HTML_TEST_ID).querySelector('code')).toHaveTextContent('npm');
+    });
+
+    it('should pass the column gap to the column layout as a custom property in the read only view', async () => {
+        render(<RichTextEditor isEditing={false} columns={2} gap="24px" value={PARAGRAPH} />);
+
+        const content = await screen.findByTestId(RTE_HTML_TEST_ID);
+        const layout = content.querySelector<HTMLElement>(':scope > *');
+
+        expect(layout?.style.getPropertyValue(COLUMN_GAP_VARIABLE)).toBe('24px');
+    });
+
+    it('should draw the package link, bullet list and numbered list looks in the read only view of the guideline preset', () => {
+        const plugins = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub());
+        render(<RichTextEditor isEditing={false} value={PRESET_LOOKS_VALUE} plugins={plugins} />);
+
+        const root = screen.getByTestId(RTE_HTML_TEST_ID).querySelector<HTMLElement>('.rte-document__document');
+
+        expect(root?.style.getPropertyValue(LINK_COLOR_VARIABLE)).toBe(PACKAGE_LINK_COLOR);
+        expect(root?.style.getPropertyValue(BULLET_LEVEL_ONE_COLOR_VARIABLE)).toBe(PACKAGE_BULLET_COLOR);
+        expect(root?.style.getPropertyValue(NUMBERED_LEVEL_ONE_COLOR_VARIABLE)).toBe(PACKAGE_NUMBERED_COLOR);
     });
 });

@@ -2,10 +2,14 @@
 
 import { type RtePlugin, definePlugin } from '@frontify/fondue/rich-text-editor';
 import {
+    alignContent,
+    alignPlugin,
     bulletListContent,
     bulletListPlugin,
     checkListContent,
     checkListPlugin,
+    codeContent,
+    codePlugin,
     fontColorContent,
     fontColorPlugin,
     numberedListContent,
@@ -18,7 +22,15 @@ import {
 
 import { bulletListLook, numberedListLook } from './looks';
 
-type ViewContentType = 'fontColor' | 'subscript' | 'superscript' | 'bulletList' | 'numberedList' | 'checkList';
+type ViewContentType =
+    | 'fontColor'
+    | 'subscript'
+    | 'superscript'
+    | 'bulletList'
+    | 'numberedList'
+    | 'checkList'
+    | 'align'
+    | 'code';
 
 type ViewContentBody = NonNullable<RtePlugin['content']>;
 
@@ -34,6 +46,8 @@ const VIEW_CONTENT: readonly ViewContent[] = [
     { type: 'bulletList', id: bulletListPlugin().id, content: bulletListContent({ look: bulletListLook }) },
     { type: 'numberedList', id: numberedListPlugin().id, content: numberedListContent({ look: numberedListLook }) },
     { type: 'checkList', id: checkListPlugin().id, content: checkListContent },
+    { type: 'align', id: alignPlugin().id, content: alignContent },
+    { type: 'code', id: codePlugin().id, content: codeContent },
 ];
 
 const findHostListItem = (plugins: readonly RtePlugin[]): ListItemBlock | undefined =>
@@ -51,7 +65,11 @@ const withHostListItem = (content: ViewContentBody, listItem: ListItemBlock | un
 /** The plugins a stored value is drawn with in view mode: the set's own, then the content it does not declare. */
 export const withViewContent = (plugins: readonly RtePlugin[]): readonly RtePlugin[] => {
     const declaredTypes = new Set(
-        plugins.flatMap(({ content }) => [...Object.keys(content?.blocks ?? {}), ...Object.keys(content?.marks ?? {})]),
+        plugins.flatMap(({ content }) => [
+            ...Object.keys(content?.blocks ?? {}),
+            ...Object.keys(content?.marks ?? {}),
+            ...Object.keys(content?.blockAttributes ?? {}),
+        ]),
     );
     const hostListItem = findHostListItem(plugins);
     const added = VIEW_CONTENT.filter(({ type }) => !declaredTypes.has(type)).map(({ id, content }) =>

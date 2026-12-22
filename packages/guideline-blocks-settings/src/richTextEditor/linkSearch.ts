@@ -46,22 +46,19 @@ const parseLinkDestinations = (value: unknown): LinkDestination[] => {
 
 export const createLinkSearch = (appBridge: AppBridgeBlock): LinkSearch | undefined => {
     const bridge = getLinkDestinationsBridge(appBridge);
+    const api = bridge.api;
 
-    if (typeof bridge.api !== 'function') {
+    if (typeof api !== 'function') {
         return undefined;
     }
 
     return async (query, signal) => {
         signal.throwIfAborted();
 
-        if (typeof bridge.api !== 'function') {
-            return [];
-        }
-
         let response: unknown;
 
         try {
-            response = await bridge.api({ name: GET_LINK_DESTINATIONS_API_NAME, payload: { query } });
+            response = await api.call(bridge, { name: GET_LINK_DESTINATIONS_API_NAME, payload: { query } });
         } catch (error) {
             signal.throwIfAborted();
             throw error;

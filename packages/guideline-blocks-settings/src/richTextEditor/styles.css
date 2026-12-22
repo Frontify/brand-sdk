@@ -46,3 +46,90 @@
 .rte-document__document .rte-checkList__label p {
     color: var(--rte-body-color, inherit);
 }
+
+/* Legacy links took the text colour around them unless the theme set one. */
+.rte-document__document .rte-link__link {
+    color: var(--rte-link-color, inherit);
+}
+
+/* Legacy buttons keep 10px above and below. */
+.rte-document__document.rte-document__document
+    :is(.rte-link__buttonPrimary, .rte-link__buttonSecondary, .rte-link__buttonTertiary) {
+    margin-block: 10px;
+}
+
+/* The outermost list starts one marker box further in; deeper levels reuse the level looks. */
+.rte-document__document.rte-document__document.rte-document__document
+    > :is(.rte-list__bulletList, .rte-list__numberedList) {
+    padding-inline-start: 1lh;
+    font-size: var(--rte-body-font-size, inherit);
+    line-height: var(--rte-body-line-height, inherit);
+}
+
+/* Legacy put an item's margin after its nested list, not before it. */
+.rte-document__document .rte-list__item > p:has(+ :is(ul, ol)) {
+    margin-block-end: 0;
+}
+
+.rte-document__document .rte-list__item > :is(ul, ol):last-child {
+    padding-block-end: var(--rte-body-margin-bottom, 0);
+}
+
+.rte-document__document.rte-document__document.rte-document__document
+    > :is(.rte-list__bulletList, .rte-list__numberedList):has(> .rte-list__item:last-child > :is(ul, ol)) {
+    margin-block-end: 0;
+}
+
+/* The legacy to-do row: a 16px box at the start, 6px before the text, 8px below, 24px per level. */
+.rte-document__document.rte-document__document.rte-document__document > .rte-checkList__checkList {
+    margin-block-end: 0;
+}
+
+.rte-document__document.rte-document__document.rte-document__document
+    .rte-checkList__item.rte-checkList__item.rte-checkList__item {
+    gap: 6px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    font-size: var(--rte-body-font-size, inherit);
+    line-height: var(--rte-body-line-height, inherit);
+}
+
+.rte-document__document.rte-document__document.rte-document__document
+    .rte-checkList__item.rte-checkList__item.rte-checkList__item
+    > .rte-checkList__checkbox {
+    margin: 0;
+    margin-block-start: calc((1lh - 16px) / 2);
+    font: inherit;
+}
+
+.rte-document__document.rte-document__document.rte-document__document
+    .rte-checkList__item.rte-checkList__item.rte-checkList__item
+    > .rte-checkList__label {
+    flex: 1;
+}
+
+.rte-document__document.rte-document__document.rte-document__document .rte-checkList__item > .rte-checkList__label > p {
+    margin-block: 0;
+    padding-block-end: 8px;
+}
+
+.rte-document__document .rte-checkList__label > .rte-checkList__checkList {
+    margin-inline-start: 2px;
+}
+
+/* View mode only: no column break line, and empty lines keep their height as in legacy. */
+.rich-text-view .rte-document__document.rte-document__document.rte-document__document > .rte-columnBreak__break {
+    border-top: 0;
+    margin-block: 0;
+}
+
+.rich-text-view .rte-document__document:empty {
+    min-height: 1lh;
+    margin-block-end: var(--rte-body-margin-bottom, 0);
+    font-size: var(--rte-body-font-size, inherit);
+    line-height: var(--rte-body-line-height, inherit);
+}
+
+.rich-text-view .rte-document__document p:empty {
+    min-height: 1lh;
+}

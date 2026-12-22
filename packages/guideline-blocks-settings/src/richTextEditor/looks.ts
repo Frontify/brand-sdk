@@ -23,6 +23,8 @@ const NUMBERED_MARKER_FALLBACKS = ['decimal', 'lower-alpha', 'lower-roman'] as c
 const LEGACY_LIST_ROOM = '25px';
 // Half the line box of the list item, which styles.css sets to the body text style.
 const MARKER_HALF_BOX = '0.5lh';
+// Each level starts inside its parent's text, so it takes one marker box less than the legacy room.
+const LEGACY_LIST_INDENT = `calc(${LEGACY_LIST_ROOM} - ${MARKER_HALF_BOX})`;
 
 const textLook = (key: string): TextLook => ({
     fontFamily: themeVariable(key, 'font-family'),
@@ -74,15 +76,6 @@ const buttonLook = (key: string): ButtonLook => ({
     },
 });
 
-// A nested list already starts at its parent's text, one marker box further in than legacy.
-const legacyListIndent = (level: number): string => {
-    if (level === 1) {
-        return `calc(${LEGACY_LIST_ROOM} + ${MARKER_HALF_BOX})`;
-    }
-
-    return `calc(${LEGACY_LIST_ROOM} - ${MARKER_HALF_BOX})`;
-};
-
 const bulletLevelLook = (level: number): BulletLevelLook => {
     const key = `list-bullet${level}`;
 
@@ -90,7 +83,7 @@ const bulletLevelLook = (level: number): BulletLevelLook => {
         marker: themeVariable(key, 'shape', BULLET_MARKER_FALLBACK),
         color: themeVariable(key, 'color', CURRENT_COLOR),
         size: themeVariable(key, 'size', BULLET_SIZE_FALLBACK),
-        indent: legacyListIndent(level),
+        indent: LEGACY_LIST_INDENT,
         gap: MARKER_HALF_BOX,
     };
 };
@@ -101,7 +94,7 @@ const numberedLevelLook = (level: number, markerFallback: string): NumberedLevel
     return {
         marker: themeVariable(key, 'counter-type', markerFallback),
         color: themeVariable(key, 'color', CURRENT_COLOR),
-        indent: legacyListIndent(level),
+        indent: LEGACY_LIST_INDENT,
         gap: MARKER_HALF_BOX,
     };
 };
