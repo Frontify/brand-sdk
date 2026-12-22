@@ -166,6 +166,7 @@
 .rich-text-view .rte-document__document.rte-document__document.rte-document__document > * {
     --rte-block-gap: 0;
 }
+
 /* Legacy drew inline code as a span. This also outranks a page's own `code` element styles. */
 .rte-document__document code.rte-code__code {
     display: inline;
@@ -175,5 +176,14 @@
     background: var(--color-container-secondary-default);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
     font-size: 85%;
+    font-weight: inherit;
+    font-style: inherit;
+    font-variation-settings: inherit;
     white-space: inherit;
+}
+
+/* A guideline page styles bare `h3` elements. Legacy set the theme's heading style inline, so it won. */
+.rte-document__document .rte-textStyle__heading3 {
+    font-size: var(--rte-heading3-font-size, inherit);
+    font-weight: var(--rte-heading3-font-weight, inherit);
 }
