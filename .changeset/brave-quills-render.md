@@ -27,6 +27,7 @@ Behaviour changes:
 - A list item or to-do with a text style, such as a heading, keeps the style in storage and draws as plain text for now.
 - A column break as the first block, or two in a row, cannot be saved yet: the field shows an error and keeps the text on screen, and leaving edit mode drops the unsaved edits.
 - A link with a scheme the link dialog rejects, such as `slack://` or `ftp://`, shows as plain text, and the first edit drops its address.
+- A web link that carries a login, such as `https://user@host`, and an address containing `"`, `<` or `>` are dropped the same way.
 - A text colour that is not hex or rgb, such as `red` or a CSS variable, is not drawn, and the first edit drops it.
 - A value over the legacy limits (5 MB, 50,000 nodes, 1,000,000 characters in one text) opens as plain text, and the first edit saves it without formatting. One text over 1,000,000 characters cannot be saved until it is shortened.
 - A new value from the parent replaces the editor's text only when nothing is unsaved. Once the author has typed, a value the editor saved itself (the last 20) no longer replaces it, because a late hand-back and an outside change look the same.

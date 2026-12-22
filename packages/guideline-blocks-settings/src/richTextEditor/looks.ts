@@ -21,10 +21,13 @@ const BULLET_SIZE_FALLBACK = '1em';
 const NUMBERED_MARKER_FALLBACKS = ['decimal', 'lower-alpha', 'lower-roman'] as const;
 // The legacy list's 15px margin and 10px padding.
 const LEGACY_LIST_ROOM = '25px';
-// Half the line box of the list item, which styles.css sets to the body text style.
-const MARKER_HALF_BOX = '0.5lh';
-// Each level starts inside its parent's text, so it takes one marker box less than the legacy room.
-const LEGACY_LIST_INDENT = `calc(${LEGACY_LIST_ROOM} - ${MARKER_HALF_BOX})`;
+// Legacy centres each marker in a box one line high before the text. A native marker ends one gap before
+// the text, so the gap is half that box less half the marker's width. Widths are those of "•" and "1. ".
+const BULLET_GAP = 'calc(0.5lh - 0.175em)';
+const NUMBERED_GAP = 'max(0px, calc(0.5lh - 0.7em))';
+// Each level starts inside its parent's text, so indent and gap together take the legacy room.
+const BULLET_INDENT = `calc(${LEGACY_LIST_ROOM} - ${BULLET_GAP})`;
+const NUMBERED_INDENT = `calc(${LEGACY_LIST_ROOM} - ${NUMBERED_GAP})`;
 
 const textLook = (key: string): TextLook => ({
     fontFamily: themeVariable(key, 'font-family'),
@@ -83,8 +86,8 @@ const bulletLevelLook = (level: number): BulletLevelLook => {
         marker: themeVariable(key, 'shape', BULLET_MARKER_FALLBACK),
         color: themeVariable(key, 'color', CURRENT_COLOR),
         size: themeVariable(key, 'size', BULLET_SIZE_FALLBACK),
-        indent: LEGACY_LIST_INDENT,
-        gap: MARKER_HALF_BOX,
+        indent: BULLET_INDENT,
+        gap: BULLET_GAP,
     };
 };
 
@@ -94,8 +97,8 @@ const numberedLevelLook = (level: number, markerFallback: string): NumberedLevel
     return {
         marker: themeVariable(key, 'counter-type', markerFallback),
         color: themeVariable(key, 'color', CURRENT_COLOR),
-        indent: LEGACY_LIST_INDENT,
-        gap: MARKER_HALF_BOX,
+        indent: NUMBERED_INDENT,
+        gap: NUMBERED_GAP,
     };
 };
 

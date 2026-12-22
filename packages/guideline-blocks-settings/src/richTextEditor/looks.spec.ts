@@ -36,17 +36,17 @@ describe('bulletListLook', () => {
     });
 
     it('should give the first level the same room from the body line box as a nested level', () => {
-        expect(bulletListLook[0]?.indent).toBe('calc(25px - 0.5lh)');
-        expect(bulletListLook[0]?.gap).toBe('0.5lh');
+        expect(bulletListLook[0]?.indent).toBe('calc(25px - calc(0.5lh - 0.175em))');
+        expect(bulletListLook[0]?.gap).toBe('calc(0.5lh - 0.175em)');
     });
 
     it('should give a nested level the legacy room from its parent item from the body line box', () => {
-        expect(bulletListLook[1]?.indent).toBe('calc(25px - 0.5lh)');
+        expect(bulletListLook[1]?.indent).toBe('calc(25px - calc(0.5lh - 0.175em))');
     });
 
     it('should give the third level the same nested room and gap as the first', () => {
-        expect(bulletListLook[2]?.indent).toBe('calc(25px - 0.5lh)');
-        expect(bulletListLook[2]?.gap).toBe('0.5lh');
+        expect(bulletListLook[2]?.indent).toBe('calc(25px - calc(0.5lh - 0.175em))');
+        expect(bulletListLook[2]?.gap).toBe('calc(0.5lh - 0.175em)');
     });
 });
 
@@ -58,16 +58,16 @@ describe('numberedListLook', () => {
     });
 
     it('should give the first level the same room from the body line box as a nested level', () => {
-        expect(numberedListLook[0]?.indent).toBe('calc(25px - 0.5lh)');
-        expect(numberedListLook[0]?.gap).toBe('0.5lh');
+        expect(numberedListLook[0]?.indent).toBe('calc(25px - max(0px, calc(0.5lh - 0.7em)))');
+        expect(numberedListLook[0]?.gap).toBe('max(0px, calc(0.5lh - 0.7em))');
     });
 
     it('should give a nested level the legacy room from its parent item from the body line box', () => {
-        expect(numberedListLook[1]?.indent).toBe('calc(25px - 0.5lh)');
+        expect(numberedListLook[1]?.indent).toBe('calc(25px - max(0px, calc(0.5lh - 0.7em)))');
     });
 
     it('should give the third level the same nested room and gap as the first', () => {
-        expect(numberedListLook[2]?.indent).toBe('calc(25px - 0.5lh)');
-        expect(numberedListLook[2]?.gap).toBe('0.5lh');
+        expect(numberedListLook[2]?.indent).toBe('calc(25px - max(0px, calc(0.5lh - 0.7em)))');
+        expect(numberedListLook[2]?.gap).toBe('max(0px, calc(0.5lh - 0.7em))');
     });
 });
