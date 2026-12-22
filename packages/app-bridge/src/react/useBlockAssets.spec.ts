@@ -78,7 +78,7 @@ describe('useBlockAssets hook', () => {
 
         const call = appBridgeStub.deleteAssetIdsFromBlockAssetKey.getCall(0);
         await waitFor(() => {
-            expect(call.firstArg).toEqual('key');
+            expect(call.firstArg).toBe('key');
             expect(call.lastArg).toEqual([1]);
             expect(result.current.blockAssets).toStrictEqual({ key: [] });
         });
@@ -125,7 +125,7 @@ describe('useBlockAssets hook', () => {
 
         const call = appBridgeStub.addAssetIdsToBlockAssetKey.getCall(0);
         await waitFor(() => {
-            expect(call.firstArg).toEqual('key');
+            expect(call.firstArg).toBe('key');
             expect(call.lastArg).toEqual([2]);
             expect(result.current.blockAssets.key.map(({ id }) => id)).toEqual([1, 2]);
         });

@@ -67,12 +67,15 @@ describe('useAssetBulkDownload', () => {
         appBridgeStub.api = sinon.stub<Parameters<AppBridgeBlock['api']>>().returns(download.promise);
         const { result } = renderHook(() => useAssetBulkDownload(appBridgeStub));
 
-        startBulkDownload(result.current.generateBulkDownload);
+        const pendingDownload = startBulkDownload(result.current.generateBulkDownload);
 
         expect(result.current.status).toBe(AssetBulkDownloadState.Pending);
         expect(result.current.downloadUrl).toBeNull();
 
-        await act(async () => download.resolve({ downloadUrl: 'ready-url' }));
+        await act(async () => {
+            download.resolve({ downloadUrl: 'ready-url' });
+            await pendingDownload;
+        });
     });
 
     it('should set the download url and status to ready once the download is ready', async () => {
@@ -114,18 +117,22 @@ describe('useAssetBulkDownload', () => {
         expect(result.current.status).toBe(AssetBulkDownloadState.Ready);
     });
 
-    it('should abort the download when the component unmounts', () => {
+    it('should abort the download when the component unmounts', async () => {
         const appBridgeStub = getAppBridgeBlockStub();
-        appBridgeStub.api = sinon.stub<Parameters<AppBridgeBlock['api']>>().returns(createDeferredDownload().promise);
+        const download = createDeferredDownload();
+        appBridgeStub.api = sinon.stub<Parameters<AppBridgeBlock['api']>>().returns(download.promise);
         const { result, unmount } = renderHook(() => useAssetBulkDownload(appBridgeStub));
 
-        startBulkDownload(result.current.generateBulkDownload);
+        const pendingDownload = startBulkDownload(result.current.generateBulkDownload);
         const signal = getSignalOfCall(appBridgeStub.api, 0);
         expect(signal.aborted).toBe(false);
 
         unmount();
 
         expect(signal.aborted).toBe(true);
+
+        download.resolve({ downloadUrl: 'ignored-url' });
+        await pendingDownload;
     });
 
     it('should abort the previous download and ignore its result when a new one starts', async () => {
@@ -139,13 +146,16 @@ describe('useAssetBulkDownload', () => {
             .resolves({ downloadUrl: 'second-url' });
         const { result } = renderHook(() => useAssetBulkDownload(appBridgeStub));
 
-        startBulkDownload(result.current.generateBulkDownload);
+        const firstPendingDownload = startBulkDownload(result.current.generateBulkDownload);
         await act(() => result.current.generateBulkDownload());
 
         expect(getSignalOfCall(appBridgeStub.api, 0).aborted).toBe(true);
         expect(result.current.downloadUrl).toBe('second-url');
 
-        await act(async () => firstDownload.resolve({ downloadUrl: 'first-url' }));
+        await act(async () => {
+            firstDownload.resolve({ downloadUrl: 'first-url' });
+            await firstPendingDownload;
+        });
 
         await waitFor(() => {
             expect(result.current.downloadUrl).toBe('second-url');
