@@ -1,5 +1,15 @@
 # @frontify/app-bridge
 
+## 4.0.1
+
+### Patch Changes
+
+- [#1851](https://github.com/Frontify/brand-sdk/pull/1851) [`501ac4b`](https://github.com/Frontify/brand-sdk/commit/501ac4bbf6fab9f2d753af6e93cd221ea24b59b2) Thanks [@ragi96](https://github.com/ragi96)! - fix: log failed chooser and viewer commands, and read block assets straight from the context
+  
+  `useAssetChooser`, `useTemplateChooser` and `useAssetViewer` now log a failed `dispatch` with `console.error` instead of leaving an unhandled promise rejection. `useBlockAssets` returns the assets object of `appBridge.context('assets')` itself, and the same empty object on every render when the host provides none.
+
+- [#1854](https://github.com/Frontify/brand-sdk/pull/1854) [`353d5e3`](https://github.com/Frontify/brand-sdk/commit/353d5e361b1cb1e6736354e34cd92d10dab652da) Thanks [@ragi96](https://github.com/ragi96)! - fix(useAssetViewer): return the same `open` function on every render, so it can be used as a hook dependency without re-running the effect
+
 ## 4.0.0
 
 ### Major Changes
