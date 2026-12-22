@@ -76,9 +76,17 @@
     padding-block-end: var(--rte-body-margin-bottom, 0);
 }
 
+/* A theme writes a zero margin as `0`, which `calc()` rejects. A registered length turns it into `0px`. */
+@property --rte-list-end-margin {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
 .rte-document__document.rte-document__document.rte-document__document
     > :is(.rte-list__bulletList, .rte-list__numberedList):has(> .rte-list__item:last-child > :is(ul, ol)) {
-    margin-block-end: max(0px, calc(10px - var(--rte-body-margin-bottom, 0px)));
+    --rte-list-end-margin: var(--rte-body-margin-bottom, 0px);
+    margin-block-end: max(0px, calc(10px - var(--rte-list-end-margin)));
 }
 
 /* The legacy to-do row: a 16px box at the start, 6px before the text, 8px below, 24px per level. */
