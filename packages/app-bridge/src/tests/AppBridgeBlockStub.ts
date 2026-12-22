@@ -205,6 +205,7 @@ export const getAppBridgeBlockStub = ({
                 }
                 case 'getLinkDestinations': {
                     const query = args.payload.query.trim().toLowerCase();
+
                     if (query === '') {
                         return Promise.resolve([]);
                     }

@@ -217,8 +217,10 @@ describe('getAppBridgeBlockStub', () => {
         const appBridge = getAppBridgeBlockStub();
 
         const response = await appBridge.api(getLinkDestinations({ query: 'brand' }));
+        const paddedResponse = await appBridge.api(getLinkDestinations({ query: '  brand ' }));
 
         expect(response.map(({ title }) => title)).toStrictEqual(['Brand Guidelines', 'Brand Colors']);
+        expect(paddedResponse.map(({ title }) => title)).toStrictEqual(['Brand Guidelines', 'Brand Colors']);
     });
 
     it('should resolve getLinkDestinations with an empty list for an empty or whitespace-only query', async () => {
