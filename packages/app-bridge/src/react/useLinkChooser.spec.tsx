@@ -2,7 +2,7 @@
 
 import { cleanup, render } from '@testing-library/react';
 import sinon from 'sinon';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, it } from 'vitest';
 
 import { type AppBridgeBlock } from '../AppBridgeBlock';
 import { withAppBridgeBlockStubs } from '../tests/withAppBridgeBlockStubs';
@@ -55,7 +55,7 @@ describe('useLinkChooser hook', () => {
         const { getByTestId } = render(<BlockWithStubs />);
         const openLinkChooserButton = getByTestId(OPEN_LINK_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         openLinkChooserButton.click();
-        expect(appBridge.dispatch.calledWith(sinon.match.has('name', 'openLinkChooser'))).toBe(true);
+        sinon.assert.calledWith(appBridge.dispatch, sinon.match.has('name', 'openLinkChooser'));
     });
 
     it('should close the link chooser', () => {
@@ -63,7 +63,7 @@ describe('useLinkChooser hook', () => {
         const { getByTestId } = render(<BlockWithStubs />);
         const closeLinkChooserButton = getByTestId(CLOSE_LINK_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         closeLinkChooserButton.click();
-        expect(appBridge.dispatch.calledWith(sinon.match.has('name', 'closeLinkChooser'))).toBe(true);
+        sinon.assert.calledWith(appBridge.dispatch, sinon.match.has('name', 'closeLinkChooser'));
     });
 
     it('should call the onLinkChosen callback when a link is chosen', () => {
@@ -72,7 +72,7 @@ describe('useLinkChooser hook', () => {
         const { getByTestId } = render(<BlockWithStubs onLinkChosen={onLinkChosen} />);
         const openLinkChooserButton = getByTestId(OPEN_LINK_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         openLinkChooserButton.click();
-        expect(onLinkChosen.calledWith('https://example.com')).toBe(true);
+        sinon.assert.calledWith(onLinkChosen, 'https://example.com');
     });
 
     it('should unsubscribe if link chooser gets opened and closed', () => {
@@ -83,7 +83,7 @@ describe('useLinkChooser hook', () => {
         openLinkChooserButton.click();
         const closeLinkChooserButton = getByTestId(CLOSE_LINK_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         closeLinkChooserButton.click();
-        expect(unsubscribeSpy.calledOnce).toBe(true);
+        sinon.assert.calledOnce(unsubscribeSpy);
     });
 
     it('should unsubscribe the previous subscription if opened again without closing', () => {
@@ -93,7 +93,7 @@ describe('useLinkChooser hook', () => {
         const openLinkChooserButton = getByTestId(OPEN_LINK_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         openLinkChooserButton.click();
         openLinkChooserButton.click();
-        expect(unsubscribeSpy.calledOnce).toBe(true);
+        sinon.assert.calledOnce(unsubscribeSpy);
     });
 
     it('should unsubscribe the previous subscription if opened again after a re-render without closing', () => {
@@ -104,7 +104,7 @@ describe('useLinkChooser hook', () => {
         openLinkChooserButton.click();
         rerender(<BlockWithStubs onLinkChosen={sinon.spy()} />);
         openLinkChooserButton.click();
-        expect(unsubscribeSpy.calledOnce).toBe(true);
+        sinon.assert.calledOnce(unsubscribeSpy);
     });
 
     it('should unsubscribe a still-open subscription on unmount', () => {
@@ -114,6 +114,6 @@ describe('useLinkChooser hook', () => {
         const openLinkChooserButton = getByTestId(OPEN_LINK_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         openLinkChooserButton.click();
         unmount();
-        expect(unsubscribeSpy.calledOnce).toBe(true);
+        sinon.assert.calledOnce(unsubscribeSpy);
     });
 });
