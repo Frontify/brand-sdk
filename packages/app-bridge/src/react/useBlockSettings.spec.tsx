@@ -52,21 +52,27 @@ const Block = ({ appBridge }: { appBridge: AppBridgeBlock }): ReactElement => {
         <div data-test-id={`block-${appBridge.context('blockId').get()}`}>
             <div data-test-id={BLOCK_SETTINGS_DIV_ID}>{JSON.stringify(blockSettings)}</div>
             <button
-                onClick={() => updateBlockSettings(NEW_SETTINGS)}
+                onClick={() => {
+                    updateBlockSettings(NEW_SETTINGS).catch(console.error);
+                }}
                 data-test-id={SET_BLOCK_SETTING_BUTTON}
                 type="button"
             >
                 Update block setting
             </button>
             <button
-                onClick={() => updateBlockSettings(NEW_SETTINGS_NULL)}
+                onClick={() => {
+                    updateBlockSettings(NEW_SETTINGS_NULL).catch(console.error);
+                }}
                 data-test-id={SET_BLOCK_SETTING_NULL_BUTTON}
                 type="button"
             >
                 Update block setting to null
             </button>
             <button
-                onClick={() => updateBlockSettings(NEW_SETTINGS_UNDEFINED)}
+                onClick={() => {
+                    updateBlockSettings(NEW_SETTINGS_UNDEFINED).catch(console.error);
+                }}
                 data-test-id={SET_BLOCK_SETTING_UNDEFINED_BUTTON}
                 type="button"
             >

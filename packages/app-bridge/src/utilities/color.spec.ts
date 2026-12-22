@@ -23,7 +23,7 @@ describe('Color', () => {
         it.each(['', 'color', '   rgb', 'rgb    ', '   rgb   ', 'rgba(,,, 0.6)', 'rgba(1.1,2.2,3.3,0.6)'])(
             'throw error on wrong string',
             (input) => {
-                expect(() => rgbStringToRgbObject(input)).toThrowError();
+                expect(() => rgbStringToRgbObject(input)).toThrow();
             },
         );
     });

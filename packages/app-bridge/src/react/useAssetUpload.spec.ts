@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type CreateAssetsPayload, type CreateAssetsResponse } from '../registries';
 import { AssetDummy, getAppBridgeBlockStub } from '../tests';
 
-import { useAssetUpload } from './useAssetUpload';
+import { type UseAssetUploadParameters, useAssetUpload } from './useAssetUpload';
 
 const firstFile = new File(['abc'], 'first.png');
 const secondFile = new File(['defgh'], 'second.pdf');
@@ -62,8 +62,8 @@ describe('useAssetUpload hook', () => {
 
     it('should report the progress of each file and of all files', async () => {
         const appBridge = getAppBridgeBlockStub();
-        const onUploadProgress = vi.fn();
-        const onUploadProgressAll = vi.fn();
+        const onUploadProgress = vi.fn<NonNullable<UseAssetUploadParameters['onUploadProgress']>>();
+        const onUploadProgressAll = vi.fn<NonNullable<UseAssetUploadParameters['onUploadProgressAll']>>();
         const { result } = renderHook(() => useAssetUpload(appBridge, { onUploadProgress, onUploadProgressAll }));
 
         act(() => {
