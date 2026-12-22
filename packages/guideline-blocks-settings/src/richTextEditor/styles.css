@@ -44,7 +44,7 @@
 }
 
 .rte-document__document .rte-checkList__label p {
-    color: var(--rte-body-color, inherit);
+    color: inherit;
 }
 
 /* Legacy links took the text colour around them unless the theme set one. */
