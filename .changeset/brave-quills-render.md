@@ -29,7 +29,7 @@ Behaviour changes:
 - A link with a scheme the link dialog rejects, such as `slack://` or `ftp://`, shows as plain text, and the first edit drops its address.
 - A text colour that is not hex or rgb, such as `red` or a CSS variable, is not drawn, and the first edit drops it.
 - A value over the legacy limits (5 MB, 50,000 nodes, 1,000,000 characters in one text) opens as plain text, and the first edit saves it without formatting. One text over 1,000,000 characters cannot be saved until it is shortened.
-- A new value from the parent replaces the editor's text only when nothing is unsaved. A value the editor saved itself never replaces it, because a late hand-back and an outside change look the same.
-- So while editing, an outside change back to a text the editor saved earlier does not show; it shows once edit mode is entered again. The editor remembers its last 20 saved values.
+- A new value from the parent replaces the editor's text only when nothing is unsaved. Once the author has typed, a value the editor saved itself (the last 20) no longer replaces it, because a late hand-back and an outside change look the same.
+- So while editing, an outside change back to a text the editor saved earlier may not show, and the next edit overwrites it; it shows once edit mode is entered again.
 
 Requires `@frontify/fondue` `^14.0.0-rc.11`.

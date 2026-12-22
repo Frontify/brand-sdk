@@ -128,6 +128,7 @@ const EditableRichText = ({
     // The value the parent is known to hold, or undefined when it holds one this editor did not save.
     const [savedValue, setSavedValue] = useState<string | undefined>(value);
     const [saveState, setSaveState] = useState<SaveState>('saved');
+    const [hasTyped, setHasTyped] = useState(false);
     const editorId = useId();
     const messageId = useId();
     const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -161,10 +162,13 @@ const EditableRichText = ({
     if (renderedValue !== value) {
         setRenderedValue(value);
 
-        // A parent may hand any sent value back late or twice, and typed text wins.
-        if (!holdsUnsavedEdit(saveState) && !isSentValue(sentValues, value)) {
+        // After typing, a sent value coming back is a late hand-back that must not erase the typed text.
+        const isOwnEcho = hasTyped && isSentValue(sentValues, value);
+
+        if (!holdsUnsavedEdit(saveState) && !isOwnEcho) {
             setEditorDocument(stored.document);
             setSavedValue(value);
+            setHasTyped(false);
         } else if (value !== savedValue) {
             // The parent holds something other than the last save, so the next edit is sent even when it matches that save.
             setSavedValue(undefined);
@@ -235,6 +239,7 @@ const EditableRichText = ({
             saveState: 'unsaved',
         });
         setEditorDocument(editedDocument);
+        setHasTyped(true);
 
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = setTimeout(() => {

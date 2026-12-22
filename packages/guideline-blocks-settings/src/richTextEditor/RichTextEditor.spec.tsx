@@ -1161,6 +1161,78 @@ describe('RichTextEditor', () => {
         expect(reopened).toHaveTextContent(/^first more$/);
     });
 
+    it('should show a sent value the parent hands back without typing after re-entering edit mode', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'first');
+        rerender(<RichTextEditor isEditing={false} value={PARAGRAPH} onTextChange={onTextChange} />);
+        const [sentFirst] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const reopened = await findEditable();
+
+        expect(reopened).toHaveTextContent(/^Hello there!$/);
+
+        rerender(<RichTextEditor isEditing value={sentFirst} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+
+        expect(reopened).toHaveTextContent(/^first$/);
+
+        await typeInto(reopened, 'first more');
+        await blur(reopened);
+
+        expect(onTextChange).toHaveBeenLastCalledWith(expect.stringContaining('first more'));
+    });
+
+    it('should show an earlier sent value the parent returns to after an outside change when nothing was typed since', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const outsideValue = JSON.stringify([{ type: 'p', children: [{ text: 'deutsch' }] }]);
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'english');
+        await blur(editable);
+        const [sentEnglish] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={outsideValue} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+
+        expect(editable).toHaveTextContent(/^deutsch$/);
+
+        rerender(<RichTextEditor isEditing value={sentEnglish} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+
+        expect(editable).toHaveTextContent(/^english$/);
+    });
+
+    it('should send the last saved text again when it is typed back after an outside value replaced the text', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const outsideValue = JSON.stringify([{ type: 'p', children: [{ text: 'OUT' }] }]);
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'A');
+        await blur(editable);
+        const [sentA] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={outsideValue} onTextChange={onTextChange} />);
+        await typeInto(editable, 'AB');
+        await typeInto(editable, 'A');
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenCalledTimes(2);
+        expect(onTextChange).toHaveBeenLastCalledWith(sentA);
+    });
+
     it('should keep the first of the last 20 saved values as one the parent may hand back', async () => {
         const onTextChange = vi.fn<(value: string) => void>();
         const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
