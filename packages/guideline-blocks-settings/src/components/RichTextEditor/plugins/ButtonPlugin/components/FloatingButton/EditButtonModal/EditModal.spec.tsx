@@ -39,7 +39,7 @@ describe('EditModal', () => {
         const { getByTestId } = render(<EditModal />);
 
         expect(getByTestId(URL_ID).hasAttribute('href')).toBe(false);
-        expect(getByTestId(URL_ID).innerText).toBe('javascript:alert(1)');
+        expect(getByTestId(URL_ID).textContent).toBe('javascript:alert(1)');
 
         store.url = 'https://frontify.com';
     });
