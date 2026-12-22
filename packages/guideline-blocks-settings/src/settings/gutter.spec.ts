@@ -54,7 +54,7 @@ describe('getGutterSettings', () => {
         expect(gutterSettings.on?.[0]).toHaveProperty('id', 'Custom_ID');
     });
 
-    it('should return gutter settings with custom spacing custom id', () => {
+    it('should return gutter settings with custom default spacing choice', () => {
         const gutterSettings = getGutterSettings({ defaultValueChoices: GutterSpacing.L }) as SwitchBlock;
 
         expect(gutterSettings.off?.[0]).toHaveProperty('defaultValue', GutterSpacing.L);

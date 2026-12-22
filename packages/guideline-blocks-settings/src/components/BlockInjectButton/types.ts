@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type FileType } from '@frontify/app-bridge';
+import { type JSX } from 'react';
 
 export type BlockInjectButtonProps = {
     isLoading?: boolean;

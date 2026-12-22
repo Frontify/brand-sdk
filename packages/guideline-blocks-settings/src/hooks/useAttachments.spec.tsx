@@ -74,7 +74,7 @@ describe('useAttachments', () => {
 
 describe('useAttachmentsContext', () => {
     it('should throw an error when not a child of a provider', () => {
-        expect(() => renderHook(() => useAttachmentsContext())).toThrowError();
+        expect(() => renderHook(() => useAttachmentsContext())).toThrow();
     });
 
     it('should return correct info', async () => {
@@ -94,6 +94,29 @@ describe('useAttachmentsContext', () => {
         await waitFor(() => {
             expect(result.current.attachments).toHaveLength(1);
         });
+    });
+
+    it('should return the same context value after a rerender', async () => {
+        const appBridgeStub = getAppBridgeBlockStub({
+            blockId: 1,
+            blockAssets: { [MOCK_SETTINGS_ID]: [AssetDummy.with(1)] },
+        });
+        const { result, rerender } = renderHook(useAttachmentsContext, {
+            wrapper: ({ children }) => (
+                <AttachmentsProvider appBridge={appBridgeStub} assetId={MOCK_SETTINGS_ID}>
+                    {children}
+                </AttachmentsProvider>
+            ),
+        });
+
+        await waitFor(() => {
+            expect(result.current.attachments).toHaveLength(1);
+        });
+        const contextValue = result.current;
+
+        rerender();
+
+        expect(result.current).toBe(contextValue);
     });
 });
 

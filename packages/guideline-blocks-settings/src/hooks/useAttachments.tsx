@@ -1,61 +1,55 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type AppBridgeBlock, type Asset, useBlockAssets } from '@frontify/app-bridge';
-import { type ReactNode, createContext, useContext } from 'react';
+import { type ReactNode, createContext, useContext, useMemo } from 'react';
 
 import { type BlockProps } from '../types';
 
 export const useAttachmentOperations = (attachmentKey: string, blockAssetBundle: ReturnType<typeof useBlockAssets>) => {
     const { blockAssets, addAssetIdsToKey, deleteAssetIdsFromKey, updateAssetIdsFromKey } = blockAssetBundle;
-    const attachments = blockAssets?.[attachmentKey] || [];
+    const attachments = useMemo(() => blockAssets?.[attachmentKey] || [], [blockAssets, attachmentKey]);
 
-    const onAttachmentsAdd = async (newAssets: Asset[]) => {
-        await addAssetIdsToKey(
-            attachmentKey,
-            newAssets.map((asset) => asset.id),
-        );
-    };
+    return useMemo(
+        () => ({
+            onAttachmentsAdd: async (newAssets: Asset[]) => {
+                await addAssetIdsToKey(
+                    attachmentKey,
+                    newAssets.map((asset) => asset.id),
+                );
+            },
+            onAttachmentDelete: async (assetToDelete: Asset) => {
+                await deleteAssetIdsFromKey(attachmentKey, [assetToDelete.id]);
+            },
+            onAttachmentReplace: async (attachmentToReplace: Asset, newAsset: Asset) => {
+                const newAssetIds = attachments.map((attachment) =>
+                    attachment.id === attachmentToReplace.id ? newAsset.id : attachment.id,
+                );
 
-    const onAttachmentDelete = async (assetToDelete: Asset) => {
-        await deleteAssetIdsFromKey(attachmentKey, [assetToDelete.id]);
-    };
+                await updateAssetIdsFromKey(attachmentKey, newAssetIds);
+            },
+            onAttachmentsSorted: async (assets: Asset[]) => {
+                const newAssetIds = assets.map((asset) => asset.id);
 
-    const onAttachmentReplace = async (attachmentToReplace: Asset, newAsset: Asset) => {
-        const newAssetIds = attachments.map((attachment) =>
-            attachment.id === attachmentToReplace.id ? newAsset.id : attachment.id,
-        );
-
-        await updateAssetIdsFromKey(attachmentKey, newAssetIds);
-    };
-
-    const onAttachmentsSorted = async (assets: Asset[]) => {
-        const newAssetIds = assets.map((asset) => asset.id);
-
-        await updateAssetIdsFromKey(attachmentKey, newAssetIds);
-    };
-
-    return {
-        onAttachmentsAdd,
-        onAttachmentDelete,
-        onAttachmentReplace,
-        onAttachmentsSorted,
-        attachments,
-    };
+                await updateAssetIdsFromKey(attachmentKey, newAssetIds);
+            },
+            attachments,
+        }),
+        [attachments, attachmentKey, addAssetIdsToKey, deleteAssetIdsFromKey, updateAssetIdsFromKey],
+    );
 };
 
-export const useAttachments = (appBridge: AppBridgeBlock, attachmentKey: string) => {
-    const { onAttachmentsAdd, onAttachmentDelete, onAttachmentReplace, onAttachmentsSorted, attachments } =
-        useAttachmentOperations(attachmentKey, useBlockAssets(appBridge));
+const useAttachmentsContextValue = (
+    appBridge: AppBridgeBlock,
+    attachmentKey: string,
+    blockAssetBundle: ReturnType<typeof useBlockAssets>,
+) => {
+    const attachmentOperations = useAttachmentOperations(attachmentKey, blockAssetBundle);
 
-    return {
-        onAttachmentsAdd,
-        onAttachmentDelete,
-        onAttachmentReplace,
-        onAttachmentsSorted,
-        attachments,
-        appBridge,
-    };
+    return useMemo(() => ({ ...attachmentOperations, appBridge }), [attachmentOperations, appBridge]);
 };
+
+export const useAttachments = (appBridge: AppBridgeBlock, attachmentKey: string) =>
+    useAttachmentsContextValue(appBridge, attachmentKey, useBlockAssets(appBridge));
 
 const AttachmentsContext = createContext<ReturnType<typeof useAttachments> | null>(null);
 AttachmentsContext.displayName = 'AttachmentsContext';
@@ -85,13 +79,9 @@ export const AttachmentOperationsProvider = ({
     assetId: string;
     appBridge: AppBridgeBlock;
 }) => {
-    const attachmentContext = useAttachmentOperations(assetId, blockAssetBundle);
+    const attachmentContext = useAttachmentsContextValue(appBridge, assetId, blockAssetBundle);
 
-    return (
-        <AttachmentsContext.Provider value={{ ...attachmentContext, appBridge }}>
-            {children}
-        </AttachmentsContext.Provider>
-    );
+    return <AttachmentsContext.Provider value={attachmentContext}>{children}</AttachmentsContext.Provider>;
 };
 
 export const useAttachmentsContext = () => {

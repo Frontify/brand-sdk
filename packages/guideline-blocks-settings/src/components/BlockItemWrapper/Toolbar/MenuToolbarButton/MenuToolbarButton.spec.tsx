@@ -5,7 +5,8 @@ import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { MultiFlyoutContextProvider } from '../context/MultiFlyoutContext';
+import { MultiFlyoutContextProvider, type MultiFlyoutContextType } from '../context/MultiFlyoutContext';
+import { applyStateUpdate } from '../specHelpers';
 
 import { MenuToolbarButton } from '.';
 
@@ -23,11 +24,11 @@ describe('MenuToolbarButton', () => {
         const { getByTestId } = render(<MenuToolbarButton items={[]} />);
 
         await userEvent.click(getByTestId(BUTTON_ID));
-        expect(console.error).toBeCalled();
+        expect(console.error).toHaveBeenCalled();
     });
 
     it('should use flyout Id in flyout context', async () => {
-        const setOpenFlyoutIdsStub = vi.fn();
+        const setOpenFlyoutIdsStub = vi.fn<MultiFlyoutContextType['setOpenFlyoutIds']>();
 
         const { getByTestId } = render(
             <MultiFlyoutContextProvider openFlyoutIds={[]} setOpenFlyoutIds={setOpenFlyoutIdsStub}>
@@ -38,12 +39,13 @@ describe('MenuToolbarButton', () => {
         await userEvent.click(getByTestId(BUTTON_ID));
 
         expect(setOpenFlyoutIdsStub).toHaveBeenCalled();
-        const dispatchedStateResult = setOpenFlyoutIdsStub.mock.lastCall?.[0]([]);
+        const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
+        const dispatchedStateResult = applyStateUpdate(update, []);
         expect(dispatchedStateResult).toEqual([TEST_FLYOUT_ID]);
     });
 
     it('should display menu items', () => {
-        const setOpenFlyoutIdsStub = vi.fn();
+        const setOpenFlyoutIdsStub = vi.fn<MultiFlyoutContextType['setOpenFlyoutIds']>();
 
         const { getAllByTestId } = render(
             <MultiFlyoutContextProvider openFlyoutIds={[TEST_FLYOUT_ID]} setOpenFlyoutIds={setOpenFlyoutIdsStub}>

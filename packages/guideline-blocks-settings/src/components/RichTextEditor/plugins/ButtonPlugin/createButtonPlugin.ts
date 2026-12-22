@@ -108,7 +108,7 @@ export type ButtonPluginProps = Omit<PluginProps, 'styles'> & {
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging
 export class ButtonPlugin extends Plugin {
     public styles: CSSProperties = {};
-    private appBridge: AppBridgeBlock;
+    private readonly appBridge: AppBridgeBlock;
     constructor({ styles = BlockButtonStyles, ...props }: ButtonPluginProps) {
         super(BUTTON_PLUGIN, {
             button: ButtonButton,

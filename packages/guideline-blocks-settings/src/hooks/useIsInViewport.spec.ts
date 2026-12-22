@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useIsInViewport } from './useIsInViewport';
 
 const stubs = vi.hoisted(() => ({
-    IntersectionObserver: vi.fn(),
+    IntersectionObserver: vi.fn<(callback: IntersectionObserverCallback) => void>(),
     observe: vi.fn(),
     disconnect: vi.fn(),
 }));
@@ -73,22 +73,25 @@ describe('useIsInViewport', () => {
 
         expect(stubs.IntersectionObserver).toHaveBeenCalledOnce();
 
-        const callback = stubs.IntersectionObserver.mock.calls[0][0];
-        callback([{ isIntersecting: true }]);
+        const [callback] = stubs.IntersectionObserver.mock.calls[0];
+        const observer = new IntersectionObserver(() => {});
+        const emitIntersection = (isIntersecting: boolean) =>
+            callback([{ isIntersecting } as IntersectionObserverEntry], observer);
+        emitIntersection(true);
 
         expect(onChangeStub).toHaveBeenCalledOnce();
         expect(onChangeStub).toHaveBeenCalledWith(true);
 
-        callback([{ isIntersecting: true }]);
+        emitIntersection(true);
 
         expect(onChangeStub).toHaveBeenCalledOnce();
 
-        callback([{ isIntersecting: false }]);
+        emitIntersection(false);
 
         expect(onChangeStub).toHaveBeenCalledTimes(2);
         expect(onChangeStub).toHaveBeenCalledWith(false);
 
-        callback([{ isIntersecting: false }]);
+        emitIntersection(false);
 
         expect(onChangeStub).toHaveBeenCalledTimes(2);
         expect(onChangeStub).toHaveBeenCalledWith(false);

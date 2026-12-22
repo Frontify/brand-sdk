@@ -26,7 +26,8 @@ import {
     floatingButtonSelectors,
     useFloatingButtonEnter,
     useFloatingButtonEscape,
-    useFloatingButtonSelectors,
+    useFloatingButtonMode,
+    useIsFloatingButtonOpen,
     useVirtualFloatingButton,
 } from '.';
 
@@ -34,8 +35,8 @@ export const useFloatingButtonEdit = (
     floatingOptions: UseVirtualFloatingOptions,
 ): React.HTMLAttributes<HTMLDivElement> & { ref: Ref<HTMLDivElement> } => {
     const editor = useEditorRef();
-    const mode = useFloatingButtonSelectors().mode();
-    const open = useFloatingButtonSelectors().isOpen(editor.id);
+    const mode = useFloatingButtonMode();
+    const open = useIsFloatingButtonOpen(editor.id);
     const version = useEditorVersion();
 
     const { triggerFloatingButtonHotkeys } = getPluginOptions<ButtonPlugin>(editor, ELEMENT_BUTTON);

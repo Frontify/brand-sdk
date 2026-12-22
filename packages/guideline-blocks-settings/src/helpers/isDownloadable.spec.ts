@@ -27,22 +27,22 @@ describe('isDownloadable', () => {
         expect(result).toBeFalsy();
     });
 
-    it('should return true if global is false but its security is custom and downloadable is true ', () => {
+    it('should return true if global is false but its security is custom and downloadable is true', () => {
         const result = isDownloadable(Security.Custom, true, false);
         expect(result).toBeTruthy();
     });
 
-    it('should return false if global is true but its security is custom and downloadable is false ', () => {
+    it('should return false if global is true but its security is custom and downloadable is false', () => {
         const result = isDownloadable(Security.Custom, false, true);
         expect(result).toBeFalsy();
     });
 
-    it('should return false if global is true but its security is custom and downloadable is false ', () => {
+    it('should return false if global is false, its security is custom and downloadable is false', () => {
         const result = isDownloadable(Security.Custom, false, false);
         expect(result).toBeFalsy();
     });
 
-    it('should return true if global is true but its security is custom and downloadable is false ', () => {
+    it('should return true if global is true, its security is custom and downloadable is true', () => {
         const result = isDownloadable(Security.Custom, true, true);
         expect(result).toBeTruthy();
     });
