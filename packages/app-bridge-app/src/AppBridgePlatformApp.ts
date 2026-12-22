@@ -57,6 +57,8 @@ export type PlatformAppState = {
     userState: Record<string, unknown>;
 };
 
+const HANDSHAKE_CHECKSUM_LENGTH = 32;
+
 type InitializeEvent = {
     apiPort: MessagePort;
     commandPort: MessagePort;
@@ -176,7 +178,8 @@ export class AppBridgePlatformApp {
                 return;
             }
 
-            const checksum = generateRandomString();
+            // The checksum is what ties the answer of the host to this request, so it has to be infeasible to guess.
+            const checksum = generateRandomString(HANDSHAKE_CHECKSUM_LENGTH);
 
             notify(Topic.Init, checksum, {
                 token: getQueryParameters(window.location.href).token,
