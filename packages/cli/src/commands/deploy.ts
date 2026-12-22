@@ -9,9 +9,9 @@ import pc from 'picocolors';
 import { type HttpClientError } from '../errors/HttpClientError';
 import {
     type CompilerOptions,
-    Configuration,
     HttpClient,
     Logger,
+    getCredentials,
     getUser,
     promiseExec,
     reactiveJson,
@@ -58,8 +58,7 @@ const SOURCE_FILE_BLOCK_LIST = [
 ];
 
 export const resolveCredentials = (token?: string, instance?: string) => {
-    const instanceUrl = instance || Configuration.get('instanceUrl');
-    const accessToken = token || Configuration.get('tokens.access_token');
+    const { instanceUrl, accessToken } = getCredentials(token, instance);
 
     if (!accessToken || !instanceUrl) {
         Logger.error(
@@ -174,7 +173,7 @@ export const createDeployment = async (
         if (dryRun) {
             Logger.info(pc.blue('Dry run: enabled'));
         } else {
-            const user = await getUser(instanceUrl, token);
+            const user = await getUser(instanceUrl, accessToken);
             if (user) {
                 Logger.info(`You are logged in as ${user.name} (${instanceUrl}).`);
             } else {
