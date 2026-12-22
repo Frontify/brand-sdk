@@ -20,8 +20,8 @@ describe('useAssetViewer', () => {
             blockAssets: { key: [AssetDummy.with(1)] },
         });
 
-        const { result } = renderHook(() => useAssetViewer(appBridgeStub));
-        return { result, appBridgeStub, asset };
+        const { result, rerender } = renderHook(() => useAssetViewer(appBridgeStub));
+        return { result, rerender, appBridgeStub, asset };
     };
 
     it('should open the asset viewer', async () => {
@@ -49,5 +49,14 @@ describe('useAssetViewer', () => {
         await waitFor(() => {
             expect(consoleError).toHaveBeenCalledExactlyOnceWith(error);
         });
+    });
+
+    it('should keep the same open function across re-renders', () => {
+        const { result, rerender } = loadUseAssetViewer();
+        const { open } = result.current;
+
+        rerender();
+
+        expect(result.current.open).toBe(open);
     });
 });

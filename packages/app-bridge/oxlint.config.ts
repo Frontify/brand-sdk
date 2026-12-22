@@ -1,6 +1,5 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-// @ts-expect-error - No types for @frontify/oxlint-config-react
 import reactConfig from '@frontify/oxlint-config-react';
 import { defineConfig } from 'oxlint';
 
