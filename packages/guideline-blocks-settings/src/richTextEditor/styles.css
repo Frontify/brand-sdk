@@ -48,7 +48,8 @@
 }
 
 /* Legacy links took the text colour around them unless the theme set one. */
-.rte-document__document .rte-link__link {
+.rte-document__document
+    .rte-link__link:not(.rte-link__buttonPrimary, .rte-link__buttonSecondary, .rte-link__buttonTertiary) {
     color: var(--rte-link-color, inherit);
 }
 
@@ -81,20 +82,25 @@
 }
 
 /* The legacy to-do row: a 16px box at the start, 6px before the text, 8px below, 24px per level. */
-.rte-document__document.rte-document__document.rte-document__document > .rte-checkList__checkList {
+.rich-text-view .rte-document__document.rte-document__document.rte-document__document > .rte-checkList__checkList {
     margin-block-end: 0;
 }
 
-.rte-document__document.rte-document__document.rte-document__document
+.rich-text-view
+    .rte-document__document.rte-document__document.rte-document__document
     .rte-checkList__item.rte-checkList__item.rte-checkList__item {
     gap: 6px;
     align-items: flex-start;
     justify-content: flex-start;
-    font-size: var(--rte-body-font-size, inherit);
-    line-height: var(--rte-body-line-height, inherit);
+    font-size: inherit;
+    line-height: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
 }
 
-.rte-document__document.rte-document__document.rte-document__document
+.rich-text-view
+    .rte-document__document.rte-document__document.rte-document__document
     .rte-checkList__item.rte-checkList__item.rte-checkList__item
     > .rte-checkList__checkbox {
     margin: 0;
@@ -102,18 +108,28 @@
     font: inherit;
 }
 
-.rte-document__document.rte-document__document.rte-document__document
+.rich-text-view
+    .rte-document__document.rte-document__document.rte-document__document
     .rte-checkList__item.rte-checkList__item.rte-checkList__item
     > .rte-checkList__label {
     flex: 1;
 }
 
-.rte-document__document.rte-document__document.rte-document__document .rte-checkList__item > .rte-checkList__label > p {
+.rich-text-view
+    .rte-document__document.rte-document__document.rte-document__document
+    .rte-checkList__item
+    > .rte-checkList__label
+    > p {
     margin-block: 0;
     padding-block-end: 8px;
+    font-size: inherit;
+    line-height: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
 }
 
-.rte-document__document .rte-checkList__label > .rte-checkList__checkList {
+.rich-text-view .rte-document__document .rte-checkList__label > .rte-checkList__checkList {
     margin-inline-start: 2px;
 }
 

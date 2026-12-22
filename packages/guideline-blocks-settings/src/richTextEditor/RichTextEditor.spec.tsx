@@ -31,6 +31,7 @@ const UNSAVEABLE_ON_UNMOUNT_MESSAGE =
     'RichTextEditor: an unsaved edit was dropped because it cannot be stored as legacy rich text.';
 const EDIT_SETTLE_MS = 50;
 const SAVE_DELAY_MS = 500;
+const SAVES_TO_REMEMBER = 20;
 
 const PARAGRAPH = JSON.stringify([{ type: 'p', children: [{ text: 'Hello there!' }] }]);
 const EMPTY_PARAGRAPH = JSON.stringify([{ type: 'p', children: [{ text: '' }] }]);
@@ -1104,6 +1105,141 @@ describe('RichTextEditor', () => {
         expect(editable).toHaveTextContent('Hello there!');
     });
 
+    it('should keep typed text when a value sent before an outside value comes back late', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const outsideValue = JSON.stringify([{ type: 'p', children: [{ text: 'OUT' }] }]);
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'A');
+        await blur(editable);
+        const [sentA] = onTextChange.mock.lastCall as [string];
+        await typeInto(editable, 'AB');
+        await blur(editable);
+        const [sentAB] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={sentAB} onTextChange={onTextChange} />);
+        rerender(<RichTextEditor isEditing value={outsideValue} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+
+        expect(editable).toHaveTextContent(/^OUT$/);
+
+        await typeInto(editable, 'OUT mine');
+        await blur(editable);
+        const [sentOut] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={sentOut} onTextChange={onTextChange} />);
+        rerender(<RichTextEditor isEditing value={sentA} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+
+        expect(editable).toHaveTextContent(/^OUT mine$/);
+    });
+
+    it('should keep typed text when a value sent before leaving edit mode comes back after re-entering it', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'first');
+        rerender(<RichTextEditor isEditing={false} value={PARAGRAPH} onTextChange={onTextChange} />);
+        const [sentFirst] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const reopened = await findEditable();
+        await typeInto(reopened, 'first more');
+        await blur(reopened);
+        rerender(<RichTextEditor isEditing value={sentFirst} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+
+        expect(reopened).toHaveTextContent(/^first more$/);
+    });
+
+    it('should keep the first of the last 20 saved values as one the parent may hand back', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        for (let save = 1; save <= SAVES_TO_REMEMBER; save++) {
+            await typeInto(editable, `Save ${save}`);
+            await blur(editable);
+        }
+        const [firstSent] = onTextChange.mock.calls[0];
+
+        rerender(<RichTextEditor isEditing value={firstSent} onTextChange={onTextChange} />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_MS));
+        });
+
+        expect(editable).toHaveTextContent(/^Save 20$/);
+    });
+
+    it('should send a text again when the parent holds something other than the last save', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const outsideValue = JSON.stringify([{ type: 'p', children: [{ text: 'OUT' }] }]);
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'A');
+        await blur(editable);
+        const [sentA] = onTextChange.mock.lastCall as [string];
+        rerender(<RichTextEditor isEditing value={sentA} onTextChange={onTextChange} />);
+
+        await typeInto(editable, 'AB');
+        rerender(<RichTextEditor isEditing value={outsideValue} onTextChange={onTextChange} />);
+        await typeInto(editable, 'A');
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenCalledTimes(2);
+        expect(onTextChange).toHaveBeenLastCalledWith(sentA);
+    });
+
+    it('should send a text again after the parent hands back an earlier save', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'A');
+        await blur(editable);
+        const [sentA] = onTextChange.mock.lastCall as [string];
+        await typeInto(editable, 'AB');
+        await blur(editable);
+        const [sentAB] = onTextChange.mock.lastCall as [string];
+
+        rerender(<RichTextEditor isEditing value={sentA} onTextChange={onTextChange} />);
+        rerender(<RichTextEditor isEditing value={sentAB} onTextChange={onTextChange} />);
+        rerender(<RichTextEditor isEditing value={sentA} onTextChange={onTextChange} />);
+        await typeInto(editable, 'ABX');
+        await typeInto(editable, 'AB');
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenCalledTimes(3);
+        expect(onTextChange).toHaveBeenLastCalledWith(sentAB);
+    });
+
+    it('should not send when the typed text returns to the value the parent holds', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        await typeInto(editable, 'A');
+        await blur(editable);
+        const [sentA] = onTextChange.mock.lastCall as [string];
+        rerender(<RichTextEditor isEditing value={sentA} onTextChange={onTextChange} />);
+
+        await typeInto(editable, 'AB');
+        await typeInto(editable, 'A');
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenCalledTimes(1);
+    });
+
     it('should render the columns layout with narrow-container collapse in edit mode', async () => {
         render(<RichTextEditor isEditing columns={4} gap="30px" value={PARAGRAPH} />);
 
@@ -1609,5 +1745,17 @@ describe('RichTextEditor', () => {
         expect(root?.style.getPropertyValue(LINK_COLOR_VARIABLE)).toBe(PACKAGE_LINK_COLOR);
         expect(root?.style.getPropertyValue(BULLET_LEVEL_ONE_COLOR_VARIABLE)).toBe(PACKAGE_BULLET_COLOR);
         expect(root?.style.getPropertyValue(NUMBERED_LEVEL_ONE_COLOR_VARIABLE)).toBe(PACKAGE_NUMBERED_COLOR);
+    });
+
+    it('should draw a stored centred paragraph in the read only view when the plugin set declares its own alignment attribute', () => {
+        const ownAlignment = definePlugin({
+            id: 'own-alignment',
+            content: { kind: 'content', blockAttributes: { align: { style: (value) => ({ textAlign: value }) } } },
+        });
+        const plugins = [...getTitlePlugins().filter(({ id }) => id !== alignPlugin().id), ownAlignment];
+        const value = JSON.stringify([{ type: 'p', align: 'center', children: [{ text: 'Centred text' }] }]);
+        render(<RichTextEditor isEditing={false} value={value} plugins={plugins} />);
+
+        expect(screen.getByText('Centred text').closest('p')).toHaveStyle({ textAlign: 'center' });
     });
 });

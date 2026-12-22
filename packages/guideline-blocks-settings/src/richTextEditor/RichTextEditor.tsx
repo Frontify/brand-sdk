@@ -50,7 +50,13 @@ const useKeptWhileKeyHolds = <TValue,>(value: TValue, key: string): TValue => {
     return keptRef.current.value;
 };
 
-type InternalRichTextEditorProps = Omit<RichTextEditorProps, 'isEditing'> & { isEnabled: boolean };
+type InternalRichTextEditorProps = Omit<RichTextEditorProps, 'isEditing'> & {
+    isEnabled: boolean;
+    sentValues: readonly string[];
+    rememberSentValue: RememberSentValue;
+};
+
+type RememberSentValue = (sent: string) => void;
 
 type EditableRichTextProps = Pick<
     RichTextEditorProps,
@@ -59,18 +65,12 @@ type EditableRichTextProps = Pick<
     stored: StoredRichText;
     plugins: readonly RtePlugin[];
     showToolbar: boolean;
+    sentValues: readonly string[];
+    rememberSentValue: RememberSentValue;
 };
 
 const isSentValue = (sentValues: readonly string[], value: string | undefined): boolean =>
     value !== undefined && sentValues.includes(value);
-
-const getLatestSentOrStoredValue = (sentValues: readonly string[], value: string | undefined): string | undefined => {
-    if (sentValues.length > 0) {
-        return sentValues[sentValues.length - 1];
-    }
-
-    return value;
-};
 
 /** Whether the editor's latest edit reached `onTextChange`, is waiting for it, or cannot be stored. */
 type SaveState = 'saved' | 'unsaved' | 'unsaveable';
@@ -96,16 +96,15 @@ const statusOf = (saveState: SaveState): FondueRichTextEditorProps['status'] => 
 };
 
 type PendingFlushState = {
-    value: RichTextEditorProps['value'];
     document: EditableDocument;
     stored: StoredRichText;
     columns: RichTextEditorProps['columns'];
-    sentValues: string[];
+    savedValue: string | undefined;
     saveState: SaveState;
     onTextChange: RichTextEditorProps['onTextChange'];
 };
 
-type CommittedEdit = Pick<PendingFlushState, 'document' | 'sentValues' | 'saveState'>;
+type CommittedEdit = Pick<PendingFlushState, 'document' | 'savedValue' | 'saveState'>;
 
 /**
  * The live editor. It holds the editing state, so leaving edit mode unmounts it, flushing any uncommitted edits and clearing the unsaved state.
@@ -118,14 +117,16 @@ const EditableRichText = ({
     plugins,
     showToolbar,
     onTextChange,
+    sentValues,
+    rememberSentValue,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
 }: EditableRichTextProps) => {
     const [editorDocument, setEditorDocument] = useState(stored.document);
     const [renderedValue, setRenderedValue] = useState(value);
     const [renderedColumns, setRenderedColumns] = useState(columns);
-    // Values this editor sent, newest last, so a late hand-back is not taken for an outside change.
-    const [sentValues, setSentValues] = useState<string[]>([]);
+    // The value the parent is known to hold, or undefined when it holds one this editor did not save.
+    const [savedValue, setSavedValue] = useState<string | undefined>(value);
     const [saveState, setSaveState] = useState<SaveState>('saved');
     const editorId = useId();
     const messageId = useId();
@@ -133,26 +134,24 @@ const EditableRichText = ({
     const hasWarnedOfLossRef = useRef(false);
     const initialStoredRef = useRef(stored);
     const pendingFlushRef = useRef<PendingFlushState>({
-        value,
         document: editorDocument,
         stored,
         columns,
-        sentValues,
+        savedValue,
         saveState,
         onTextChange,
     });
 
     useEffect(() => {
         pendingFlushRef.current = {
-            value,
             document: editorDocument,
             stored,
             columns,
-            sentValues,
+            savedValue,
             saveState,
             onTextChange,
         };
-    }, [value, editorDocument, stored, columns, sentValues, saveState, onTextChange]);
+    }, [editorDocument, stored, columns, savedValue, saveState, onTextChange]);
 
     if (renderedColumns !== columns) {
         setRenderedColumns(columns);
@@ -165,15 +164,17 @@ const EditableRichText = ({
         // A parent may hand any sent value back late or twice, and typed text wins.
         if (!holdsUnsavedEdit(saveState) && !isSentValue(sentValues, value)) {
             setEditorDocument(stored.document);
-            setSentValues([]);
+            setSavedValue(value);
+        } else if (value !== savedValue) {
+            // The parent holds something other than the last save, so the next edit is sent even when it matches that save.
+            setSavedValue(undefined);
         }
     }
 
     const writeLatest = (editedDocument: EditableDocument): WrittenRichText => {
         const pending = pendingFlushRef.current;
-        const previous = getLatestSentOrStoredValue(pending.sentValues, pending.value);
 
-        return writeRichTextValue(editedDocument, pending.columns, previous);
+        return writeRichTextValue(editedDocument, pending.columns, pending.savedValue);
     };
 
     const warnOnFirstLossySave = () => {
@@ -190,10 +191,10 @@ const EditableRichText = ({
         pendingFlushRef.current = {
             ...pendingFlushRef.current,
             document: next.document,
-            sentValues: next.sentValues,
+            savedValue: next.savedValue,
             saveState: next.saveState,
         };
-        setSentValues(next.sentValues);
+        setSavedValue(next.savedValue);
         setSaveState(next.saveState);
     };
 
@@ -207,19 +208,16 @@ const EditableRichText = ({
 
         switch (written.outcome) {
             case 'written':
-                commitEdit({
-                    document: editedDocument,
-                    sentValues: [...pending.sentValues, written.value].slice(-REMEMBERED_SENT_VALUES),
-                    saveState: 'saved',
-                });
+                commitEdit({ document: editedDocument, savedValue: written.value, saveState: 'saved' });
                 warnOnFirstLossySave();
+                rememberSentValue(written.value);
                 pending.onTextChange?.(written.value);
                 return;
             case 'unchanged':
-                commitEdit({ document: editedDocument, sentValues: pending.sentValues, saveState: 'saved' });
+                commitEdit({ document: editedDocument, savedValue: pending.savedValue, saveState: 'saved' });
                 return;
             case 'not-reversible':
-                commitEdit({ document: editedDocument, sentValues: pending.sentValues, saveState: 'unsaveable' });
+                commitEdit({ document: editedDocument, savedValue: pending.savedValue, saveState: 'unsaveable' });
                 return;
         }
     };
@@ -233,7 +231,7 @@ const EditableRichText = ({
     const handleValueChange = (editedDocument: EditableDocument) => {
         commitEdit({
             document: editedDocument,
-            sentValues: pendingFlushRef.current.sentValues,
+            savedValue: pendingFlushRef.current.savedValue,
             saveState: 'unsaved',
         });
         setEditorDocument(editedDocument);
@@ -283,6 +281,7 @@ const EditableRichText = ({
             switch (written.outcome) {
                 case 'written':
                     warnOnFirstLossySave();
+                    rememberSentValue(written.value);
                     pending.onTextChange?.(written.value);
                     return;
                 case 'unchanged':
@@ -292,7 +291,7 @@ const EditableRichText = ({
                     return;
             }
         },
-        [],
+        [rememberSentValue],
     );
 
     const status = statusOf(saveState);
@@ -332,6 +331,8 @@ const InternalRichTextEditor = memo(
         placeholder,
         plugins = defaultPlugins,
         onTextChange,
+        sentValues,
+        rememberSentValue,
         showSerializedText,
         showToolbar = true,
         'aria-label': ariaLabel,
@@ -369,6 +370,8 @@ const InternalRichTextEditor = memo(
                     plugins={editorPlugins}
                     showToolbar={showToolbar}
                     onTextChange={onTextChange}
+                    sentValues={sentValues}
+                    rememberSentValue={rememberSentValue}
                     aria-label={ariaLabel}
                     aria-labelledby={ariaLabelledby}
                 />
@@ -383,8 +386,14 @@ InternalRichTextEditor.displayName = 'InternalRichTextEditor';
 export const RichTextEditor = (props: RichTextEditorProps) => {
     const ref = useRef<HTMLDivElement>(null);
     const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
+    // Kept above the live editor, so a value sent before edit mode closed is still recognised when it comes back.
+    const [sentValues, setSentValues] = useState<string[]>([]);
 
     const { isEditing, ...internalRteProps } = props;
+
+    const rememberSentValue = useCallback((sent: string) => {
+        setSentValues((previous) => [...previous, sent].slice(-REMEMBERED_SENT_VALUES));
+    }, []);
 
     const onViewportVisibilityChange = useCallback((isInViewport: boolean) => {
         if (isInViewport) {
@@ -403,7 +412,12 @@ export const RichTextEditor = (props: RichTextEditorProps) => {
 
     return (
         <div data-test-id="rich-text-editor-container" className="tw-block tw-w-full tw-@container" ref={ref}>
-            <InternalRichTextEditor {...internalRteProps} isEnabled={isEditing && hasEnteredViewport} />
+            <InternalRichTextEditor
+                {...internalRteProps}
+                isEnabled={isEditing && hasEnteredViewport}
+                sentValues={sentValues}
+                rememberSentValue={rememberSentValue}
+            />
         </div>
     );
 };
