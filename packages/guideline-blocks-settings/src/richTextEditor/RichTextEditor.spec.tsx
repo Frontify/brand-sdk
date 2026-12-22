@@ -1,7 +1,16 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
-import { bulletListPlugin, defaultPlugins, subscriptPlugin } from '@frontify/fondue/rich-text-editor/plugins';
+import { definePlugin, withLegacyRichTextLimits } from '@frontify/fondue/rich-text-editor';
+import {
+    bulletListContent,
+    bulletListPlugin,
+    checkListPlugin,
+    defaultPlugins,
+    historyPlugin,
+    numberedListPlugin,
+    subscriptPlugin,
+} from '@frontify/fondue/rich-text-editor/plugins';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
@@ -114,6 +123,12 @@ const INDENTED_CHECK_ITEMS = JSON.stringify([
 ]);
 const NUMBERED_ITEMS = JSON.stringify([
     { type: 'ol', children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'first' }] }] }] },
+]);
+const ONE_BULLET_ITEM = JSON.stringify([
+    {
+        type: 'ul',
+        children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'alpha' }] }] }],
+    },
 ]);
 const TICKED_ITEMS = JSON.stringify([{ type: 'checkbox-item', checked: true, children: [{ text: 'Ticked task' }] }]);
 const HOST_BULLET_COLOR = 'rgb(1, 2, 3)';
@@ -1404,5 +1419,54 @@ describe('RichTextEditor', () => {
             '--rte-columns': '2',
             '--rte-column-gap': '24px',
         });
+    });
+
+    it('should set the three-column setting in the read only view when the columns change from one to three', async () => {
+        const { rerender } = render(<RichTextEditor isEditing={false} columns={1} value={ACTIVE_COLUMN_BREAK} />);
+
+        rerender(<RichTextEditor isEditing={false} columns={3} value={ACTIVE_COLUMN_BREAK} />);
+
+        const content = await screen.findByTestId(RTE_HTML_TEST_ID);
+        const layout = content.querySelector<HTMLElement>(':scope > *');
+
+        expect(layout?.style.getPropertyValue('--rte-columns')).toBe('3');
+    });
+
+    it('should draw a stored bulleted list in the read only view when the host set is wrapped by the legacy limits', () => {
+        const plugins = withLegacyRichTextLimits([historyPlugin(), bulletListPlugin()]);
+        render(<RichTextEditor isEditing={false} value={ONE_BULLET_ITEM} plugins={plugins} />);
+
+        const items = screen.getByTestId(RTE_HTML_TEST_ID).querySelectorAll('ul li');
+
+        expect([...items].map(({ textContent }) => textContent)).toEqual(['alpha']);
+    });
+
+    it('should draw a stored numbered list in the read only view when the host set is wrapped by the legacy limits', () => {
+        const plugins = withLegacyRichTextLimits([historyPlugin(), numberedListPlugin()]);
+        render(<RichTextEditor isEditing={false} value={NUMBERED_ITEMS} plugins={plugins} />);
+
+        const items = screen.getByTestId(RTE_HTML_TEST_ID).querySelectorAll('ol li');
+
+        expect([...items].map(({ textContent }) => textContent)).toEqual(['first']);
+    });
+
+    it('should draw a stored bulleted list in the read only view when the host set is wrapped by the legacy limits with a check list', () => {
+        const plugins = withLegacyRichTextLimits([historyPlugin(), checkListPlugin()]);
+        render(<RichTextEditor isEditing={false} value={BULLETED_ITEMS} plugins={plugins} />);
+
+        const items = screen.getByTestId(RTE_HTML_TEST_ID).querySelectorAll('ul li');
+
+        expect([...items].map(({ textContent }) => textContent)).toEqual(['alpha', 'beta']);
+    });
+
+    it('should draw the host bulleted list look declared under another plugin id in the read only view', () => {
+        const plugins = [
+            definePlugin({ id: 'my-bullets', content: bulletListContent({ look: [{ color: HOST_BULLET_COLOR }] }) }),
+        ];
+        render(<RichTextEditor isEditing={false} value={BULLETED_ITEMS} plugins={plugins} />);
+
+        const root = screen.getByTestId(RTE_HTML_TEST_ID).querySelector<HTMLElement>('.rte-document__document');
+
+        expect(root?.style.getPropertyValue(BULLET_LEVEL_ONE_COLOR_VARIABLE)).toBe(HOST_BULLET_COLOR);
     });
 });

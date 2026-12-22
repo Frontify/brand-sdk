@@ -379,7 +379,7 @@ const InternalRichTextEditor = memo(
             );
         }
 
-        return <SerializedText stored={stored} show={showSerializedText} viewPlugins={stableViewPlugins} />;
+        return <SerializedText stored={stored} show={showSerializedText} viewPlugins={viewPlugins} />;
     },
 );
 InternalRichTextEditor.displayName = 'InternalRichTextEditor';

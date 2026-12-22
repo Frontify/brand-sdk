@@ -44,5 +44,5 @@
 }
 
 .rte-document__document .rte-checkList__label p {
-    color: inherit;
+    color: var(--rte-body-color, inherit);
 }

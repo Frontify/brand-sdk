@@ -17,7 +17,10 @@ const OVER_THE_TEXT_LIMIT = 1_000_001;
 const DEEP_NESTING = 66;
 const DEEP_LIST_LEVELS = 40;
 const DEEP_LIST_LINK_LEVEL = 5;
-const HTML_OVER_THE_BYTE_LIMIT = `<p>${'a'.repeat(5_242_881)}</p>`;
+const OVER_THE_BYTE_LIMIT_START = 'start';
+const OVER_THE_BYTE_LIMIT_END = 'end';
+const OVER_THE_BYTE_LIMIT_TEXT = `${OVER_THE_BYTE_LIMIT_START}${'a'.repeat(5_242_881)}${OVER_THE_BYTE_LIMIT_END}`;
+const HTML_OVER_THE_BYTE_LIMIT = `<p>${OVER_THE_BYTE_LIMIT_TEXT}</p>`;
 
 const stringify = (tree: unknown[]): string => JSON.stringify(tree);
 
@@ -412,8 +415,11 @@ describe('readRichTextValue', () => {
 
     it('should read an HTML value over the size limit through the plugins instead of showing its markup', () => {
         const stored = readRichTextValue(HTML_OVER_THE_BYTE_LIMIT, EDITOR_PLUGINS, undefined);
+        const text = toPlainText(stored.document, { plugins: EDITOR_PLUGINS });
 
-        expect(JSON.stringify(stored.document)).not.toContain('<p>');
+        expect(text).toHaveLength(OVER_THE_BYTE_LIMIT_TEXT.length);
+        expect(text.startsWith(OVER_THE_BYTE_LIMIT_START)).toBe(true);
+        expect(text.endsWith(OVER_THE_BYTE_LIMIT_END)).toBe(true);
     });
 
     it.each([
