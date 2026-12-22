@@ -25,5 +25,16 @@ export default defineConfig({
                 ],
             },
         },
+        {
+            files: ['**/*.spec.{ts,tsx}'],
+            plugins: ['vitest'],
+            rules: {
+                // Sinon's own assertions count as assertions: they report the calls a stub received when they fail.
+                'vitest/expect-expect': [
+                    'warn',
+                    { assertFunctionNames: ['expect', 'expectTypeOf', 'assert', 'assertType', 'sinon.assert.*'] },
+                ],
+            },
+        },
     ],
 });

@@ -2,7 +2,7 @@
 
 import { cleanup, render } from '@testing-library/react';
 import sinon from 'sinon';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, it } from 'vitest';
 
 import { type AppBridgeBlock } from '../AppBridgeBlock';
 import { TemplateLegacyDummy } from '../tests/TemplateLegacyDummy';
@@ -49,7 +49,7 @@ describe('useTemplateChooser hook', () => {
         const { getByTestId } = render(<BlockWithStubs />);
         const openTemplateChooserButton = getByTestId(OPEN_TEMPLATE_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         openTemplateChooserButton.click();
-        expect(appBridge.dispatch.calledWith(sinon.match.has('name', 'openTemplateChooser'))).toBe(true);
+        sinon.assert.calledWith(appBridge.dispatch, sinon.match.has('name', 'openTemplateChooser'));
     });
 
     it('should close the template chooser', () => {
@@ -57,7 +57,7 @@ describe('useTemplateChooser hook', () => {
         const { getByTestId } = render(<BlockWithStubs />);
         const closeTemplateChooserButton = getByTestId(CLOSE_TEMPLATE_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         closeTemplateChooserButton.click();
-        expect(appBridge.dispatch.calledWith(sinon.match.has('name', 'closeTemplateChooser'))).toBe(true);
+        sinon.assert.calledWith(appBridge.dispatch, sinon.match.has('name', 'closeTemplateChooser'));
     });
 
     it('should call the onTemplateChosen callback when an template is chosen', () => {
@@ -66,7 +66,7 @@ describe('useTemplateChooser hook', () => {
         const { getByTestId } = render(<BlockWithStubs onTemplateChosen={onTemplateChosen} />);
         const openTemplateChooserButton = getByTestId(OPEN_TEMPLATE_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         openTemplateChooserButton.click();
-        expect(onTemplateChosen.calledWith(TemplateLegacyDummy.with(234))).toBe(true);
+        sinon.assert.calledWith(onTemplateChosen, TemplateLegacyDummy.with(234));
     });
 
     it('should unsubscribe if template chooser gets opened and closed', () => {
@@ -77,6 +77,6 @@ describe('useTemplateChooser hook', () => {
         openTemplateChooserButton.click();
         const closeTemplateChooserButton = getByTestId(CLOSE_TEMPLATE_CHOOSER_BUTTON_ID) as HTMLButtonElement;
         closeTemplateChooserButton.click();
-        expect(unsubscribeSpy.calledOnce).toBe(true);
+        sinon.assert.calledOnce(unsubscribeSpy);
     });
 });

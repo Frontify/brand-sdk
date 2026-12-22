@@ -12,3 +12,8 @@ patchedDependencies:
 overrides:
   # Drop once tailwindcss is on v4.
   'postcss-selector-parser@^6': ^7.1.7
+  # Security: @rushstack/node-core-library pins semver ~7.7.4. Drop once it allows >=7.8.6.
+  'semver@7': ^7.8.6
+  # Security: @vue/language-core (via vite-plugin-dts 4) and eslint still ask for minimatch 9 and 10.
+  # Drop once vite-plugin-dts is on v5 everywhere and eslint is >=10.17.
+  'minimatch@<11.0.8': ^11.0.18

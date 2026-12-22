@@ -55,12 +55,10 @@ describe('useAssetBulkDownload', () => {
 
         await act(() => result.current.generateBulkDownload(blockAssets));
 
-        expect(
-            appBridgeStub.api.calledOnceWithExactly({
-                name: 'createAssetBulkDownload',
-                payload: { blockAssets, signal: sinon.match.instanceOf(AbortSignal) },
-            }),
-        ).toBe(true);
+        sinon.assert.calledOnceWithExactly(appBridgeStub.api, {
+            name: 'createAssetBulkDownload',
+            payload: { blockAssets, signal: sinon.match.instanceOf(AbortSignal) },
+        });
     });
 
     it('should set status to pending while the download is being prepared', async () => {
