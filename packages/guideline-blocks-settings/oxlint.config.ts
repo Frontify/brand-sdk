@@ -43,5 +43,16 @@ export default defineConfig({
                 'tailwindcss/no-unnecessary-arbitrary-value': ['error', tailwindOptions],
             },
         },
+        {
+            files: ['**/*.spec.{ts,tsx}'],
+            plugins: ['vitest'],
+            rules: {
+                // Sinon's own assertions count as assertions: they report the calls a stub received when they fail.
+                'vitest/expect-expect': [
+                    'warn',
+                    { assertFunctionNames: ['expect', 'expectTypeOf', 'assert', 'assertType', 'sinon.assert.*'] },
+                ],
+            },
+        },
     ],
 });

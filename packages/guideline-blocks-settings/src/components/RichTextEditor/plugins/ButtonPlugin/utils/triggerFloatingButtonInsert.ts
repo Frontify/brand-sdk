@@ -48,5 +48,5 @@ export const triggerFloatingButtonInsert = <V extends Value>(
         return;
     }
     floatingButtonActions.text(getEditorString(editor, editor.selection));
-    floatingButtonActions.show('insert', String(editor.id));
+    floatingButtonActions.show('insert', editor.id);
 };

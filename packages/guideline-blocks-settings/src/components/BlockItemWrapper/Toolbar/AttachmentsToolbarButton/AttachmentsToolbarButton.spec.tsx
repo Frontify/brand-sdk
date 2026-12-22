@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { AttachmentsProvider } from '../../../../hooks/useAttachments';
 import { DragPreviewContextProvider } from '../context/DragPreviewContext';
 import { MultiFlyoutContextProvider, type MultiFlyoutContextType } from '../context/MultiFlyoutContext';
+import { applyStateUpdate } from '../specHelpers';
 
 import { AttachmentsToolbarButton } from './AttachmentsToolbarButton';
 
@@ -69,7 +70,7 @@ describe('AttachmentsToolbarButton', () => {
 
         expect(setOpenFlyoutIdsStub).toHaveBeenCalledOnce();
         const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
-        const dispatchedStateResult = typeof update === 'function' ? update([]) : update;
+        const dispatchedStateResult = applyStateUpdate(update, []);
         expect(dispatchedStateResult).toEqual([TEST_FLYOUT_ID]);
     });
 

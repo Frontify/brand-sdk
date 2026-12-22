@@ -5,15 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import { type SwitchBlock } from '..';
 
-import { Radius, getExtendedBorderRadiusSettings } from '.';
+import { getMultiInput } from './specHelpers';
 
-const getMultiInput = (settings: SwitchBlock) => {
-    const block = settings.on?.[0];
-    if (!block || !('blocks' in block)) {
-        throw new Error('Expected the first "on" block to have nested blocks');
-    }
-    return block;
-};
+import { Radius, getExtendedBorderRadiusSettings } from '.';
 
 describe('getBorderRadiusExtendedSettings', () => {
     it('should return extended border radius settings without arguments', () => {

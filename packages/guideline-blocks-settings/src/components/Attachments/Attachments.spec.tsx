@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type Asset } from '@frontify/app-bridge';
-import { AssetDummy, getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
+import { type AppBridgeBlock, type Asset } from '@frontify/app-bridge';
+import { AssetDummy, emitAppBridgeBlockStubEvent, getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -39,8 +39,35 @@ const renderAttachments = ({
         />,
     );
 
+const ITEMS = [AssetDummy.with(1), AssetDummy.with(2), AssetDummy.with(3)];
+
 const openFlyout = async () => {
     await userEvent.click(screen.getAllByTestId(FLYOUT_TRIGGER_TEST_ID)[0]);
+};
+
+const openReplaceWithAssetChooser = async () => {
+    await openFlyout();
+    const actionBarFlyouts = await screen.findAllByTestId(ACTION_BAR_FLYOUT_TEST_ID);
+    await userEvent.click(within(actionBarFlyouts[0]).getByRole('button'));
+    await userEvent.click(await screen.findByText('Replace with asset'));
+};
+
+const chooseAssets = async (appBridge: AppBridgeBlock, assets: Asset[]) => {
+    await act(async () => {
+        emitAppBridgeBlockStubEvent(appBridge, 'assetsChosen', { assets });
+        await Promise.resolve();
+    });
+};
+
+const createPendingCall = () => {
+    let resolvePending: () => void = () => {};
+    let rejectPending: (error: Error) => void = () => {};
+    const promise = new Promise<void>((resolve, reject) => {
+        resolvePending = resolve;
+        rejectPending = reject;
+    });
+
+    return { promise, resolve: () => resolvePending(), reject: (error: Error) => rejectPending(error) };
 };
 
 describe('Attachments', () => {
@@ -153,58 +180,20 @@ describe('Attachments', () => {
     });
 
     it('should render a loading circle for an attachment item while it is being replaced', async () => {
-        const appBridge = getAppBridgeBlockStub({ editorState: true });
+        const appBridge = getAppBridgeBlockStub({ editorState: true, emitChosenEventsOnSubscribe: false });
+        const replace = createPendingCall();
+        const onReplaceWithBrowse = vi.fn(() => replace.promise);
 
-        const chosenAssets = [AssetDummy.with(4)];
-        let onAssetsChosen: ((event: { assets: Asset[] }) => void) | undefined;
-
-        (appBridge as unknown as { openAssetChooser: (callback: (assets: Asset[]) => void) => void }).openAssetChooser =
-            vi.fn((callback: (assets: Asset[]) => void) => {
-                callback(chosenAssets);
-            });
-
-        (
-            appBridge as unknown as {
-                subscribe: (eventName: string, handler: (event: { assets: Asset[] }) => void) => () => void;
-            }
-        ).subscribe = vi.fn((eventName: string, handler: (event: { assets: Asset[] }) => void) => {
-            if (eventName === 'assetsChosen') {
-                onAssetsChosen = handler;
-            }
-            return () => {};
-        });
-
-        let resolveReplace: (() => void) | undefined;
-        const onReplaceWithBrowse = vi.fn(
-            () =>
-                new Promise<void>((resolve) => {
-                    resolveReplace = resolve;
-                }),
-        );
-
-        renderAttachments({
-            onReplaceWithBrowse,
-            items: [AssetDummy.with(1), AssetDummy.with(2), AssetDummy.with(3)],
-            appBridge,
-        });
-
-        await openFlyout();
-
-        const actionBarFlyouts = await screen.findAllByTestId(ACTION_BAR_FLYOUT_TEST_ID);
-        await userEvent.click(within(actionBarFlyouts[0]).getByRole('button'));
-        await userEvent.click(await screen.findByText('Replace with asset'));
-
-        await act(async () => {
-            onAssetsChosen?.({ assets: chosenAssets });
-            await Promise.resolve();
-        });
+        renderAttachments({ onReplaceWithBrowse, items: ITEMS, appBridge });
+        await openReplaceWithAssetChooser();
+        await chooseAssets(appBridge, [AssetDummy.with(4)]);
 
         expect(onReplaceWithBrowse).toHaveBeenCalledTimes(1);
         expect(await screen.findByTestId(LOADING_CIRCLE_TEST_ID)).toBeInTheDocument();
 
         await act(async () => {
-            resolveReplace?.();
-            await Promise.resolve();
+            replace.resolve();
+            await replace.promise;
         });
 
         await waitFor(() => {
@@ -214,52 +203,17 @@ describe('Attachments', () => {
 
     it('should stop showing the loading circle for an attachment item if replacing it fails', async () => {
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-        const appBridge = getAppBridgeBlockStub({ editorState: true });
+        const appBridge = getAppBridgeBlockStub({ editorState: true, emitChosenEventsOnSubscribe: false });
         const replaceError = new Error('Replace failed');
-        let onAssetsChosen: ((event: { assets: Asset[] }) => void) | undefined;
+        const replace = createPendingCall();
 
-        (
-            appBridge as unknown as {
-                subscribe: (eventName: string, handler: (event: { assets: Asset[] }) => void) => () => void;
-            }
-        ).subscribe = vi.fn((eventName: string, handler: (event: { assets: Asset[] }) => void) => {
-            if (eventName === 'assetsChosen') {
-                onAssetsChosen = handler;
-            }
-            return () => {};
-        });
-
-        let rejectReplace: ((error: Error) => void) | undefined;
-        const onReplaceWithBrowse = vi.fn(
-            () =>
-                new Promise<void>((_resolve, reject) => {
-                    rejectReplace = reject;
-                }),
-        );
-
-        renderAttachments({
-            onReplaceWithBrowse,
-            items: [AssetDummy.with(1), AssetDummy.with(2), AssetDummy.with(3)],
-            appBridge,
-        });
-
-        await openFlyout();
-
-        const actionBarFlyouts = await screen.findAllByTestId(ACTION_BAR_FLYOUT_TEST_ID);
-        await userEvent.click(within(actionBarFlyouts[0]).getByRole('button'));
-        await userEvent.click(await screen.findByText('Replace with asset'));
-
-        await act(async () => {
-            onAssetsChosen?.({ assets: [AssetDummy.with(4)] });
-            await Promise.resolve();
-        });
+        renderAttachments({ onReplaceWithBrowse: () => replace.promise, items: ITEMS, appBridge });
+        await openReplaceWithAssetChooser();
+        await chooseAssets(appBridge, [AssetDummy.with(4)]);
 
         expect(await screen.findByTestId(LOADING_CIRCLE_TEST_ID)).toBeInTheDocument();
 
-        await act(async () => {
-            rejectReplace?.(replaceError);
-            await Promise.resolve();
-        });
+        act(() => replace.reject(replaceError));
 
         await waitFor(() => {
             expect(screen.queryByTestId(LOADING_CIRCLE_TEST_ID)).not.toBeInTheDocument();
@@ -271,51 +225,56 @@ describe('Attachments', () => {
 
     it('should show the asset input again if adding the browsed assets fails', async () => {
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-        const appBridge = getAppBridgeBlockStub({ editorState: true });
+        const appBridge = getAppBridgeBlockStub({ editorState: true, emitChosenEventsOnSubscribe: false });
         const browseError = new Error('Browse failed');
-        let onAssetsChosen: ((event: { assets: Asset[] }) => void) | undefined;
+        const browse = createPendingCall();
 
-        (
-            appBridge as unknown as {
-                subscribe: (eventName: string, handler: (event: { assets: Asset[] }) => void) => () => void;
-            }
-        ).subscribe = vi.fn((eventName: string, handler: (event: { assets: Asset[] }) => void) => {
-            if (eventName === 'assetsChosen') {
-                onAssetsChosen = handler;
-            }
-            return () => {};
-        });
-
-        let rejectBrowse: ((error: Error) => void) | undefined;
-        const onBrowse = vi.fn(
-            () =>
-                new Promise<void>((_resolve, reject) => {
-                    rejectBrowse = reject;
-                }),
-        );
-
-        renderAttachments({ onBrowse, items: [AssetDummy.with(1)], appBridge });
-
+        renderAttachments({ onBrowse: () => browse.promise, items: [AssetDummy.with(1)], appBridge });
         await openFlyout();
         await userEvent.click(await screen.findByRole('button', { name: /browse/i }));
-
-        await act(async () => {
-            onAssetsChosen?.({ assets: [AssetDummy.with(4)] });
-            await Promise.resolve();
-        });
+        await chooseAssets(appBridge, [AssetDummy.with(4)]);
 
         expect(await screen.findByText('Loading')).toBeInTheDocument();
 
-        await act(async () => {
-            rejectBrowse?.(browseError);
-            await Promise.resolve();
-        });
+        act(() => browse.reject(browseError));
 
         expect(await screen.findByRole('button', { name: /browse/i })).toBeInTheDocument();
         expect(screen.queryByText('Loading')).not.toBeInTheDocument();
         expect(consoleError).toHaveBeenCalledWith(browseError);
 
         consoleError.mockRestore();
+    });
+
+    it('should stop showing the loading circle for an attachment item if the replacement upload fails', async () => {
+        const appBridge = getAppBridgeBlockStub({ editorState: true });
+        const upload = createPendingCall();
+        appBridge.api.returns(upload.promise);
+        const dispatchEvent = vi.spyOn(HTMLInputElement.prototype, 'dispatchEvent');
+
+        renderAttachments({ items: ITEMS, appBridge });
+        await openFlyout();
+        const actionBarFlyouts = await screen.findAllByTestId(ACTION_BAR_FLYOUT_TEST_ID);
+        await userEvent.click(within(actionBarFlyouts[0]).getByRole('button'));
+        await userEvent.click(await screen.findByText('Replace with upload'));
+
+        // The file dialog input is never attached to the document, so it is taken from the click it receives.
+        const fileInput = dispatchEvent.mock.contexts.find(
+            (input): input is HTMLInputElement => input instanceof HTMLInputElement && input.type === 'file',
+        );
+        dispatchEvent.mockRestore();
+        expect(fileInput).toBeDefined();
+        Object.defineProperty(fileInput, 'files', { value: [new File(['content'], 'logo.png')] });
+        act(() => {
+            fileInput?.dispatchEvent(new Event('change'));
+        });
+
+        expect(await screen.findByTestId(LOADING_CIRCLE_TEST_ID)).toBeInTheDocument();
+
+        act(() => upload.reject(new Error('Upload failed')));
+
+        await waitFor(() => {
+            expect(screen.queryByTestId(LOADING_CIRCLE_TEST_ID)).not.toBeInTheDocument();
+        });
     });
 
     it('should reorder the items using only keyboard events', async () => {

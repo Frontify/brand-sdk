@@ -5,15 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import { type SwitchBlock } from '..';
 
-import { Padding, getPaddingExtendedSettings } from '.';
+import { getMultiInput } from './specHelpers';
 
-const getMultiInput = (settings: SwitchBlock) => {
-    const block = settings.on?.[0];
-    if (!block || !('blocks' in block)) {
-        throw new Error('Expected the first "on" block to have nested blocks');
-    }
-    return block;
-};
+import { Padding, getPaddingExtendedSettings } from '.';
 
 describe('getPaddingExtendedSettings', () => {
     it('should return extended padding settings without arguments', () => {

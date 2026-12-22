@@ -5,15 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import { type SwitchBlock } from '..';
 
-import { Margin, getMarginExtendedSettings } from '.';
+import { getMultiInput } from './specHelpers';
 
-const getMultiInput = (settings: SwitchBlock) => {
-    const block = settings.on?.[0];
-    if (!block || !('blocks' in block)) {
-        throw new Error('Expected the first "on" block to have nested blocks');
-    }
-    return block;
-};
+import { Margin, getMarginExtendedSettings } from '.';
 
 describe('getMarginExtendedSettings', () => {
     it('should return extended margin settings without arguments', () => {

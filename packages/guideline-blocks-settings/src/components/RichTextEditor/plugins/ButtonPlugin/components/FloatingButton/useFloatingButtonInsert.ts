@@ -14,15 +14,21 @@ import { type Ref, useEffect } from 'react';
 import { type ButtonPlugin, ELEMENT_BUTTON } from '../../createButtonPlugin';
 import { triggerFloatingButtonInsert } from '../../utils/triggerFloatingButtonInsert';
 
-import { floatingButtonActions, useFloatingButtonEscape, floatingButtonHooks, useVirtualFloatingButton } from '.';
+import {
+    floatingButtonActions,
+    useFloatingButtonEscape,
+    useFloatingButtonMode,
+    useIsFloatingButtonOpen,
+    useVirtualFloatingButton,
+} from '.';
 
 export const useFloatingButtonInsert = (
     floatingOptions: UseVirtualFloatingOptions,
 ): React.HTMLAttributes<HTMLDivElement> & { ref: Ref<HTMLDivElement> } => {
     const editor = useEditorRef();
     const focused = useFocused();
-    const mode = floatingButtonHooks.mode();
-    const open = floatingButtonHooks.isOpen(String(editor.id));
+    const mode = useFloatingButtonMode();
+    const open = useIsFloatingButtonOpen(editor.id);
 
     const { triggerFloatingButtonHotkeys } = getPluginOptions<ButtonPlugin>(editor, ELEMENT_BUTTON);
 

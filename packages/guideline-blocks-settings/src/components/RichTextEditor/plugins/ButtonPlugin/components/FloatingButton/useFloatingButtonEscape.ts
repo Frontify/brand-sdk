@@ -15,7 +15,7 @@ export const useFloatingButtonEscape = () => {
             }
 
             if (floatingButtonSelectors.isEditing()) {
-                floatingButtonActions.show('edit', String(editor.id));
+                floatingButtonActions.show('edit', editor.id);
                 focusEditor(editor, editor.selection ?? undefined);
                 return;
             }

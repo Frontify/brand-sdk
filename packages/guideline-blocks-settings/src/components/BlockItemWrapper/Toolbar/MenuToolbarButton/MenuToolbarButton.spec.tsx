@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MultiFlyoutContextProvider, type MultiFlyoutContextType } from '../context/MultiFlyoutContext';
+import { applyStateUpdate } from '../specHelpers';
 
 import { MenuToolbarButton } from '.';
 
@@ -39,7 +40,7 @@ describe('MenuToolbarButton', () => {
 
         expect(setOpenFlyoutIdsStub).toHaveBeenCalled();
         const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
-        const dispatchedStateResult = typeof update === 'function' ? update([]) : update;
+        const dispatchedStateResult = applyStateUpdate(update, []);
         expect(dispatchedStateResult).toEqual([TEST_FLYOUT_ID]);
     });
 

@@ -3,6 +3,7 @@
 import { type ColorChooserColor, type openColorChooser } from '@frontify/app-bridge';
 import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
 import { render, screen } from '@testing-library/react';
+import sinon from 'sinon';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ColorChooser } from './ColorChooser';
@@ -16,7 +17,7 @@ describe('ColorChooser', () => {
 
         render(<ColorChooser appBridge={appBridge} color={RED} onColorSelect={vi.fn()} />);
 
-        expect(appBridge.dispatch.calledOnce).toBe(true);
+        sinon.assert.calledOnce(appBridge.dispatch);
         const { name, payload } = appBridge.dispatch.firstCall.args[0] as ReturnType<typeof openColorChooser>;
         expect(name).toBe('openColorChooser');
         expect(payload.element).toBe(screen.getByTestId(COLOR_CHOOSER_TEST_ID));
@@ -30,12 +31,10 @@ describe('ColorChooser', () => {
         const element = screen.getByTestId(COLOR_CHOOSER_TEST_ID);
         unmount();
 
-        expect(
-            appBridge.dispatch.lastCall.calledWithExactly({
-                name: 'closeColorChooser',
-                payload: { element },
-            }),
-        ).toBe(true);
+        sinon.assert.calledWithExactly(appBridge.dispatch.lastCall, {
+            name: 'closeColorChooser',
+            payload: { element },
+        });
     });
 
     it('should forward picked colors to the latest onColorSelect without reopening', () => {
@@ -49,7 +48,7 @@ describe('ColorChooser', () => {
         const { payload } = appBridge.dispatch.firstCall.args[0] as ReturnType<typeof openColorChooser>;
         payload.onColorSelect(RED);
 
-        expect(appBridge.dispatch.calledOnce).toBe(true);
+        sinon.assert.calledOnce(appBridge.dispatch);
         expect(firstOnColorSelect).not.toHaveBeenCalled();
         expect(latestOnColorSelect).toHaveBeenCalledWith(RED);
     });

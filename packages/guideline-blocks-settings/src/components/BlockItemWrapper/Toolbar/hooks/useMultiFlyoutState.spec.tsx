@@ -4,6 +4,7 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MultiFlyoutContextProvider, type MultiFlyoutContextType } from '../context/MultiFlyoutContext';
+import { applyStateUpdate } from '../specHelpers';
 
 import { useMultiFlyoutState } from './useMultiFlyoutState';
 
@@ -35,7 +36,7 @@ describe('useMultiFlyoutState', () => {
 
         result.current.onOpenChange(true);
         const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
-        const dispatchedResult = typeof update === 'function' ? update([]) : update;
+        const dispatchedResult = applyStateUpdate(update, []);
 
         expect(dispatchedResult).toEqual([FLYOUT_ID]);
     });
@@ -46,7 +47,7 @@ describe('useMultiFlyoutState', () => {
 
         result.current.onOpenChange(false);
         const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
-        const dispatchedResult = typeof update === 'function' ? update([FLYOUT_ID]) : update;
+        const dispatchedResult = applyStateUpdate(update, [FLYOUT_ID]);
 
         expect(dispatchedResult).toEqual([]);
     });
@@ -57,7 +58,7 @@ describe('useMultiFlyoutState', () => {
 
         result.current.onOpenChange(true);
         const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
-        const dispatchedResult = typeof update === 'function' ? update([FLYOUT_ID, FLYOUT_ID, FLYOUT_ID]) : update;
+        const dispatchedResult = applyStateUpdate(update, [FLYOUT_ID, FLYOUT_ID, FLYOUT_ID]);
 
         expect(dispatchedResult).toEqual([FLYOUT_ID]);
     });

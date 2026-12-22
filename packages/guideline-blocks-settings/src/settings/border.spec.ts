@@ -1,8 +1,6 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import { type AppBridgeBlock } from '@frontify/app-bridge';
 import {
-    type InputBlock,
     maximumNumericalOrPixelOrAutoRule,
     minimumNumericalOrPixelRule,
     MultiInputLayout,
@@ -15,14 +13,7 @@ import { BorderStyle } from '../settings';
 import { BORDER_COLOR_DEFAULT_VALUE } from '../settings/defaultValues';
 
 import { getBorderSettings } from './border';
-
-const getMultiInput = (settings: SwitchBlock) => {
-    const block = settings.on?.[0];
-    if (!block || !('blocks' in block)) {
-        throw new Error('Expected the first "on" block to have nested blocks');
-    }
-    return block;
-};
+import { getMultiInput, getNestedInput } from './specHelpers';
 
 describe('getBorderSettings', () => {
     it('should return border settings without arguments', () => {
@@ -55,19 +46,12 @@ describe('getBorderSettings', () => {
                 },
             ],
         });
-        expect(getMultiInput(borderSettings).blocks[1]).toHaveProperty('id', 'borderWidth');
-        expect(getMultiInput(borderSettings).blocks[1]).toHaveProperty('type', 'input');
-        expect((getMultiInput(borderSettings).blocks[1] as InputBlock<AppBridgeBlock>).rules).toHaveLength(3);
-
-        expect((getMultiInput(borderSettings).blocks[1] as InputBlock<AppBridgeBlock>).rules?.[0].errorMessage).toBe(
-            numericalOrPixelRule.errorMessage,
-        );
-        expect((getMultiInput(borderSettings).blocks[1] as InputBlock<AppBridgeBlock>).rules?.[1].errorMessage).toBe(
-            minimumNumericalOrPixelRule(0).errorMessage,
-        );
-        expect((getMultiInput(borderSettings).blocks[1] as InputBlock<AppBridgeBlock>).rules?.[2].errorMessage).toBe(
-            maximumNumericalOrPixelOrAutoRule(500).errorMessage,
-        );
+        const widthInput = getNestedInput(getMultiInput(borderSettings), 1);
+        expect(widthInput).toHaveProperty('id', 'borderWidth');
+        expect(widthInput.rules).toHaveLength(3);
+        expect(widthInput.rules?.[0].errorMessage).toBe(numericalOrPixelRule.errorMessage);
+        expect(widthInput.rules?.[1].errorMessage).toBe(minimumNumericalOrPixelRule(0).errorMessage);
+        expect(widthInput.rules?.[2].errorMessage).toBe(maximumNumericalOrPixelOrAutoRule(500).errorMessage);
 
         expect(getMultiInput(borderSettings).blocks[2]).toEqual({
             id: 'borderColor',
