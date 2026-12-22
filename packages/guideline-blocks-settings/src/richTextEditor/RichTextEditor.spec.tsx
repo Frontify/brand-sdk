@@ -138,6 +138,7 @@ const BULLET_LEVEL_ONE_COLOR_VARIABLE = '--rte-bullet-list1-color';
 const NUMBERED_LEVEL_ONE_COLOR_VARIABLE = '--rte-numbered-list1-color';
 const LINK_COLOR_VARIABLE = '--rte-link-color';
 const COLUMN_GAP_VARIABLE = '--rte-column-gap';
+const COLUMNS_VARIABLE = '--rte-columns';
 const PACKAGE_BULLET_COLOR = 'var(--f-theme-settings-list-bullet1-color, currentColor)';
 const PACKAGE_NUMBERED_COLOR = 'var(--f-theme-settings-list-numbered1-color, currentColor)';
 const PACKAGE_LINK_COLOR = 'var(--f-theme-settings-link-color)';
@@ -1829,5 +1830,73 @@ describe('RichTextEditor', () => {
         render(<RichTextEditor isEditing={false} value={value} plugins={plugins} />);
 
         expect(screen.getByText('Centred text').closest('p')).toHaveStyle({ textAlign: 'center' });
+    });
+
+    describe('column counts the legacy editor does not lay out', () => {
+        it.each([Number.NaN, 0, -1, 2.5, 6])(
+            'should render the stored text in edit mode when columns is %s',
+            async (columns) => {
+                render(<RichTextEditor isEditing columns={columns} value={PARAGRAPH} />);
+
+                await enterViewport();
+
+                const editable = await findEditable();
+
+                expect(editable).toHaveTextContent('Hello there!');
+            },
+        );
+
+        it.each([Number.NaN, 0, -1, 2.5, 6])(
+            'should lay out one column in edit mode when columns is %s',
+            async (columns) => {
+                render(<RichTextEditor isEditing columns={columns} value={PARAGRAPH} />);
+
+                await enterViewport();
+
+                await findEditable();
+
+                expect(screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID).style.getPropertyValue(COLUMNS_VARIABLE)).toBe('1');
+            },
+        );
+
+        it.each([Number.NaN, 0, -1, 2.5, 6])(
+            'should lay out one column in view mode when columns is %s',
+            async (columns) => {
+                render(<RichTextEditor isEditing={false} columns={columns} value={PARAGRAPH} />);
+
+                const content = await screen.findByTestId(RTE_HTML_TEST_ID);
+                const layout = content.querySelector<HTMLElement>(':scope > *');
+
+                expect(layout?.style.getPropertyValue(COLUMNS_VARIABLE)).toBe('1');
+            },
+        );
+
+        it('should keep an active column break after typing and saving when columns is NaN', async () => {
+            const onTextChange = vi.fn();
+            render(
+                <RichTextEditor
+                    isEditing
+                    columns={Number.NaN}
+                    value={ACTIVE_COLUMN_BREAK}
+                    onTextChange={onTextChange}
+                />,
+            );
+            await enterViewport();
+            const editable = await findEditable();
+
+            await typeInto(editable, 'First column updated');
+            await blur(editable);
+
+            expect(onTextChange).toHaveBeenCalledWith(
+                JSON.stringify([
+                    {
+                        type: 'p',
+                        breakAfterColumn: 'active',
+                        children: [{ text: 'First column updated' }],
+                    },
+                    { type: 'p', children: [{ text: 'Second column' }] },
+                ]),
+            );
+        });
     });
 });

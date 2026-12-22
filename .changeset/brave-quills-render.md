@@ -26,6 +26,7 @@ Behaviour changes:
 - The editor applies the legacy limits to every plugin set, so a set built from Fondue's `defaultPlugins` needs no wrapper.
 - A list item or to-do with a text style, such as a heading, keeps the style in storage and draws as plain text for now.
 - A column break as the first block, or two in a row, cannot be saved yet: the field shows an error and keeps the text on screen, and leaving edit mode drops the unsaved edits.
+- A column count that is not a whole number from 1 to 5, such as `NaN`, draws one column, as the legacy editor does.
 - A link with a scheme the link dialog rejects, such as `slack://` or `ftp://`, shows as plain text, and the first edit drops its address.
 - A web link that carries a login, such as `https://user@host`, and an address containing `"`, `<` or `>` are dropped the same way.
 - A text colour that is not hex or rgb, such as `red` or a CSS variable, is not drawn, and the first edit drops it.

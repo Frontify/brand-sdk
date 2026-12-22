@@ -50,6 +50,21 @@ const useKeptWhileKeyHolds = <TValue,>(value: TValue, key: string): TValue => {
     return keptRef.current.value;
 };
 
+const LEGACY_MAX_COLUMNS = 5;
+
+/** The legacy editor lays out one to five columns and draws any other count as one. */
+const toColumnCount = (columns: number | undefined): number | undefined => {
+    if (columns === undefined) {
+        return undefined;
+    }
+
+    if (Number.isInteger(columns) && columns >= 1 && columns <= LEGACY_MAX_COLUMNS) {
+        return columns;
+    }
+
+    return 1;
+};
+
 type InternalRichTextEditorProps = Omit<RichTextEditorProps, 'isEditing'> & {
     isEnabled: boolean;
     sentValues: readonly string[];
@@ -394,7 +409,8 @@ export const RichTextEditor = (props: RichTextEditorProps) => {
     // Kept above the live editor, so a value sent before edit mode closed is still recognised when it comes back.
     const [sentValues, setSentValues] = useState<string[]>([]);
 
-    const { isEditing, ...internalRteProps } = props;
+    const { isEditing, ...rawInternalRteProps } = props;
+    const internalRteProps = { ...rawInternalRteProps, columns: toColumnCount(rawInternalRteProps.columns) };
 
     const rememberSentValue = useCallback((sent: string) => {
         setSentValues((previous) => [...previous, sent].slice(-REMEMBERED_SENT_VALUES));
