@@ -80,8 +80,11 @@ export const Attachments = ({
     useEffect(() => {
         const uploadDone = async () => {
             if (doneAll) {
-                await onUpload(uploadResults);
-                setIsUploadLoading(false);
+                try {
+                    await onUpload(uploadResults);
+                } finally {
+                    setIsUploadLoading(false);
+                }
             }
         };
         uploadDone().catch(console.error);
@@ -92,8 +95,11 @@ export const Attachments = ({
         closeAssetChooser();
         handleFlyoutOpenChange(true);
         setIsBrowseLoading(true);
-        await onBrowse(result);
-        setIsBrowseLoading(false);
+        try {
+            await onBrowse(result);
+        } finally {
+            setIsBrowseLoading(false);
+        }
     };
 
     const onOpenAssetChooser = () => {
@@ -112,9 +118,12 @@ export const Attachments = ({
     const onItemReplacementBrowsed = async (toReplace: Asset, result: Asset[]) => {
         handleFlyoutOpenChange(true);
         closeAssetChooser();
-        setAssetIdsLoading([...assetIdsLoading, toReplace.id]);
-        await onReplaceWithBrowse(toReplace, result[0]);
-        setAssetIdsLoading(assetIdsLoading.filter((id) => id !== toReplace.id));
+        setAssetIdsLoading((ids) => [...ids, toReplace.id]);
+        try {
+            await onReplaceWithBrowse(toReplace, result[0]);
+        } finally {
+            setAssetIdsLoading((ids) => ids.filter((id) => id !== toReplace.id));
+        }
     };
 
     const onReplaceItemWithBrowse = (toReplace: Asset) => {
@@ -131,9 +140,12 @@ export const Attachments = ({
     };
 
     const onReplaceItemWithUpload = async (toReplace: Asset, uploadedAsset: Asset) => {
-        setAssetIdsLoading([...assetIdsLoading, toReplace.id]);
-        await onReplaceWithUpload(toReplace, uploadedAsset);
-        setAssetIdsLoading(assetIdsLoading.filter((id) => id !== toReplace.id));
+        setAssetIdsLoading((ids) => [...ids, toReplace.id]);
+        try {
+            await onReplaceWithUpload(toReplace, uploadedAsset);
+        } finally {
+            setAssetIdsLoading((ids) => ids.filter((id) => id !== toReplace.id));
+        }
     };
 
     const handleDragStart = (event: DragStartEvent) => {

@@ -212,6 +212,112 @@ describe('Attachments', () => {
         });
     });
 
+    it('should stop showing the loading circle for an attachment item if replacing it fails', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const appBridge = getAppBridgeBlockStub({ editorState: true });
+        const replaceError = new Error('Replace failed');
+        let onAssetsChosen: ((event: { assets: Asset[] }) => void) | undefined;
+
+        (
+            appBridge as unknown as {
+                subscribe: (eventName: string, handler: (event: { assets: Asset[] }) => void) => () => void;
+            }
+        ).subscribe = vi.fn((eventName: string, handler: (event: { assets: Asset[] }) => void) => {
+            if (eventName === 'assetsChosen') {
+                onAssetsChosen = handler;
+            }
+            return () => {};
+        });
+
+        let rejectReplace: ((error: Error) => void) | undefined;
+        const onReplaceWithBrowse = vi.fn(
+            () =>
+                new Promise<void>((_resolve, reject) => {
+                    rejectReplace = reject;
+                }),
+        );
+
+        renderAttachments({
+            onReplaceWithBrowse,
+            items: [AssetDummy.with(1), AssetDummy.with(2), AssetDummy.with(3)],
+            appBridge,
+        });
+
+        await openFlyout();
+
+        const actionBarFlyouts = await screen.findAllByTestId(ACTION_BAR_FLYOUT_TEST_ID);
+        await userEvent.click(within(actionBarFlyouts[0]).getByRole('button'));
+        await userEvent.click(await screen.findByText('Replace with asset'));
+
+        await act(async () => {
+            onAssetsChosen?.({ assets: [AssetDummy.with(4)] });
+            await Promise.resolve();
+        });
+
+        expect(await screen.findByTestId(LOADING_CIRCLE_TEST_ID)).toBeInTheDocument();
+
+        await act(async () => {
+            rejectReplace?.(replaceError);
+            await Promise.resolve();
+        });
+
+        await waitFor(() => {
+            expect(screen.queryByTestId(LOADING_CIRCLE_TEST_ID)).not.toBeInTheDocument();
+        });
+        expect(consoleError).toHaveBeenCalledWith(replaceError);
+
+        consoleError.mockRestore();
+    });
+
+    it('should show the asset input again if adding the browsed assets fails', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const appBridge = getAppBridgeBlockStub({ editorState: true });
+        const browseError = new Error('Browse failed');
+        let onAssetsChosen: ((event: { assets: Asset[] }) => void) | undefined;
+
+        (
+            appBridge as unknown as {
+                subscribe: (eventName: string, handler: (event: { assets: Asset[] }) => void) => () => void;
+            }
+        ).subscribe = vi.fn((eventName: string, handler: (event: { assets: Asset[] }) => void) => {
+            if (eventName === 'assetsChosen') {
+                onAssetsChosen = handler;
+            }
+            return () => {};
+        });
+
+        let rejectBrowse: ((error: Error) => void) | undefined;
+        const onBrowse = vi.fn(
+            () =>
+                new Promise<void>((_resolve, reject) => {
+                    rejectBrowse = reject;
+                }),
+        );
+
+        renderAttachments({ onBrowse, items: [AssetDummy.with(1)], appBridge });
+
+        await openFlyout();
+        await userEvent.click(await screen.findByRole('button', { name: /browse/i }));
+
+        await act(async () => {
+            onAssetsChosen?.({ assets: [AssetDummy.with(4)] });
+            await Promise.resolve();
+        });
+
+        expect(await screen.findByText('Loading')).toBeInTheDocument();
+
+        await act(async () => {
+            rejectBrowse?.(browseError);
+            await Promise.resolve();
+        });
+
+        expect(await screen.findByRole('button', { name: /browse/i })).toBeInTheDocument();
+        expect(screen.queryByText('Loading')).not.toBeInTheDocument();
+        expect(consoleError).toHaveBeenCalledWith(browseError);
+
+        consoleError.mockRestore();
+    });
+
     it('should reorder the items using only keyboard events', async () => {
         const ITEM_HEIGHT = 50;
         const ITEM_WIDTH = 300;

@@ -59,17 +59,9 @@ export const useAttachmentOperations = (attachmentKey: string, blockAssetBundle:
 };
 
 export const useAttachments = (appBridge: AppBridgeBlock, attachmentKey: string) => {
-    const { onAttachmentsAdd, onAttachmentDelete, onAttachmentReplace, onAttachmentsSorted, attachments } =
-        useAttachmentOperations(attachmentKey, useBlockAssets(appBridge));
+    const attachmentOperations = useAttachmentOperations(attachmentKey, useBlockAssets(appBridge));
 
-    return {
-        onAttachmentsAdd,
-        onAttachmentDelete,
-        onAttachmentReplace,
-        onAttachmentsSorted,
-        attachments,
-        appBridge,
-    };
+    return useMemo(() => ({ ...attachmentOperations, appBridge }), [attachmentOperations, appBridge]);
 };
 
 const AttachmentsContext = createContext<ReturnType<typeof useAttachments> | null>(null);
