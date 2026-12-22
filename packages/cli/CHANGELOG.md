@@ -1,5 +1,17 @@
 # @frontify/frontify-cli
 
+## 6.5.3
+
+### Patch Changes
+
+- [#1861](https://github.com/Frontify/brand-sdk/pull/1861) [`dab101a`](https://github.com/Frontify/brand-sdk/commit/dab101afc261875c5208e3c92c23b1a62b85368a) Thanks [@ragi96](https://github.com/ragi96)! - fix: keep the stored login readable by its owner only
+  
+  The configuration file that holds the access token is now created with owner-only permissions, and a file written by an earlier version is restricted the next time the CLI runs. `login` no longer stores the refresh token, which the CLI never used, and `logout` now says that the token is removed locally but not revoked on the instance.
+
+- [#1860](https://github.com/Frontify/brand-sdk/pull/1860) [`2258fb8`](https://github.com/Frontify/brand-sdk/commit/2258fb84dc2dc81c4411b3b974420cf411f98dd3) Thanks [@ragi96](https://github.com/ragi96)! - fix: only send the stored login token to the instance it was issued for
+  
+  `deploy`, `publish` and `verify-manifest` no longer fall back to the stored access token when `--instance` names a different instance than the one you logged in to. Pass `--token` for that instance, or log in to it. The `--instance` value is now validated the same way as in `login`, and a value that contains credentials (`user@host`) is rejected.
+
 ## 6.5.2
 
 ### Patch Changes
