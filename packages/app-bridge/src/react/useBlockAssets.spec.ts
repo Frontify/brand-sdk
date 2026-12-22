@@ -33,7 +33,7 @@ describe('useBlockAssets hook', () => {
         const { result, appBridgeStub } = loadUseBlockAssets();
 
         expect(result.current.blockAssets.key.map(({ id }) => id)).toEqual([1]);
-        expect(appBridgeStub.getBlockAssets.notCalled).toBe(true);
+        sinon.assert.notCalled(appBridgeStub.getBlockAssets);
     });
 
     it('should fall back to empty assets when context does not provide assets', () => {
@@ -46,7 +46,7 @@ describe('useBlockAssets hook', () => {
         const { result } = renderHook(() => useBlockAssets(appBridgeStub));
 
         expect(result.current.blockAssets).toStrictEqual({});
-        expect(appBridgeStub.getBlockAssets.notCalled).toBe(true);
+        sinon.assert.notCalled(appBridgeStub.getBlockAssets);
     });
 
     it('should start from the current assets when it mounts after assets were added', async () => {
@@ -92,12 +92,10 @@ describe('useBlockAssets hook', () => {
         });
 
         await waitFor(() => {
-            expect(
-                appBridgeStub.api.calledWithExactly({
-                    name: 'setAssetIdsByBlockAssetKey',
-                    payload: { key: 'key', assetIds: [2, 1] },
-                }),
-            ).toBe(true);
+            sinon.assert.calledWithExactly(appBridgeStub.api, {
+                name: 'setAssetIdsByBlockAssetKey',
+                payload: { key: 'key', assetIds: [2, 1] },
+            });
             expect(result.current.blockAssets.key.map((asset) => asset.id)).toEqual([2, 1]);
         });
     });
@@ -146,7 +144,7 @@ describe('useBlockAssets hook', () => {
             await result.current.updateAssetIdsFromKey('key', [3]);
         });
 
-        expect(appBridgeStub.getBlockAssets.notCalled).toBe(true);
+        sinon.assert.notCalled(appBridgeStub.getBlockAssets);
     });
 
     it('should unsubscribe from Context.assets on unmount', () => {
@@ -162,10 +160,10 @@ describe('useBlockAssets hook', () => {
         });
 
         const { unmount } = renderHook(() => useBlockAssets(appBridgeStub));
-        expect(unsubscribe.notCalled).toBe(true);
+        sinon.assert.notCalled(unsubscribe);
 
         unmount();
-        expect(unsubscribe.calledOnce).toBe(true);
+        sinon.assert.calledOnce(unsubscribe);
     });
 
     it('should keep the same functions across re-renders', async () => {
