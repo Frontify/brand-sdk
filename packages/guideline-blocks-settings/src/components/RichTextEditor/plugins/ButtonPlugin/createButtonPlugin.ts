@@ -15,6 +15,7 @@ import { isValidUrl } from '../../../Link/utils/url';
 import { ButtonMarkupElement } from './ButtonMarkupElement';
 import { ButtonButton } from './components/ButtonButton';
 import { CustomFloatingButton } from './components/FloatingButton/CustomFloatingButton';
+import { deserializeButtonAnchor } from './deserializeButtonAnchor';
 import { BlockButtonStyles } from './utils';
 import { withButton } from './withButton';
 
@@ -92,11 +93,7 @@ export const createButtonPlugin = (appBridge: AppBridgeBlock): PlatePlugin =>
                         validClassName: 'btn',
                     },
                 ],
-                getNode: (el) => ({
-                    type,
-                    url: el.getAttribute('href'),
-                    target: el.getAttribute('target') || '_blank',
-                }),
+                getNode: (el) => deserializeButtonAnchor(el, type),
             },
         }),
     })();
