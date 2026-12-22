@@ -2,7 +2,7 @@
 
 import pc from 'picocolors';
 
-import { Configuration } from './configuration';
+import { getStoredAccessToken } from './credentials';
 import { HttpClient } from './httpClient';
 import { Logger } from './logger';
 
@@ -12,10 +12,14 @@ export interface UserInfo {
 }
 
 export const getUser = async (instanceUrl: string, token?: string): Promise<UserInfo | undefined> => {
-    const httpClient = new HttpClient(instanceUrl);
-    const accessToken = token || Configuration.get('tokens.access_token');
+    const accessToken = token || getStoredAccessToken(instanceUrl);
 
     try {
+        if (!accessToken) {
+            throw new Error('No access token for this instance.');
+        }
+
+        const httpClient = new HttpClient(instanceUrl);
         const user = await httpClient.post<{ data: { currentUser: UserInfo } }>(
             '/graphql',
             { query: '{ currentUser { email name } }' },

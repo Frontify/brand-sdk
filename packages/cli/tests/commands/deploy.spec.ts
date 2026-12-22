@@ -64,6 +64,26 @@ describe('Deploy command helpers', () => {
             });
         });
 
+        test('should use the stored token when the passed instance is the stored one', () => {
+            Configuration.set('tokens', { access_token: 'stored-token' });
+            Configuration.set('instanceUrl', 'stored.frontify.com');
+
+            const result = resolveCredentials(undefined, 'https://stored.frontify.com/');
+            expect(result).toEqual({
+                accessToken: 'stored-token',
+                instanceUrl: 'stored.frontify.com',
+            });
+        });
+
+        test('should not pair the stored token with another instance', () => {
+            Configuration.set('tokens', { access_token: 'stored-token' });
+            Configuration.set('instanceUrl', 'stored.frontify.com');
+
+            expect(() => resolveCredentials(undefined, 'other.frontify.com')).toThrow(
+                'No access token for "other.frontify.com"',
+            );
+        });
+
         test('should exit when no token is available', () => {
             Configuration.delete('tokens');
             Configuration.set('instanceUrl', 'some.frontify.com');
