@@ -1,8 +1,9 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { serializeRawToHtmlAsync } from '@frontify/fondue/rte';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import { sanitizeSerializedHtml } from './sanitizeSerializedHtml';
 import { type SerializedTextProps } from './types';
 
 export const SerializedText = ({ value = '', gap, customClass, show = true, plugins }: SerializedTextProps) => {
@@ -16,7 +17,9 @@ export const SerializedText = ({ value = '', gap, customClass, show = true, plug
         updateHtml().catch(console.error);
     }, [value, gap, plugins, customClass]);
 
-    if (!show || html === '<br />' || html === null) {
+    const safeHtml = useMemo(() => (html === null ? null : sanitizeSerializedHtml(html)), [html]);
+
+    if (!show || html === '<br />' || safeHtml === null) {
         return null;
     }
 
@@ -24,7 +27,7 @@ export const SerializedText = ({ value = '', gap, customClass, show = true, plug
         <div
             className="tw-w-full tw-whitespace-pre-wrap"
             data-test-id="rte-content-html"
-            dangerouslySetInnerHTML={{ __html: html }}
+            dangerouslySetInnerHTML={{ __html: safeHtml }}
         />
     );
 };

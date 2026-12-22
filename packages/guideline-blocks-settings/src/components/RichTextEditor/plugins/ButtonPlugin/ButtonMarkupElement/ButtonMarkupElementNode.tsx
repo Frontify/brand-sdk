@@ -3,6 +3,7 @@
 import { type PlateRenderElementProps, type Value } from '@frontify/fondue/rte';
 import { type CSSProperties, type HTMLAttributeAnchorTarget, type ReactElement, type ReactNode, useState } from 'react';
 
+import { getSafeHref, getSafeTarget } from '../../../safeLink';
 import { type TButtonElement } from '../types';
 import { BlockButtonStyles } from '../utils';
 
@@ -10,8 +11,8 @@ export type ButtonRootProps = PlateRenderElementProps<Value, TButtonElement>;
 
 export const ButtonMarkupElementNode = (props: ButtonRootProps) => {
     const { attributes, children } = props;
-    const href = props.element.url || props.element.chosenLink?.searchResult?.link || '';
-    const target = props.element.target || '_self';
+    const href = getSafeHref(props.element.url || props.element.chosenLink?.searchResult?.link);
+    const target = getSafeTarget(props.element.target, '_self');
     const buttonStyle = String(props.element.buttonStyle) || 'primary';
     return (
         <HoverableButtonLink

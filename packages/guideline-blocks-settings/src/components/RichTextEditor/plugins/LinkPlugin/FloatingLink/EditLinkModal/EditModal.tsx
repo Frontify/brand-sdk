@@ -5,6 +5,7 @@ import { FloatingModalWrapper, useLinkOpenButtonState } from '@frontify/fondue/r
 import { type MouseEvent } from 'react';
 
 import { getUrlFromLinkOrLegacyLink } from '../../../../../Link';
+import { getSafeHref } from '../../../../safeLink';
 import { FloatingToolbarStyles } from '../../../styles';
 
 type EditModalProps = {
@@ -26,7 +27,7 @@ export const EditModal = ({ editButtonProps, unlinkButtonProps }: EditModalProps
             <span data-test-id="preview-link-flyout" className="tw-flex tw-justify-between tw-items-center tw-gap-2">
                 <a
                     data-test-id="floating-link-edit-url"
-                    href={url}
+                    href={getSafeHref(url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={FloatingToolbarStyles.link}

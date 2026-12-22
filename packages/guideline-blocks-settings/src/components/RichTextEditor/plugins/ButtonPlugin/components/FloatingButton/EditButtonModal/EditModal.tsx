@@ -3,6 +3,7 @@
 import { IconPen, IconTrashBin } from '@frontify/fondue/icons';
 import { FloatingModalWrapper, focusEditor, useEditorRef } from '@frontify/fondue/rte';
 
+import { getSafeHref } from '../../../../../safeLink';
 import { FloatingToolbarStyles } from '../../../../styles';
 import { unwrapButton } from '../../../transforms';
 import { triggerFloatingButtonEdit } from '../../../utils';
@@ -15,7 +16,7 @@ export const EditModal = () => {
             <span data-test-id="preview-button-flyout" className="tw-flex tw-justify-between tw-items-center tw-gap-2">
                 <a
                     data-test-id="floating-button-edit-url"
-                    href={floatingButtonSelectors.url()}
+                    href={getSafeHref(floatingButtonSelectors.url())}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={FloatingToolbarStyles.link}

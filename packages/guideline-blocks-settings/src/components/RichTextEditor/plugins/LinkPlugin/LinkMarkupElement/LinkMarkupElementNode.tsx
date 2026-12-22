@@ -6,6 +6,7 @@ import {
     useRichTextEditorContext,
 } from '@frontify/fondue/rte';
 
+import { getSafeHref, getSafeTarget } from '../../../safeLink';
 import { LINK_PLUGIN } from '../id';
 
 export type TLinkElement = TPlateLinkElement & {
@@ -21,8 +22,8 @@ export const LinkMarkupElementNode = (props: PlateRenderElementProps & { element
     const { attributes, children } = props;
 
     const { styles } = useRichTextEditorContext();
-    const href = props.element.url || props.element.chosenLink?.searchResult?.link || '';
-    const target = props.element.target || '_self';
+    const href = getSafeHref(props.element.url || props.element.chosenLink?.searchResult?.link);
+    const target = getSafeTarget(props.element.target, '_self');
 
     return (
         <a {...attributes} href={href} target={target} style={styles[LINK_PLUGIN]}>

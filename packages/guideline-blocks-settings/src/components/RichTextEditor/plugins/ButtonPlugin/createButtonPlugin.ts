@@ -11,6 +11,7 @@ import {
 import { type CSSProperties } from 'react';
 
 import { isValidUrl } from '../../../Link/utils/url';
+import { getSafeHref, getSafeTarget } from '../../safeLink';
 
 import { ButtonMarkupElement } from './ButtonMarkupElement';
 import { ButtonButton } from './components/ButtonButton';
@@ -70,7 +71,7 @@ export const createButtonPlugin = (appBridge: AppBridgeBlock): PlatePlugin =>
         isElement: true,
         isInline: true,
         props: ({ element }) => ({
-            nodeProps: { href: element?.url, target: element?.target },
+            nodeProps: { href: getSafeHref(element?.url), target: getSafeTarget(element?.target, '_blank') },
         }),
         withOverrides: withButton,
         renderAfterEditable: CustomFloatingButton,
