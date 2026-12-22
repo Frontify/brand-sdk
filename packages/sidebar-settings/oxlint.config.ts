@@ -1,6 +1,5 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-// @ts-expect-error - No types for @frontify/oxlint-config-basic
 import basicConfig from '@frontify/oxlint-config-basic';
 import { defineConfig } from 'oxlint';
 
@@ -24,12 +23,6 @@ export default defineConfig({
                         },
                     },
                 ],
-            },
-        },
-        {
-            files: ['**/manifest.json'],
-            rules: {
-                'jsonc/sort-keys': 'off',
             },
         },
     ],
