@@ -34,7 +34,13 @@ import {
 import { type MarketplaceManifest } from './utils/verifyManifest';
 
 type LoginOptions = { instance: string; port: number };
-type ServeOptions = { entryPath: string; port: number; allowExternal: boolean; appType?: string };
+type ServeOptions = {
+    entryPath: string;
+    port: number;
+    allowExternal: boolean;
+    allowedOrigins?: string;
+    appType?: string;
+};
 type DeployOptions = {
     entryPath: string;
     outDir: string;
@@ -91,6 +97,10 @@ cli.command('serve', 'serve the app locally')
     .option('--allowExternal, --allow-external', '[boolean] allow external IPs to access the server', {
         default: false,
     })
+    .option(
+        '--allowedOrigins, --allowed-origins <origins>',
+        '[string] comma-separated origins that may load the app, in addition to localhost, *.frontify.com and the instance you are logged in to',
+    )
     .option('--appType <appType>, --app-type', '[string] specify app type. Overrides manifest values')
     .action(async (options: ServeOptions) => {
         let manifest: MarketplaceManifest | undefined;
@@ -102,13 +112,19 @@ cli.command('serve', 'serve the app locally')
             }
         }
         const appType = options.appType || manifest?.appType;
+        const allowedOrigins = options.allowedOrigins?.split(',') ?? [];
 
         if (appType === 'platform-app') {
-            await createDevelopmentServerForPlatformApp(options.entryPath, options.port);
+            await createDevelopmentServerForPlatformApp(options.entryPath, options.port, allowedOrigins);
         } else if (appType === 'theme') {
-            await createDevelopmentServerForTheme(options.entryPath, options.port, options.allowExternal);
+            await createDevelopmentServerForTheme(
+                options.entryPath,
+                options.port,
+                options.allowExternal,
+                allowedOrigins,
+            );
         } else {
-            await createDevelopmentServer(options.entryPath, options.port, options.allowExternal);
+            await createDevelopmentServer(options.entryPath, options.port, options.allowExternal, allowedOrigins);
         }
     });
 

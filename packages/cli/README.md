@@ -37,6 +37,7 @@ Params:
 | ---------- | ----------- | ---- | ------------- |
 | entryPath | Path to the entry file exporting `block` and `settings` | string | `src/index.tsx` |
 | port | Port for the local development server | number | 5600 |
+| allowedOrigins | Comma-separated origins that may load the app, in addition to `localhost`, `*.frontify.com` and the instance you are logged in to | string | |
 
 ### Deploy
 

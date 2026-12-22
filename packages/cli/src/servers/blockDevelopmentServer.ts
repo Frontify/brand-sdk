@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { createServer } from 'vite';
 
 import pkg from '../../package.json';
+import { getDevelopmentServerSecurityOptions } from '../utils/developmentServerSecurity';
 import { getAppBridgeVersion, getReactVersion } from '../utils/getPackageVersion';
 import { readContentBlockManifest } from '../utils/readContentBlockManifest';
 import { reactBareExternalPlugin } from '../utils/vitePlugins';
@@ -13,6 +14,7 @@ export class BlockDevelopmentServer {
         private readonly entryFilePath: string,
         private readonly port: number,
         private readonly allowExternal: boolean,
+        private readonly allowedOrigins: string[] = [],
     ) {}
 
     async serve(): Promise<void> {
@@ -36,7 +38,7 @@ export class BlockDevelopmentServer {
                 server: {
                     port: this.port,
                     host: this.allowExternal ? '0.0.0.0' : 'localhost',
-                    cors: true,
+                    ...getDevelopmentServerSecurityOptions(this.allowedOrigins),
                     hmr: {
                         port: this.port,
                         host: this.allowExternal ? '0.0.0.0' : 'localhost',
@@ -51,8 +53,6 @@ export class BlockDevelopmentServer {
                     return next();
                 }
 
-                res.setHeader('Access-Control-Allow-Origin', '*');
-                res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
                 res.writeHead(200);
                 return res.end('OK');
             });
@@ -67,8 +67,6 @@ export class BlockDevelopmentServer {
 
                 const manifest = readContentBlockManifest(process.cwd());
 
-                res.setHeader('Access-Control-Allow-Origin', '*');
-                res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
                 res.setHeader('Content-Type', 'application/json');
                 res.writeHead(200);
                 return res.end(
