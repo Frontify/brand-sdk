@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
-import { defaultPlugins, subscriptPlugin } from '@frontify/fondue/rich-text-editor/plugins';
+import { bulletListPlugin, defaultPlugins, subscriptPlugin } from '@frontify/fondue/rich-text-editor/plugins';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
@@ -112,9 +112,57 @@ const INDENTED_CHECK_ITEMS = JSON.stringify([
     { type: 'checkbox-item', checked: false, indent: 1, children: [{ text: 'Second level' }] },
     { type: 'checkbox-item', checked: false, indent: 2, children: [{ text: 'Third level' }] },
 ]);
+const NUMBERED_ITEMS = JSON.stringify([
+    { type: 'ol', children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'first' }] }] }] },
+]);
+const TICKED_ITEMS = JSON.stringify([{ type: 'checkbox-item', checked: true, children: [{ text: 'Ticked task' }] }]);
+const HOST_BULLET_COLOR = 'rgb(1, 2, 3)';
+const BULLET_LEVEL_ONE_COLOR_VARIABLE = '--rte-bullet-list1-color';
 const NESTED_CHECK_LIST_SELECTOR = 'ul[data-check-list] ul[data-check-list]';
 const CHECK_ITEM_SELECTOR = 'li.rte-checkList__item';
 const UNKNOWN_MARK = JSON.stringify([{ type: 'p', children: [{ text: 'Lossy text', highlight: 'yellow' }] }]);
+const DEEP_LIST_LEVELS = 40;
+const DEEP_LIST_LINK_LEVEL = 5;
+
+const deepLevelChildren = (level: number): unknown[] => {
+    if (level === DEEP_LIST_LINK_LEVEL) {
+        return [
+            { text: `x${level} ` },
+            { type: 'a', url: 'https://example.com', children: [{ text: 'docs' }] },
+            { text: '' },
+        ];
+    }
+
+    return [{ text: `x${level}` }];
+};
+
+const deepBulletListValue = (): string => {
+    let list: unknown = {
+        type: 'ul',
+        children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'leaf' }] }] }],
+    };
+    for (let level = DEEP_LIST_LEVELS - 1; level >= 1; level--) {
+        list = {
+            type: 'ul',
+            children: [{ type: 'li', children: [{ type: 'lic', children: deepLevelChildren(level) }, list] }],
+        };
+    }
+
+    return JSON.stringify([list]);
+};
+
+const deepLevelLine = (level: number): string => {
+    if (level === DEEP_LIST_LINK_LEVEL) {
+        return `x${level} docs`;
+    }
+
+    return `x${level}`;
+};
+
+const DEEP_LIST_LINES = [
+    ...Array.from({ length: DEEP_LIST_LEVELS - 1 }, (_, index) => deepLevelLine(index + 1)),
+    'leaf',
+];
 
 /**
  * happy-dom does not lay elements out, so `IntersectionObserver` never reports anything. This stub
@@ -284,17 +332,17 @@ describe('RichTextEditor', () => {
         expect(thirdLevel).not.toHaveTextContent('Second level');
     });
 
-    it('should render the read only root as a flow-root block', async () => {
+    it('should render the read only root as a container block', async () => {
         render(<RichTextEditor isEditing={false} value={PARAGRAPH} />);
 
         expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toBeInTheDocument();
-        expect(screen.getByTestId('rich-text-editor-container')).toHaveClass('tw-flow-root');
+        expect(screen.getByTestId('rich-text-editor-container')).toHaveClass('tw-block', 'tw-w-full', 'tw-@container');
     });
 
-    it('should render the editing root as a flow-root block', () => {
+    it('should render the editing root as a container block', () => {
         render(<RichTextEditor isEditing value={PARAGRAPH} />);
 
-        expect(screen.getByTestId('rich-text-editor-container')).toHaveClass('tw-flow-root');
+        expect(screen.getByTestId('rich-text-editor-container')).toHaveClass('tw-block', 'tw-w-full', 'tw-@container');
     });
 
     it('should render a html value in the read only view', async () => {
@@ -535,6 +583,48 @@ describe('RichTextEditor', () => {
         const saved: unknown = JSON.parse(onTextChange.mock.calls[0][0]);
         expect(Array.isArray(saved)).toBe(true);
         expect(JSON.stringify(saved)).toContain('Typed text');
+    });
+
+    it('should render a list nested past the legacy depth as one paragraph per item in the read only view', async () => {
+        render(<RichTextEditor isEditing={false} value={deepBulletListValue()} />);
+
+        const view = await screen.findByTestId(RTE_HTML_TEST_ID);
+
+        expect(Array.from(view.querySelectorAll('p'), (paragraph) => paragraph.textContent)).toEqual(DEEP_LIST_LINES);
+        expect(view.textContent).not.toContain('"type"');
+    });
+
+    it('should open a list nested past the legacy depth as an editable field without saving', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        render(<RichTextEditor isEditing value={deepBulletListValue()} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        expect(Array.from(editable.querySelectorAll('p'), (paragraph) => paragraph.textContent)).toEqual(
+            DEEP_LIST_LINES,
+        );
+
+        await blur(editable);
+
+        expect(onTextChange).not.toHaveBeenCalled();
+    });
+
+    it('should save a typed list nested past the legacy depth as plain paragraphs', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        render(<RichTextEditor isEditing value={deepBulletListValue()} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        vi.useFakeTimers();
+
+        await typeIntoWithFakeTimers(editable, TYPED_TEXT);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+        });
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        const [saved] = onTextChange.mock.calls[0];
+        const savedLines = [TYPED_TEXT, ...DEEP_LIST_LINES.slice(1)];
+        expect(JSON.parse(saved)).toEqual(savedLines.map((text) => ({ type: 'p', children: [{ text }] })));
     });
 
     it('should save dirty edits on unmount when leaving edit mode without blurring', async () => {
@@ -936,7 +1026,77 @@ describe('RichTextEditor', () => {
         expect(screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID).querySelector(COLUMN_BREAK_SELECTOR)).toBeNull();
     });
 
-    it('should save a pending edit once when the columns change and not write it back after the value is handed back', async () => {
+    it('should set the three-column setting on the editable when the columns change from two to three', async () => {
+        const { rerender } = render(<RichTextEditor isEditing columns={2} value={ACTIVE_COLUMN_BREAK} />);
+        await enterViewport();
+        await findEditable();
+
+        rerender(<RichTextEditor isEditing columns={3} value={ACTIVE_COLUMN_BREAK} />);
+
+        await findEditable();
+
+        expect(screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID).style.getPropertyValue('--rte-columns')).toBe('3');
+    });
+
+    it('should keep focus in the editable when the columns change from one to two', async () => {
+        const { rerender } = render(<RichTextEditor isEditing columns={1} value={ACTIVE_COLUMN_BREAK} />);
+        await enterViewport();
+        const editable = await findEditable();
+        editable.focus();
+
+        rerender(<RichTextEditor isEditing columns={2} value={ACTIVE_COLUMN_BREAK} />);
+
+        expect(editable).toHaveFocus();
+    });
+
+    it('should keep a second edit made after a column change when the first save is handed back late', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const editableOf = () =>
+            screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID).querySelector<HTMLElement>(EDITABLE_SELECTOR);
+        const { rerender } = render(
+            <RichTextEditor isEditing columns={1} value={PARAGRAPH} onTextChange={onTextChange} />,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+        vi.useFakeTimers();
+
+        await typeIntoWithFakeTimers(editable, 'First edit');
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+        });
+        const [firstSave] = onTextChange.mock.lastCall as [string];
+        rerender(<RichTextEditor isEditing columns={2} value={PARAGRAPH} onTextChange={onTextChange} />);
+
+        await typeIntoWithFakeTimers(editable, 'Second edit');
+        rerender(<RichTextEditor isEditing columns={2} value={firstSave} onTextChange={onTextChange} />);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+        });
+
+        expect(onTextChange).toHaveBeenCalledTimes(2);
+        expect(onTextChange).toHaveBeenLastCalledWith(
+            JSON.stringify([{ type: 'p', children: [{ text: 'Second edit' }] }]),
+        );
+        expect(editableOf()).toHaveTextContent('Second edit');
+    });
+
+    it('should keep the typed text of a document over the limit across a column change', async () => {
+        const onTextChange = vi.fn();
+        const value = nearLimitValue();
+        const { rerender } = render(<RichTextEditor isEditing columns={1} value={value} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, OVER_LIMIT_TEXT);
+        await blur(editable);
+        rerender(<RichTextEditor isEditing columns={2} value={value} onTextChange={onTextChange} />);
+
+        expect(editable).toHaveTextContent(OVER_LIMIT_TEXT);
+        expect(screen.getByText(new RegExp(UNSAVED_MESSAGE_PART))).toBeInTheDocument();
+        expect(onTextChange).not.toHaveBeenCalled();
+    });
+
+    it('should save a pending edit on the timer once when the columns change and not write it back after the value is handed back', async () => {
         const onTextChange = vi.fn<(value: string) => void>();
         const editableOf = () =>
             screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID).querySelector<HTMLElement>(EDITABLE_SELECTOR);
@@ -950,8 +1110,7 @@ describe('RichTextEditor', () => {
         await typeIntoWithFakeTimers(editable, 'Hello world');
         rerender(<RichTextEditor isEditing columns={2} value={PARAGRAPH} onTextChange={onTextChange} />);
 
-        expect(onTextChange).toHaveBeenCalledOnce();
-        expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
+        expect(onTextChange).not.toHaveBeenCalled();
 
         await act(async () => {
             await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
@@ -961,6 +1120,7 @@ describe('RichTextEditor', () => {
         });
 
         expect(onTextChange).toHaveBeenCalledOnce();
+        expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
 
         const [savedValue] = onTextChange.mock.lastCall as [string];
         rerender(<RichTextEditor isEditing columns={2} value={savedValue} onTextChange={onTextChange} />);
@@ -1068,12 +1228,51 @@ describe('RichTextEditor', () => {
         );
     });
 
-    it('should render each item of a list in a title set as its own paragraph in the read only view', () => {
+    it('should draw a bulleted list in a title set in the read only view', () => {
         render(<RichTextEditor isEditing={false} value={BULLETED_ITEMS} plugins={getTitlePlugins()} />);
 
-        const paragraphs = screen.getByTestId(RTE_HTML_TEST_ID).querySelectorAll('p');
+        const items = screen.getByTestId(RTE_HTML_TEST_ID).querySelectorAll('ul li');
 
-        expect([...paragraphs].map(({ textContent }) => textContent)).toEqual(['alpha', 'beta']);
+        expect([...items].map(({ textContent }) => textContent)).toEqual(['alpha', 'beta']);
+    });
+
+    it('should draw a numbered list in a title set in the read only view', () => {
+        render(<RichTextEditor isEditing={false} value={NUMBERED_ITEMS} plugins={getTitlePlugins()} />);
+
+        const items = screen.getByTestId(RTE_HTML_TEST_ID).querySelectorAll('ol li');
+
+        expect([...items].map(({ textContent }) => textContent)).toEqual(['first']);
+    });
+
+    it('should draw a ticked to-do item in a title set as a checked checkbox in the read only view', () => {
+        render(<RichTextEditor isEditing={false} value={TICKED_ITEMS} plugins={getTitlePlugins()} />);
+
+        const view = screen.getByTestId(RTE_HTML_TEST_ID);
+
+        expect(view.querySelector('.rte-checkList__item')).toHaveTextContent('Ticked task');
+        expect(view.querySelector('input[type="checkbox"]')).toBeChecked();
+    });
+
+    it.each([
+        ['bulleted', BULLETED_ITEMS, ['alpha', 'beta']],
+        ['numbered', NUMBERED_ITEMS, ['first']],
+        ['to-do', TICKED_ITEMS, ['Ticked task']],
+    ])('should open a %s list in a title set as paragraphs in edit mode', async (_name, value, texts) => {
+        render(<RichTextEditor isEditing value={value} plugins={getTitlePlugins()} />);
+        await enterViewport();
+        const editable = await findEditable();
+
+        expect(editable.querySelector('ul, ol, input[type="checkbox"]')).toBeNull();
+        expect([...editable.querySelectorAll('p')].map(({ textContent }) => textContent)).toEqual(texts);
+    });
+
+    it('should draw the host bulleted list look in the read only view instead of the package look', () => {
+        const plugins = [...getTitlePlugins(), bulletListPlugin({ look: [{ color: HOST_BULLET_COLOR }] })];
+        render(<RichTextEditor isEditing={false} value={BULLETED_ITEMS} plugins={plugins} />);
+
+        const root = screen.getByTestId(RTE_HTML_TEST_ID).querySelector<HTMLElement>('.rte-document__document');
+
+        expect(root?.style.getPropertyValue(BULLET_LEVEL_ONE_COLOR_VARIABLE)).toBe(HOST_BULLET_COLOR);
     });
 
     describe('typed text rewrites', () => {

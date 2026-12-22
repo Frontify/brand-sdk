@@ -25,3 +25,24 @@
     --rte-quote-border-inline-start-width: 0;
     --rte-quote-padding-inline-start: 0;
 }
+
+/* The legacy editor took the text colour around it; a theme colour still wins over these inherited ones. */
+.rte-document__document.rte-document__document.rte-document__document {
+    color: inherit;
+}
+
+.rte-document__document .rte-quote__quote {
+    color: var(--rte-quote-color, inherit);
+}
+
+.rte-document__document .rte-textStyle__custom2 {
+    color: var(--rte-custom2-color, inherit);
+}
+
+.rte-document__document .rte-textStyle__imageCaption {
+    color: var(--rte-image-caption-color, inherit);
+}
+
+.rte-document__document .rte-checkList__label p {
+    color: inherit;
+}

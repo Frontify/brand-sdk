@@ -60,15 +60,6 @@ const readText = (text: string, code: ReadLoss['code'] | undefined): StoredRichT
     return { read: 'lossy', document, loss: { code } };
 };
 
-const readStoredText = (value: string, code: ReadLoss['code'] | undefined): StoredRichText => {
-    const plain = toLegacyPlainText(value, { mentionText: NO_MENTION_TEXT });
-    if (plain.status === 'no-legacy-tree') {
-        return readText(value, code);
-    }
-
-    return readText(plain.text, code);
-};
-
 const readHtml = (value: string, plugins: readonly RtePlugin[]): StoredRichText => {
     try {
         return { read: 'exact', document: parseHtml(value, { plugins }) };
@@ -80,6 +71,101 @@ const readHtml = (value: string, plugins: readonly RtePlugin[]): StoredRichText 
 
         throw error;
     }
+};
+
+type TextLeaf = { text: string };
+
+const isTextLeaf = (value: unknown): value is TextLeaf =>
+    typeof value === 'object' && value !== null && 'text' in value && typeof value.text === 'string';
+
+// A node's children, or the array itself when the stored value is a list of nodes.
+const childrenOf = (value: unknown): readonly unknown[] => {
+    if (Array.isArray(value)) {
+        return value;
+    }
+
+    if (typeof value === 'object' && value !== null && 'children' in value && Array.isArray(value.children)) {
+        return value.children;
+    }
+
+    return [];
+};
+
+const pushInOrder = (stack: unknown[], values: readonly unknown[]): void => {
+    for (let index = values.length - 1; index >= 0; index--) {
+        stack.push(values[index]);
+    }
+};
+
+// Explicit stacks below: a value nested past the reader's limit is far deeper than the call stack is safe for.
+const textUnder = (node: unknown): string => {
+    const pending: unknown[] = [node];
+    let text = '';
+    while (pending.length > 0) {
+        const next = pending.pop();
+        if (isTextLeaf(next)) {
+            text += next.text;
+            continue;
+        }
+
+        pushInOrder(pending, childrenOf(next));
+    }
+
+    return text;
+};
+
+// A node holding a text leaf is one line, marks and links included; any other node passes its children on in order.
+const plainLinesOf = (tree: unknown): string[] => {
+    const lines: string[] = [];
+    const pending: unknown[] = [tree];
+    while (pending.length > 0) {
+        const node = pending.pop();
+        const children = childrenOf(node);
+        if (children.some(isTextLeaf)) {
+            lines.push(textUnder(node));
+            continue;
+        }
+
+        pushInOrder(pending, children);
+    }
+
+    return lines;
+};
+
+const readUnreadableTree = (
+    value: string,
+    plugins: readonly RtePlugin[],
+    code: ReadLoss['code'] | undefined,
+): StoredRichText => {
+    let tree: unknown;
+    try {
+        tree = JSON.parse(value);
+    } catch (error) {
+        if (error instanceof SyntaxError) {
+            return readHtml(value, plugins);
+        }
+
+        throw error;
+    }
+
+    if (!Array.isArray(tree)) {
+        return readText(value, code);
+    }
+
+    return readText(plainLinesOf(tree).join(PLAIN_TEXT_LINE_BREAK), code);
+};
+
+const readStoredText = (
+    value: string,
+    plugins: readonly RtePlugin[],
+    code: ReadLoss['code'] | undefined,
+): StoredRichText => {
+    const plain = toLegacyPlainText(value, { mentionText: NO_MENTION_TEXT });
+    if (plain.status === 'no-legacy-tree') {
+        return readUnreadableTree(value, plugins, code);
+    }
+
+    return readText(plain.text, code);
 };
 
 type Child = NonNullable<Block['children']>[number];
@@ -147,7 +233,7 @@ const readConverted = (
 ): StoredRichText => {
     const uncoveredKeys = new Set(
         findUncoveredContent(document, { plugins })
-            .filter(({ kind }) => kind === 'block' || kind === 'placement')
+            .filter(({ kind }) => kind === 'block')
             .map(({ path }) => pathKey(path)),
     );
 
@@ -186,7 +272,7 @@ const readStoredValue = (value: string, plugins: readonly RtePlugin[], columns: 
 
             const first = converted.diagnostics.find(({ code }) => code !== HTML_VALUE_CODE);
 
-            return readStoredText(value, first?.code);
+            return readStoredText(value, plugins, first?.code);
         }
         case 'invalid':
             return readText(value, undefined);
@@ -232,4 +318,19 @@ export const writeRichTextValue = (
         case 'not-reversible':
             return { outcome: 'not-reversible', diagnostics: converted.diagnostics };
     }
+};
+
+/** Reads the document for another column count. A document the old count cannot write stays, so no typed text is lost. */
+export const documentForColumns = (
+    document: EditableDocument,
+    plugins: readonly RtePlugin[],
+    previousColumns: number | undefined,
+    columns: number | undefined,
+): EditableDocument => {
+    const written = writeRichTextValue(document, previousColumns, undefined);
+    if (written.outcome !== 'written') {
+        return document;
+    }
+
+    return readRichTextValue(written.value, plugins, columns).document;
 };

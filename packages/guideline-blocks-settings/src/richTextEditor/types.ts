@@ -32,7 +32,7 @@ export type RichTextEditorProps = {
     showToolbar?: boolean;
     /**
      * Called with the new value as legacy Slate JSON, 500 ms after typing stops, on blur, and when the editor closes with unsaved changes.
-     * An edit the legacy format cannot hold (such as a list nested in a to-do item, an in-progress to-do item, or a document over the legacy reader's limits) is refused like an oversized document: this is not called and the field shows an error.
+     * An edit the legacy format cannot hold (a very deeply nested list, or a document over the legacy reader's limits) is refused like an oversized document: this is not called and the field shows an error.
      */
     onTextChange?: (value: string) => void;
     /** Names the field for assistive technology. */
@@ -44,5 +44,5 @@ export type RichTextEditorProps = {
 export type SerializedTextProps = {
     stored: StoredRichText;
     show?: boolean;
-    plugins: readonly RtePlugin[];
+    viewPlugins: readonly RtePlugin[];
 };

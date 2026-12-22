@@ -15,11 +15,13 @@ import {
     type EditableDocument,
     type StoredRichText,
     type WrittenRichText,
+    documentForColumns,
     readRichTextValue,
     writeRichTextValue,
 } from './richTextValue';
 import { SerializedText } from './SerializedText';
 import { type RichTextEditorProps } from './types';
+import { withViewContent } from './viewPlugins';
 
 const EDITOR_TEST_ID = 'rich-text-editor';
 const PLUGIN_ID_SEPARATOR = ',';
@@ -117,6 +119,7 @@ const EditableRichText = ({
 }: EditableRichTextProps) => {
     const [editorDocument, setEditorDocument] = useState(stored.document);
     const [renderedValue, setRenderedValue] = useState(value);
+    const [renderedColumns, setRenderedColumns] = useState(columns);
     // What this editor sent that the parent has not handed back yet, oldest first.
     const [sentValues, setSentValues] = useState<string[]>([]);
     const [saveState, setSaveState] = useState<SaveState>('saved');
@@ -146,6 +149,11 @@ const EditableRichText = ({
             onTextChange,
         };
     }, [value, editorDocument, stored, columns, sentValues, saveState, onTextChange]);
+
+    if (renderedColumns !== columns) {
+        setRenderedColumns(columns);
+        setEditorDocument(documentForColumns(editorDocument, plugins, renderedColumns, columns));
+    }
 
     if (renderedValue !== value) {
         setRenderedValue(value);
@@ -333,25 +341,31 @@ const InternalRichTextEditor = memo(
         'aria-label': ariaLabel,
         'aria-labelledby': ariaLabelledby,
     }: InternalRichTextEditorProps) => {
-        // Storage is legacy JSON, so every plugin set drops what legacy cannot store.
-        const editorPlugins = useMemo(() => {
+        const basePlugins = useMemo(() => {
             if (columns === undefined) {
-                return withLegacyRichTextLimits(plugins);
+                return plugins;
             }
 
-            return withLegacyRichTextLimits([...plugins, columnBreakPlugin({ columns, gap, collapse: true })]);
+            return [...plugins, columnBreakPlugin({ columns, gap, collapse: true })];
         }, [plugins, columns, gap]);
 
-        const stablePlugins = useKeptWhileKeyHolds(editorPlugins, pluginIdsOf(editorPlugins));
-        const stored = useMemo(
-            (): StoredRichText => readRichTextValue(value, stablePlugins, columns),
-            [value, stablePlugins, columns],
-        );
+        // Storage is legacy JSON, so only the editor drops what legacy cannot store; view draws all of it.
+        const editorPlugins = useMemo(() => withLegacyRichTextLimits(basePlugins), [basePlugins]);
+        const viewPlugins = useMemo(() => withViewContent(basePlugins), [basePlugins]);
+
+        const stableEditorPlugins = useKeptWhileKeyHolds(editorPlugins, pluginIdsOf(editorPlugins));
+        const stableViewPlugins = useKeptWhileKeyHolds(viewPlugins, pluginIdsOf(viewPlugins));
+        const stored = useMemo((): StoredRichText => {
+            if (isEnabled) {
+                return readRichTextValue(value, stableEditorPlugins, columns);
+            }
+
+            return readRichTextValue(value, stableViewPlugins, columns);
+        }, [value, isEnabled, stableEditorPlugins, stableViewPlugins, columns]);
 
         if (isEnabled) {
             return (
                 <EditableRichText
-                    key={columns}
                     value={value}
                     stored={stored}
                     columns={columns}
@@ -365,7 +379,7 @@ const InternalRichTextEditor = memo(
             );
         }
 
-        return <SerializedText stored={stored} show={showSerializedText} plugins={editorPlugins} />;
+        return <SerializedText stored={stored} show={showSerializedText} viewPlugins={stableViewPlugins} />;
     },
 );
 InternalRichTextEditor.displayName = 'InternalRichTextEditor';
@@ -392,7 +406,7 @@ export const RichTextEditor = (props: RichTextEditorProps) => {
     }, [isEditing]);
 
     return (
-        <div data-test-id="rich-text-editor-container" className="tw-flow-root tw-w-full" ref={ref}>
+        <div data-test-id="rich-text-editor-container" className="tw-block tw-w-full tw-@container" ref={ref}>
             <InternalRichTextEditor {...internalRteProps} isEnabled={isEditing && hasEnteredViewport} />
         </div>
     );

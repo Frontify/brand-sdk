@@ -2,7 +2,7 @@
 
 import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
 import { type RteDocument, toLegacyRichText, toPlainText } from '@frontify/fondue/rich-text-editor';
-import { columnBreakPlugin, defaultPlugins } from '@frontify/fondue/rich-text-editor/plugins';
+import { columnBreakPlugin, defaultPlugins, numberedListPlugin } from '@frontify/fondue/rich-text-editor/plugins';
 import { describe, expect, it } from 'vitest';
 
 import { getDefaultPluginsWithLinkChooser, getTitlePlugins } from './pluginPresets';
@@ -15,8 +15,54 @@ const HTML_VALUE = '<h3><strong>Title</strong></h3><p><em>Body</em></p><ul><li>O
 const NESTED_HTML_DEPTH = 5000;
 const OVER_THE_TEXT_LIMIT = 1_000_001;
 const DEEP_NESTING = 66;
+const DEEP_LIST_LEVELS = 40;
+const DEEP_LIST_LINK_LEVEL = 5;
+const HTML_OVER_THE_BYTE_LIMIT = `<p>${'a'.repeat(5_242_881)}</p>`;
 
 const stringify = (tree: unknown[]): string => JSON.stringify(tree);
+
+// Each level's item carries its own text, and one item carries a link beside its text.
+const deepLevelChildren = (level: number): unknown[] => {
+    if (level !== DEEP_LIST_LINK_LEVEL) {
+        return [{ text: `x${level}` }];
+    }
+
+    return [
+        { text: `x${level} ` },
+        { type: 'a', url: 'https://example.com', children: [{ text: 'docs' }] },
+        { text: '' },
+    ];
+};
+
+const deepBulletList = (levels: number): unknown => {
+    let list: unknown = {
+        type: 'ul',
+        children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'leaf' }] }] }],
+    };
+    for (let level = levels - 1; level >= 1; level--) {
+        list = {
+            type: 'ul',
+            children: [{ type: 'li', children: [{ type: 'lic', children: deepLevelChildren(level) }, list] }],
+        };
+    }
+
+    return list;
+};
+
+const deepListLines = (): string[] => {
+    const lines: string[] = [];
+    for (let level = 1; level < DEEP_LIST_LEVELS; level++) {
+        if (level === DEEP_LIST_LINK_LEVEL) {
+            lines.push(`x${level} docs`);
+            continue;
+        }
+
+        lines.push(`x${level}`);
+    }
+    lines.push('leaf');
+
+    return lines;
+};
 
 const readEditableDocument = (value: string): EditableDocument => {
     return readRichTextValue(value, EDITOR_PLUGINS, COLUMNS).document;
@@ -337,7 +383,7 @@ describe('readRichTextValue', () => {
         expect(toPlainText(stored.document, { plugins: EDITOR_PLUGINS })).toContain('Lorem');
     });
 
-    it('should read a value nested past the limit as its raw text with a limit-exceeded loss', () => {
+    it('should read a value nested past the limit as its text with a limit-exceeded loss', () => {
         let node: Record<string, unknown> = { text: 'Deep text' };
         for (let depth = 0; depth < DEEP_NESTING; depth++) {
             node = { type: 'p', children: [node] };
@@ -346,9 +392,28 @@ describe('readRichTextValue', () => {
 
         expect(readRichTextValue(value, EDITOR_PLUGINS, undefined)).toEqual({
             read: 'lossy',
-            document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: value }] }] },
+            document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'Deep text' }] }] },
             loss: { code: 'limit-exceeded' },
         });
+    });
+
+    it('should read a list nested past the legacy depth as one paragraph per item with its link text on the item line', () => {
+        const value = stringify([deepBulletList(DEEP_LIST_LEVELS)]);
+
+        expect(readRichTextValue(value, EDITOR_PLUGINS, undefined)).toEqual({
+            read: 'lossy',
+            document: {
+                version: 1,
+                blocks: deepListLines().map((line) => ({ type: 'paragraph', children: [{ text: line }] })),
+            },
+            loss: { code: 'limit-exceeded' },
+        });
+    });
+
+    it('should read an HTML value over the size limit through the plugins instead of showing its markup', () => {
+        const stored = readRichTextValue(HTML_OVER_THE_BYTE_LIMIT, EDITOR_PLUGINS, undefined);
+
+        expect(JSON.stringify(stored.document)).not.toContain('<p>');
     });
 
     it.each([
@@ -456,6 +521,46 @@ describe('readRichTextValue with a plugin set that has no lists', () => {
         });
     });
 
+    it('should read a bulleted list nested in a numbered item as paragraphs inside that item, keeping the numbered list', () => {
+        const value = stringify([
+            {
+                type: 'ol',
+                children: [
+                    {
+                        type: 'li',
+                        children: [
+                            { type: 'lic', children: [{ text: 'outer' }] },
+                            {
+                                type: 'ul',
+                                children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'inner' }] }] }],
+                            },
+                            { type: 'li', children: [{ type: 'lic', children: [{ text: 'after' }] }] },
+                        ],
+                    },
+                ],
+            },
+        ]);
+
+        expect(readRichTextValue(value, [...TITLE_PLUGINS, numberedListPlugin()], undefined)).toEqual({
+            read: 'normalized',
+            document: {
+                version: 1,
+                blocks: [
+                    {
+                        type: 'numberedList',
+                        children: [
+                            {
+                                type: 'listItem',
+                                children: [paragraph('outer'), paragraph('inner'), paragraph('after')],
+                            },
+                        ],
+                    },
+                ],
+            },
+            normalized: ['unknown-element', UNCOVERED_BLOCK_CODE],
+        });
+    });
+
     it('should write a normalized list as legacy paragraphs with all text and marks', () => {
         const value = stringify([
             {
@@ -522,6 +627,17 @@ describe('writeRichTextValue', () => {
         const written = writeRichTextValue(readEditableDocument(PARAGRAPH), COLUMNS, undefined);
 
         expect(written).toEqual({ outcome: 'written', value: PARAGRAPH });
+    });
+
+    it('should write a deeply nested list read back as plain paragraphs without JSON inside', () => {
+        const stored = readRichTextValue(stringify([deepBulletList(DEEP_LIST_LEVELS)]), EDITOR_PLUGINS, undefined);
+
+        const written = writeRichTextValue(stored.document, COLUMNS, undefined);
+
+        expect(written).toEqual({
+            outcome: 'written',
+            value: stringify(deepListLines().map((line) => ({ type: 'p', children: [{ text: line }] }))),
+        });
     });
 
     it('should write a list item content text style back', () => {
