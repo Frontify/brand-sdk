@@ -3,9 +3,9 @@
 @config '../../tailwind.richTextEditor.config.ts';
 @tailwind utilities;
 
-/* A guideline page styles its headings with a two-class selector plus an element, which outranks Fondue's two-class block margin rule. One more class keeps the editor's own margin. */
+/* A guideline page styles its headings with a two-class selector plus an element, which outranks Fondue's two-class block margin rule. One more class keeps the editor's own margins. */
 .rte-document__document.rte-document__document.rte-document__document > * {
-    margin-block-end: var(--rte-own-margin-bottom, var(--rte-block-gap));
+    margin-block: var(--rte-own-margin-top, 0) var(--rte-own-margin-bottom, var(--rte-block-gap));
 }
 
 /* Legacy lists end with a 10px margin; Fondue's lists have none. Direct children only, so nested lists keep 0. */
@@ -182,8 +182,8 @@
     white-space: inherit;
 }
 
-/* A guideline page styles bare `h3` elements. Legacy set the theme's heading style inline, so it won. */
-.rte-document__document .rte-textStyle__heading3 {
-    font-size: var(--rte-heading3-font-size, inherit);
-    font-weight: var(--rte-heading3-font-weight, inherit);
+/* A guideline page styles bare `strong`, and the preflight makes it `bolder`. Legacy drew bold as a span. */
+.rte-document__document strong {
+    font-weight: 700;
+    font-style: inherit;
 }
