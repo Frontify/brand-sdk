@@ -8,6 +8,7 @@ import { createAssets } from '../registries';
 import { emitAppBridgeBlockStubEvent, getAppBridgeBlockStub } from './AppBridgeBlockStub';
 import { AssetDummy } from './AssetDummy';
 import { TemplateDummy } from './TemplateDummy';
+import { TemplateLegacyDummy } from './TemplateLegacyDummy';
 
 describe('getAppBridgeBlockStub', () => {
     it('should call chosen event callbacks with a dummy selection on subscribe by default', () => {
@@ -21,7 +22,7 @@ describe('getAppBridgeBlockStub', () => {
         appBridge.subscribe('linkChosen', onLinkChosen);
 
         expect(onAssetsChosen).toHaveBeenCalledWith({ assets: [expect.objectContaining({ id: 123 })] });
-        expect(onTemplateChosen).toHaveBeenCalledWith({ template: expect.objectContaining({ id: 234 }) });
+        expect(onTemplateChosen).toHaveBeenCalledWith({ template: TemplateLegacyDummy.with(234) });
         expect(onLinkChosen).toHaveBeenCalledWith({ url: 'https://example.com' });
     });
 

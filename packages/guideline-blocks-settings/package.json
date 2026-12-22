@@ -59,7 +59,7 @@
         "@frontify/fondue": "14.0.0-rc.11",
         "@frontify/oxfmt-config": "^0.0.2",
         "@frontify/oxlint-config-react": "^0.1.0",
-        "@microsoft/api-extractor": "^7.59.4",
+        "@microsoft/api-extractor": "^7.61.1",
         "@testing-library/jest-dom": "^6.9.1",
         "@testing-library/react": "^16.3.3",
         "@testing-library/user-event": "14.6.13",

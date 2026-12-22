@@ -4,8 +4,7 @@ const isObject = (item: unknown): item is Record<string, unknown> => {
     return Boolean(item) && typeof item === 'object' && !Array.isArray(item);
 };
 
-// oxlint-disable-next-line typescript/no-explicit-any
-export const mergeDeep = <T = Record<string, unknown>>(target: any, ...sources: unknown[]): T => {
+export const mergeDeep = <T = Record<string, unknown>>(target: T, ...sources: unknown[]): T => {
     if (sources.length === 0) {
         return target;
     }

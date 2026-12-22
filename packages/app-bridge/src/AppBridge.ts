@@ -156,8 +156,7 @@ export type EventNameParameter<
 > = EventName extends keyof EventNameParameter ? EventName : WrongNamePattern<EventName, 'Event'>;
 
 export type EventCallbackParameter<EventName, Event> = EventName extends keyof Event
-    ? // oxlint-disable-next-line typescript/no-explicit-any
-      Event[EventName] extends any[]
+    ? Event[EventName] extends unknown[]
         ? (...eventReturn: Event[EventName]) => void
         : (eventReturn: Event[EventName]) => void
     : () => void;

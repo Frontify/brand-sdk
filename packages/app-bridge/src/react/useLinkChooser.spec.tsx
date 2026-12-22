@@ -25,12 +25,20 @@ const LinkChooserDummy = ({
         <>
             <button
                 data-test-id={OPEN_LINK_CHOOSER_BUTTON_ID}
-                onClick={() => openLinkChooser(onLinkChosen ?? (() => null), {})}
+                onClick={() => {
+                    openLinkChooser(onLinkChosen ?? (() => null), {}).catch(console.error);
+                }}
                 type="button"
             >
                 Open Link Chooser
             </button>
-            <button data-test-id={CLOSE_LINK_CHOOSER_BUTTON_ID} onClick={() => closeLinkChooser()} type="button">
+            <button
+                data-test-id={CLOSE_LINK_CHOOSER_BUTTON_ID}
+                onClick={() => {
+                    closeLinkChooser().catch(console.error);
+                }}
+                type="button"
+            >
                 Close Link Chooser
             </button>
         </>
