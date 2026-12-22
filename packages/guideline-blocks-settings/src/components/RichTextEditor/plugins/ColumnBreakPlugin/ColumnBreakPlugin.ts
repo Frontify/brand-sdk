@@ -9,9 +9,9 @@ export const KEY_ELEMENT_BREAK_AFTER_COLUMN = 'breakAfterColumn';
 export const GAP_DEFAULT = 'normal';
 
 export class BreakAfterPlugin extends Plugin {
-    private columns: number;
-    private gap: CSSProperties['gap'];
-    private customClass: string | undefined;
+    private readonly columns: number;
+    private readonly gap: CSSProperties['gap'];
+    private readonly customClass: string | undefined;
     constructor(props?: { columns?: number; gap?: string | number }) {
         super('break-after-plugin', {
             button: ColumnBreakButton,

@@ -52,7 +52,10 @@ export const AttachmentItem = forwardRef<HTMLButtonElement, AttachmentItemProps>
     ) => {
         const [selectedAsset, setSelectedAsset] = useState<Asset | undefined>();
         const [openFileDialog, { selectedFiles }] = useFileInput({ multiple: true, accept: 'image/*' });
-        const [uploadFile, { results: uploadResults, doneAll }] = useAssetUpload(appBridge);
+        const [failedFiles, setFailedFiles] = useState<FileList | null>(null);
+        const [uploadFile, { results: uploadResults, doneAll }] = useAssetUpload(appBridge, {
+            onUploadFail: () => setFailedFiles(selectedFiles),
+        });
 
         useEffect(() => {
             if (selectedFiles) {
@@ -68,7 +71,7 @@ export const AttachmentItem = forwardRef<HTMLButtonElement, AttachmentItemProps>
             // oxlint-disable-next-line @eslint-react/exhaustive-deps
         }, [doneAll, uploadResults]);
 
-        const showLoadingCircle = isLoading || (selectedFiles && !doneAll);
+        const showLoadingCircle = isLoading || (selectedFiles && !doneAll && selectedFiles !== failedFiles);
 
         return (
             <button

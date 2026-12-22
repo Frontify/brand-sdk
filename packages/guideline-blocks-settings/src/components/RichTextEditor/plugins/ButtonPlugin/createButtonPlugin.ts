@@ -15,6 +15,7 @@ import { isValidUrl } from '../../../Link/utils/url';
 import { ButtonMarkupElement } from './ButtonMarkupElement';
 import { ButtonButton } from './components/ButtonButton';
 import { CustomFloatingButton } from './components/FloatingButton/CustomFloatingButton';
+import { deserializeButtonAnchor } from './deserializeButtonAnchor';
 import { BlockButtonStyles } from './utils';
 import { withButton } from './withButton';
 
@@ -92,11 +93,7 @@ export const createButtonPlugin = (appBridge: AppBridgeBlock): PlatePlugin =>
                         validClassName: 'btn',
                     },
                 ],
-                getNode: (el) => ({
-                    type,
-                    url: el.getAttribute('href'),
-                    target: el.getAttribute('target') || '_blank',
-                }),
+                getNode: (el) => deserializeButtonAnchor(el, type),
             },
         }),
     })();
@@ -108,7 +105,7 @@ export type ButtonPluginProps = Omit<PluginProps, 'styles'> & {
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging
 export class ButtonPlugin extends Plugin {
     public styles: CSSProperties = {};
-    private appBridge: AppBridgeBlock;
+    private readonly appBridge: AppBridgeBlock;
     constructor({ styles = BlockButtonStyles, ...props }: ButtonPluginProps) {
         super(BUTTON_PLUGIN, {
             button: ButtonButton,

@@ -17,7 +17,8 @@ import { triggerFloatingButtonInsert } from '../../utils/triggerFloatingButtonIn
 import {
     floatingButtonActions,
     useFloatingButtonEscape,
-    useFloatingButtonSelectors,
+    useFloatingButtonMode,
+    useIsFloatingButtonOpen,
     useVirtualFloatingButton,
 } from '.';
 
@@ -26,8 +27,8 @@ export const useFloatingButtonInsert = (
 ): React.HTMLAttributes<HTMLDivElement> & { ref: Ref<HTMLDivElement> } => {
     const editor = useEditorRef();
     const focused = useFocused();
-    const mode = useFloatingButtonSelectors().mode();
-    const open = useFloatingButtonSelectors().isOpen(editor.id);
+    const mode = useFloatingButtonMode();
+    const open = useIsFloatingButtonOpen(editor.id);
 
     const { triggerFloatingButtonHotkeys } = getPluginOptions<ButtonPlugin>(editor, ELEMENT_BUTTON);
 

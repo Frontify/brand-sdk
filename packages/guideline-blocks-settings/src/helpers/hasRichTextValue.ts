@@ -21,8 +21,7 @@ export const hasRichTextValue = (string?: string): boolean => {
         });
 
     try {
-        const json = JSON.parse(string);
-        return hasText(json);
+        return hasText(JSON.parse(string) as TextElement[]);
     } catch {
         return false;
     }

@@ -77,7 +77,6 @@ export const LinkInput = ({
             {!isUrlValid && <div className="tw-text-error tw-mt-1 tw-text-small">Please enter a valid URL.</div>}
 
             {!hideInternalLinkButton && (
-                // oxlint-disable-next-line jsx-a11y-x/no-static-element-interactions
                 <div
                     className="tw-mt-3"
                     onPointerDown={(event) => {

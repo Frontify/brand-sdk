@@ -1,6 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { ELEMENT_LINK, MarkupElement, type PlateRenderElementProps } from '@frontify/fondue/rte';
+import { type JSX } from 'react';
 
 import { LinkMarkupElementNode, type TLinkElement } from './LinkMarkupElementNode';
 

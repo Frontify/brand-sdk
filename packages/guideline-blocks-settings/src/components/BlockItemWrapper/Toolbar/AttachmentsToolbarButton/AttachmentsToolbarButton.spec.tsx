@@ -6,7 +6,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { AttachmentsProvider } from '../../../../hooks/useAttachments';
 import { DragPreviewContextProvider } from '../context/DragPreviewContext';
-import { MultiFlyoutContextProvider } from '../context/MultiFlyoutContext';
+import { MultiFlyoutContextProvider, type MultiFlyoutContextType } from '../context/MultiFlyoutContext';
+import { applyStateUpdate } from '../specHelpers';
 
 import { AttachmentsToolbarButton } from './AttachmentsToolbarButton';
 
@@ -32,7 +33,6 @@ describe('AttachmentsToolbarButton', () => {
         vi.stubGlobal(
             'Worker',
             class Worker {
-                constructor() {}
                 addEventListener() {}
                 terminate() {}
             },
@@ -55,7 +55,7 @@ describe('AttachmentsToolbarButton', () => {
     });
 
     it('should open flyout onClick', () => {
-        const setOpenFlyoutIdsStub = vi.fn();
+        const setOpenFlyoutIdsStub = vi.fn<MultiFlyoutContextType['setOpenFlyoutIds']>();
         const { getByTestId } = render(
             <MultiFlyoutContextProvider openFlyoutIds={[]} setOpenFlyoutIds={setOpenFlyoutIdsStub}>
                 <DragPreviewContextProvider isDragPreview>
@@ -69,7 +69,8 @@ describe('AttachmentsToolbarButton', () => {
         fireEvent.click(getByTestId(TOOLBAR_BUTTON_ID));
 
         expect(setOpenFlyoutIdsStub).toHaveBeenCalledOnce();
-        const dispatchedStateResult = setOpenFlyoutIdsStub.mock.lastCall?.[0]([]);
+        const update = setOpenFlyoutIdsStub.mock.lastCall?.[0];
+        const dispatchedStateResult = applyStateUpdate(update, []);
         expect(dispatchedStateResult).toEqual([TEST_FLYOUT_ID]);
     });
 

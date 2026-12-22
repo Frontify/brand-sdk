@@ -21,6 +21,12 @@ import { SortableAttachmentItem } from './AttachmentItem';
 import { AttachmentsButtonTrigger } from './AttachmentsButtonTrigger';
 import { type AttachmentsProps } from './types';
 
+// Shows the loading state while the task runs and clears it again when the task fails.
+const runWhileLoading = (setIsLoading: (isLoading: boolean) => void, task: () => void | Promise<void>) => {
+    setIsLoading(true);
+    new Promise<void>((resolve) => resolve(task())).finally(() => setIsLoading(false)).catch(console.error);
+};
+
 export const Attachments = ({
     items = [],
     onDelete,
@@ -57,7 +63,11 @@ export const Attachments = ({
 
     const [uploadFile, { results: uploadResults, doneAll }] = useAssetUpload(appBridge, {
         onUploadProgress: () => !isUploadLoading && setIsUploadLoading(true),
+        onUploadFail: () => setIsUploadLoading(false),
     });
+
+    const setIsItemLoading = (itemId: number) => (isLoading: boolean) =>
+        setAssetIdsLoading((ids) => (isLoading ? [...ids, itemId] : ids.filter((id) => id !== itemId)));
 
     const handleFlyoutOpenChange = (isOpen: boolean) => {
         const stateSetter = isControllingStateExternally ? onOpenChange : setIsFlyoutOpenInternal;
@@ -78,26 +88,19 @@ export const Attachments = ({
     }, [selectedFiles]);
 
     useEffect(() => {
-        const uploadDone = async () => {
-            if (doneAll) {
-                await onUpload(uploadResults);
-                setIsUploadLoading(false);
-            }
-        };
-        uploadDone().catch(console.error);
+        if (doneAll) {
+            runWhileLoading(setIsUploadLoading, () => onUpload(uploadResults));
+        }
         // oxlint-disable-next-line @eslint-react/exhaustive-deps
     }, [doneAll, uploadResults]);
 
     const onOpenAssetChooser = () => {
         handleFlyoutOpenChange(false);
         openAssetChooser(
-            // oxlint-disable-next-line typescript/no-misused-promises
-            async (result: Asset[]) => {
+            (result: Asset[]) => {
                 closeAssetChooser();
                 handleFlyoutOpenChange(true);
-                setIsBrowseLoading(true);
-                await onBrowse(result);
-                setIsBrowseLoading(false);
+                runWhileLoading(setIsBrowseLoading, () => onBrowse(result));
             },
             {
                 multiSelection: true,
@@ -109,13 +112,10 @@ export const Attachments = ({
     const onReplaceItemWithBrowse = (toReplace: Asset) => {
         handleFlyoutOpenChange(false);
         openAssetChooser(
-            // oxlint-disable-next-line typescript/no-misused-promises
-            async (result: Asset[]) => {
+            (result: Asset[]) => {
                 handleFlyoutOpenChange(true);
                 closeAssetChooser();
-                setAssetIdsLoading([...assetIdsLoading, toReplace.id]);
-                await onReplaceWithBrowse(toReplace, result[0]);
-                setAssetIdsLoading(assetIdsLoading.filter((id) => id !== toReplace.id));
+                runWhileLoading(setIsItemLoading(toReplace.id), () => onReplaceWithBrowse(toReplace, result[0]));
             },
             {
                 multiSelection: false,
@@ -124,10 +124,8 @@ export const Attachments = ({
         );
     };
 
-    const onReplaceItemWithUpload = async (toReplace: Asset, uploadedAsset: Asset) => {
-        setAssetIdsLoading([...assetIdsLoading, toReplace.id]);
-        await onReplaceWithUpload(toReplace, uploadedAsset);
-        setAssetIdsLoading(assetIdsLoading.filter((id) => id !== toReplace.id));
+    const onReplaceItemWithUpload = (toReplace: Asset, uploadedAsset: Asset) => {
+        runWhileLoading(setIsItemLoading(toReplace.id), () => onReplaceWithUpload(toReplace, uploadedAsset));
     };
 
     const handleDragStart = (event: DragStartEvent) => {

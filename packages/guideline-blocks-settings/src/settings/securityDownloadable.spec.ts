@@ -5,43 +5,28 @@ import { describe, expect, it } from 'vitest';
 import { getSecurityDownloadableSetting } from './securityDownloadable';
 
 describe('getSecurityDownloadableSetting', () => {
-    it('should return downloadable setting without arguments', () => {
-        expect(getSecurityDownloadableSetting()).toEqual({
-            id: 'downloadable',
-            type: 'switch',
-            defaultValue: false,
-            label: 'Downloadable',
-            show: expect.any(Function),
-        });
-    });
+    it.each([
+        { name: 'without arguments', options: undefined, expectedId: 'downloadable' },
+        { name: 'with custom id', options: { id: 'customId' }, expectedId: 'customId' },
+        {
+            name: 'with custom global control id',
+            options: { globalControlId: 'globalCustomId' },
+            expectedId: 'downloadable',
+        },
+        {
+            name: 'with custom id and global control id',
+            options: { id: 'customId', globalControlId: 'globalCustomId' },
+            expectedId: 'customId',
+        },
+    ])('should return downloadable setting $name', ({ options, expectedId }) => {
+        const { show, ...setting } = getSecurityDownloadableSetting(options);
 
-    it('should return downloadable setting with custom id', () => {
-        expect(getSecurityDownloadableSetting({ id: 'customId' })).toEqual({
-            id: 'customId',
+        expect(setting).toEqual({
+            id: expectedId,
             type: 'switch',
             defaultValue: false,
             label: 'Downloadable',
-            show: expect.any(Function),
         });
-    });
-
-    it('should return downloadable setting with custom global control id', () => {
-        expect(getSecurityDownloadableSetting({ globalControlId: 'globalCustomId' })).toEqual({
-            id: 'downloadable',
-            type: 'switch',
-            defaultValue: false,
-            label: 'Downloadable',
-            show: expect.any(Function),
-        });
-    });
-
-    it('should return downloadable setting with custom id and global control id', () => {
-        expect(getSecurityDownloadableSetting({ id: 'customId', globalControlId: 'globalCustomId' })).toEqual({
-            id: 'customId',
-            type: 'switch',
-            defaultValue: false,
-            label: 'Downloadable',
-            show: expect.any(Function),
-        });
+        expect(show).toBeTypeOf('function');
     });
 });
