@@ -48,7 +48,8 @@ export class Authenticator {
 
             const tokens = await this.getOauthCredentialDetails(req.query.code);
             Logger.info('Tokens received, storing tokens...');
-            Configuration.set('tokens', tokens);
+            // Only the access token is used by the CLI, so nothing else is written to disk.
+            Configuration.set('tokens', { access_token: tokens.access_token });
             Configuration.set('instanceUrl', this.instanceUrl);
 
             const user = await getUser(this.instanceUrl);
