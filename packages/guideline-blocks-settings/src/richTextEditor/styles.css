@@ -166,3 +166,14 @@
 .rich-text-view .rte-document__document.rte-document__document.rte-document__document > * {
     --rte-block-gap: 0;
 }
+/* Legacy drew inline code as a span. This also outranks a page's own `code` element styles. */
+.rte-document__document code.rte-code__code {
+    display: inline;
+    padding: 0 0.2em;
+    border-radius: 4px;
+    color: inherit;
+    background: var(--color-container-secondary-default);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 85%;
+    white-space: inherit;
+}
