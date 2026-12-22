@@ -1,18 +1,20 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { getAppBridgeBlockStub } from '@frontify/app-bridge/testing';
+import { defaultPlugins, subscriptPlugin } from '@frontify/fondue/rich-text-editor/plugins';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getDefaultPluginsWithLinkChooser } from './pluginPresets';
+import { getDefaultPluginsWithLinkChooser, getTitlePlugins } from './pluginPresets';
 import { RichTextEditor } from './RichTextEditor';
 
 const RTE_HTML_TEST_ID = 'rte-content-html';
 const RICH_TEXT_EDITOR_TEST_ID = 'rich-text-editor';
 const EDITABLE_SELECTOR = '[contenteditable="true"]';
 const TOOLBAR_SELECTOR = '[role="toolbar"]';
+const COLUMN_BREAK_SELECTOR = '[data-column-break]';
 
 const UNSAVED_MESSAGE_PART = 'cannot be saved';
 const UNSAVEABLE_ON_UNMOUNT_MESSAGE =
@@ -52,6 +54,25 @@ const NESTED_BLOCKS = JSON.stringify([
         children: [
             { type: 'p', children: [{ text: 'first block' }] },
             { type: 'p', children: [{ text: 'second block' }] },
+        ],
+    },
+]);
+const MARKED_TEXT = JSON.stringify([
+    {
+        type: 'p',
+        children: [
+            { text: 'word', color: '#ff0000' },
+            { text: 'sub', subscript: true },
+            { text: 'sup', superscript: true },
+        ],
+    },
+]);
+const BULLETED_ITEMS = JSON.stringify([
+    {
+        type: 'ul',
+        children: [
+            { type: 'li', children: [{ type: 'lic', children: [{ text: 'alpha' }] }] },
+            { type: 'li', children: [{ type: 'lic', children: [{ text: 'beta' }] }] },
         ],
     },
 ]);
@@ -642,6 +663,23 @@ describe('RichTextEditor', () => {
         expect(onTextChange).toHaveBeenCalledOnce();
     });
 
+    it('should not write an outside value back when the parent replaces it before the pending save fires', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const outsideValue = JSON.stringify([{ type: 'paragraph', children: [{ text: 'outside' }] }]);
+        const { rerender } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
+        await enterViewport();
+        const editable = await findEditable();
+        vi.useFakeTimers();
+
+        await typeIntoWithFakeTimers(editable, 'Hello world');
+        rerender(<RichTextEditor isEditing value={outsideValue} onTextChange={onTextChange} />);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+        });
+
+        expect(onTextChange).not.toHaveBeenCalled();
+    });
+
     it('should not call onTextChange on unmount when a dirty edit matches the stored value', async () => {
         const onTextChange = vi.fn();
         const { unmount } = render(<RichTextEditor isEditing value={PARAGRAPH} onTextChange={onTextChange} />);
@@ -872,6 +910,172 @@ describe('RichTextEditor', () => {
         });
     });
 
+    it('should show the column break when the columns change from one to two', async () => {
+        const { rerender } = render(<RichTextEditor isEditing columns={1} value={ACTIVE_COLUMN_BREAK} />);
+        await enterViewport();
+        await findEditable();
+
+        expect(screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID).querySelector(COLUMN_BREAK_SELECTOR)).toBeNull();
+
+        rerender(<RichTextEditor isEditing columns={2} value={ACTIVE_COLUMN_BREAK} />);
+        await findEditable();
+
+        expect(screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID).querySelector(COLUMN_BREAK_SELECTOR)).not.toBeNull();
+    });
+
+    it('should remove the column break when the columns change from two to one', async () => {
+        const { rerender } = render(<RichTextEditor isEditing columns={2} value={ACTIVE_COLUMN_BREAK} />);
+        await enterViewport();
+        await findEditable();
+
+        expect(screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID).querySelector(COLUMN_BREAK_SELECTOR)).not.toBeNull();
+
+        rerender(<RichTextEditor isEditing columns={1} value={ACTIVE_COLUMN_BREAK} />);
+        await findEditable();
+
+        expect(screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID).querySelector(COLUMN_BREAK_SELECTOR)).toBeNull();
+    });
+
+    it('should save a pending edit once when the columns change and not write it back after the value is handed back', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        const editableOf = () =>
+            screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID).querySelector<HTMLElement>(EDITABLE_SELECTOR);
+        const { rerender } = render(
+            <RichTextEditor isEditing columns={1} value={PARAGRAPH} onTextChange={onTextChange} />,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+        vi.useFakeTimers();
+
+        await typeIntoWithFakeTimers(editable, 'Hello world');
+        rerender(<RichTextEditor isEditing columns={2} value={PARAGRAPH} onTextChange={onTextChange} />);
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+        expect(onTextChange).toHaveBeenCalledWith(JSON.stringify([{ type: 'p', children: [{ text: 'Hello world' }] }]));
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+            editableOf()?.focus();
+            editableOf()?.blur();
+            await vi.advanceTimersByTimeAsync(0);
+        });
+
+        expect(onTextChange).toHaveBeenCalledOnce();
+
+        const [savedValue] = onTextChange.mock.lastCall as [string];
+        rerender(<RichTextEditor isEditing columns={2} value={savedValue} onTextChange={onTextChange} />);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(0);
+        });
+
+        expect(editableOf()).toHaveTextContent('Hello world');
+    });
+
+    it.each([
+        ['getTitlePlugins', () => getTitlePlugins()],
+        ['getDefaultPluginsWithLinkChooser', () => getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub())],
+    ])('should draw stored colour, subscript and superscript in the read only view with %s', (_name, createPlugins) => {
+        render(<RichTextEditor isEditing={false} value={MARKED_TEXT} plugins={createPlugins()} />);
+
+        expect(screen.getByText('word').closest('span')).toHaveStyle({ color: '#ff0000' });
+        expect(screen.getByText('sub').closest('sub')).not.toBeNull();
+        expect(screen.getByText('sup').closest('sup')).not.toBeNull();
+    });
+
+    it('should draw a stored subscript in the read only view when the host set already has the subscript plugin', () => {
+        const plugins = [...getTitlePlugins(), subscriptPlugin()];
+        render(<RichTextEditor isEditing={false} value={MARKED_TEXT} plugins={plugins} />);
+
+        expect(screen.getByText('sub').closest('sub')).not.toBeNull();
+    });
+
+    it('should offer no colour, subscript or superscript control in the editor toolbar', async () => {
+        const user = userEvent.setup();
+        render(
+            <RichTextEditor
+                isEditing
+                value={MARKED_TEXT}
+                plugins={getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub())}
+            />,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+
+        await user.click(editable);
+        await user.keyboard('{Control>}a{/Control}');
+
+        expect(screen.getByRole('toolbar')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /colou?r|subscript|superscript/i })).toBeNull();
+    });
+
+    it('should keep a stored colour, subscript and superscript in the saved value after an edit', async () => {
+        const user = userEvent.setup();
+        const onTextChange = vi.fn<(value: string) => void>();
+        render(
+            <RichTextEditor
+                isEditing
+                value={MARKED_TEXT}
+                plugins={getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub())}
+                onTextChange={onTextChange}
+            />,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+
+        await user.click(editable);
+        await user.keyboard('!');
+        await blur(editable);
+
+        const [savedValue] = onTextChange.mock.lastCall as [string];
+        expect(savedValue).toContain('"color":');
+        expect(savedValue).toContain('"subscript":true');
+        expect(savedValue).toContain('"superscript":true');
+    });
+
+    it('should open a list in a title set as one editable paragraph per item without saving', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        render(
+            <RichTextEditor isEditing value={BULLETED_ITEMS} plugins={getTitlePlugins()} onTextChange={onTextChange} />,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+        const editor = screen.getByTestId(RICH_TEXT_EDITOR_TEST_ID);
+
+        expect(editor.querySelector('[contenteditable="false"]')).toBeNull();
+        expect([...editable.querySelectorAll('p')].map(({ textContent }) => textContent)).toEqual(['alpha', 'beta']);
+
+        await blur(editable);
+
+        expect(onTextChange).not.toHaveBeenCalled();
+    });
+
+    it('should keep every list item in the saved value after typing into the first item of a title set', async () => {
+        const onTextChange = vi.fn<(value: string) => void>();
+        render(
+            <RichTextEditor isEditing value={BULLETED_ITEMS} plugins={getTitlePlugins()} onTextChange={onTextChange} />,
+        );
+        await enterViewport();
+        const editable = await findEditable();
+
+        await typeInto(editable, 'alpha edited');
+        await blur(editable);
+
+        expect(onTextChange).toHaveBeenCalledWith(
+            JSON.stringify([
+                { type: 'p', children: [{ text: 'alpha edited' }] },
+                { type: 'p', children: [{ text: 'beta' }] },
+            ]),
+        );
+    });
+
+    it('should render each item of a list in a title set as its own paragraph in the read only view', () => {
+        render(<RichTextEditor isEditing={false} value={BULLETED_ITEMS} plugins={getTitlePlugins()} />);
+
+        const paragraphs = screen.getByTestId(RTE_HTML_TEST_ID).querySelectorAll('p');
+
+        expect([...paragraphs].map(({ textContent }) => textContent)).toEqual(['alpha', 'beta']);
+    });
+
     describe('typed text rewrites', () => {
         it.each([
             ['a — b', 'a -- b'],
@@ -931,6 +1135,50 @@ describe('RichTextEditor', () => {
 
             expect(editable.querySelector(CHECK_ITEM_SELECTOR)).toBeNull();
             expect(editable.textContent).toBe('[~] ');
+        });
+
+        it('should not make an in-progress to-do item with the default link chooser plugins', async () => {
+            const user = userEvent.setup();
+            render(
+                <RichTextEditor
+                    isEditing
+                    value={EMPTY_PARAGRAPH}
+                    plugins={getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub())}
+                />,
+            );
+
+            await enterViewport();
+            const editable = await findEditable();
+
+            await user.click(editable);
+            await user.keyboard('[[~] ');
+
+            expect(editable.querySelector(CHECK_ITEM_SELECTOR)).toBeNull();
+            expect(editable.textContent).toBe('[~] ');
+        });
+
+        it('should save a typed in-progress marker as text with the unwrapped default plugins', async () => {
+            const user = userEvent.setup();
+            const onTextChange = vi.fn<(value: string) => void>();
+            render(
+                <RichTextEditor
+                    isEditing
+                    value={EMPTY_PARAGRAPH}
+                    plugins={defaultPlugins}
+                    onTextChange={onTextChange}
+                />,
+            );
+
+            await enterViewport();
+            const editable = await findEditable();
+
+            await user.click(editable);
+            await user.keyboard('[[~] ');
+            await blur(editable);
+
+            expect(onTextChange).toHaveBeenCalledOnce();
+            expect(onTextChange.mock.lastCall?.[0]).toContain('"text":"[~] "');
+            expect(screen.queryByText(UNSAVED_MESSAGE_PART, { exact: false })).toBeNull();
         });
 
         it('should make a check item from "[] " with the default plugins', async () => {

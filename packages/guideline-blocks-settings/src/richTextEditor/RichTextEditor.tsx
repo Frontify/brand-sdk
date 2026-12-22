@@ -31,8 +31,6 @@ const UNSAVEABLE_ON_UNMOUNT_MESSAGE =
     'RichTextEditor: an unsaved edit was dropped because it cannot be stored as legacy rich text.';
 const LOSSY_SAVE_MESSAGE = 'Rich text saved to the legacy format with losses';
 const NORMALIZED_READ_MESSAGE = 'Rich text was normalized to open in the editor';
-// Storage is legacy JSON, so the default plugins drop what legacy cannot store.
-const LEGACY_DEFAULT_PLUGINS = withLegacyRichTextLimits(defaultPlugins);
 
 const pluginIdsOf = (plugins: readonly RtePlugin[]): string => plugins.map(({ id }) => id).join(PLUGIN_ID_SEPARATOR);
 
@@ -196,6 +194,10 @@ const EditableRichText = ({
     };
 
     const saveLatest = (editedDocument: EditableDocument) => {
+        if (!holdsUnsavedEdit(pendingFlushRef.current.saveState)) {
+            return;
+        }
+
         const pending = pendingFlushRef.current;
         const written = writeLatest(editedDocument);
 
@@ -220,10 +222,6 @@ const EditableRichText = ({
 
     const handleBlur = (editedDocument: EditableDocument) => {
         clearTimeout(saveTimerRef.current);
-
-        if (!holdsUnsavedEdit(pendingFlushRef.current.saveState)) {
-            return;
-        }
 
         saveLatest(editedDocument);
     };
@@ -328,19 +326,20 @@ const InternalRichTextEditor = memo(
         columns,
         gap,
         placeholder,
-        plugins = LEGACY_DEFAULT_PLUGINS,
+        plugins = defaultPlugins,
         onTextChange,
         showSerializedText,
         showToolbar = true,
         'aria-label': ariaLabel,
         'aria-labelledby': ariaLabelledby,
     }: InternalRichTextEditorProps) => {
+        // Storage is legacy JSON, so every plugin set drops what legacy cannot store.
         const editorPlugins = useMemo(() => {
             if (columns === undefined) {
-                return plugins;
+                return withLegacyRichTextLimits(plugins);
             }
 
-            return [...plugins, columnBreakPlugin({ columns, gap, collapse: true })];
+            return withLegacyRichTextLimits([...plugins, columnBreakPlugin({ columns, gap, collapse: true })]);
         }, [plugins, columns, gap]);
 
         const stablePlugins = useKeptWhileKeyHolds(editorPlugins, pluginIdsOf(editorPlugins));
@@ -352,6 +351,7 @@ const InternalRichTextEditor = memo(
         if (isEnabled) {
             return (
                 <EditableRichText
+                    key={columns}
                     value={value}
                     stored={stored}
                     columns={columns}

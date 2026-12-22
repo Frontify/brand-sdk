@@ -1,7 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
 import { type AppBridgeBlock } from '@frontify/app-bridge';
-import { type RtePlugin, withLegacyRichTextLimits } from '@frontify/fondue/rich-text-editor';
+import { type RtePlugin } from '@frontify/fondue/rich-text-editor';
 import {
     alignPlugin,
     boldPlugin,
@@ -35,24 +35,23 @@ const LINK_KINDS_WITH_BUTTONS = ['text', 'button'] as const;
 export const getDefaultPluginsWithLinkChooser = (
     appBridge: AppBridgeBlock,
     textStylePlugins: readonly RtePlugin[] = TextStylePluginsWithoutImage,
-): readonly RtePlugin[] =>
-    withLegacyRichTextLimits([
-        historyPlugin(),
-        softBreakPlugin(),
-        ...textStylePlugins,
-        boldPlugin(),
-        italicPlugin(),
-        underlinePlugin(),
-        strikethroughPlugin(),
-        linkPlugin({ search: createLinkSearch(appBridge), kinds: LINK_KINDS_WITH_BUTTONS, look: linkLook }),
-        codePlugin(),
-        alignPlugin(),
-        bulletListPlugin({ look: bulletListLook }),
-        checkListPlugin(),
-        numberedListPlugin({ look: numberedListLook }),
-        resetFormattingPlugin(),
-        legacyAutoformatPlugin(),
-    ]);
+): readonly RtePlugin[] => [
+    historyPlugin(),
+    softBreakPlugin(),
+    ...textStylePlugins,
+    boldPlugin(),
+    italicPlugin(),
+    underlinePlugin(),
+    strikethroughPlugin(),
+    linkPlugin({ search: createLinkSearch(appBridge), kinds: LINK_KINDS_WITH_BUTTONS, look: linkLook }),
+    codePlugin(),
+    alignPlugin(),
+    bulletListPlugin({ look: bulletListLook }),
+    checkListPlugin(),
+    numberedListPlugin({ look: numberedListLook }),
+    resetFormattingPlugin(),
+    legacyAutoformatPlugin(),
+];
 
 /**
  * The short title set with no links. Pass `TextStylePluginsWithoutImage` to leave out the image styles.
@@ -60,15 +59,14 @@ export const getDefaultPluginsWithLinkChooser = (
  * @example
  * <RichTextEditor isEditing plugins={getTitlePlugins(TextStylePluginsWithoutImage)} />
  */
-export const getTitlePlugins = (textStylePlugins: readonly RtePlugin[] = AllTextStylePlugins): readonly RtePlugin[] =>
-    withLegacyRichTextLimits([
-        historyPlugin(),
-        softBreakPlugin(),
-        ...textStylePlugins,
-        boldPlugin(),
-        italicPlugin(),
-        underlinePlugin(),
-        strikethroughPlugin(),
-        alignPlugin(),
-        resetFormattingPlugin(),
-    ]);
+export const getTitlePlugins = (textStylePlugins: readonly RtePlugin[] = AllTextStylePlugins): readonly RtePlugin[] => [
+    historyPlugin(),
+    softBreakPlugin(),
+    ...textStylePlugins,
+    boldPlugin(),
+    italicPlugin(),
+    underlinePlugin(),
+    strikethroughPlugin(),
+    alignPlugin(),
+    resetFormattingPlugin(),
+];

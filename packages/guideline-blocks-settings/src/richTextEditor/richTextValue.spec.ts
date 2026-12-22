@@ -5,8 +5,8 @@ import { type RteDocument, toLegacyRichText, toPlainText } from '@frontify/fondu
 import { columnBreakPlugin, defaultPlugins } from '@frontify/fondue/rich-text-editor/plugins';
 import { describe, expect, it } from 'vitest';
 
-import { getDefaultPluginsWithLinkChooser } from './pluginPresets';
-import { type EditableDocument, readRichTextValue, writeRichTextValue } from './richTextValue';
+import { getDefaultPluginsWithLinkChooser, getTitlePlugins } from './pluginPresets';
+import { type EditableDocument, UNCOVERED_BLOCK_CODE, readRichTextValue, writeRichTextValue } from './richTextValue';
 import { AllTextStylePlugins, TextStylePluginsWithoutImage } from './textStylePlugins';
 
 const COLUMNS = 2;
@@ -190,7 +190,17 @@ describe('readRichTextValue', () => {
     });
 
     it.each([
-        ['a list', BULLET_LIST],
+        ['a number', 42],
+        ['an object', { a: 1 }],
+        ['null', null],
+    ])('should read %s as a document without blocks when the host sends it instead of text', (_name, value) => {
+        expect(readRichTextValue(value as unknown as string, EDITOR_PLUGINS, undefined)).toEqual({
+            read: 'exact',
+            document: { version: 1, blocks: [] },
+        });
+    });
+
+    it.each([
         ['an alignment', ALIGNED_PARAGRAPH],
         ['a mark', MARKED_PARAGRAPH],
     ])('should read an exact value with %s as its converted document when no plugin covers it', (_name, value) => {
@@ -230,11 +240,11 @@ describe('readRichTextValue', () => {
         });
     });
 
-    it('should read a value with content the plugins do not cover as its converted document without a loss', () => {
+    it('should read a list the plugins do not cover as normalized paragraphs without a loss', () => {
         const stored = readRichTextValue(BULLET_LIST, [], undefined);
 
-        expect(stored.document.blocks.map(({ type }) => type)).toEqual(['bulletList']);
-        expect(stored.read).toBe('exact');
+        expect(stored.document.blocks.map(({ type }) => type)).toEqual(['paragraph']);
+        expect(stored.read).toBe('normalized');
     });
 
     it('should read HTML through the plugins', () => {
@@ -344,12 +354,14 @@ describe('readRichTextValue', () => {
     it.each([
         ['imageTitle', stringify([{ type: 'imageTitle', children: [{ text: 'Figure 1' }] }])],
         ['imageCaption', stringify([{ type: 'imageCaption', children: [{ text: 'Caption text' }] }])],
-    ])('should read %s as the same document with and without a text style plugin mounted', (_name, value) => {
+    ])('should read %s as a paragraph without a text style plugin and as a text style with one', (_name, value) => {
         const withoutPlugins = readRichTextValue(value, [], undefined);
         const withPlugins = readRichTextValue(value, AllTextStylePlugins, undefined);
 
-        expect(withoutPlugins).toEqual(withPlugins);
+        expect(withoutPlugins.read).toBe('normalized');
+        expect(withoutPlugins.document.blocks.map(({ type }) => type)).toEqual(['paragraph']);
         expect(withPlugins.read).toBe('exact');
+        expect(withPlugins.document.blocks.map(({ type }) => type)).toEqual(['textStyle']);
     });
 
     it('should read a text over the size limit as its text with a limit-exceeded loss', () => {
@@ -361,6 +373,147 @@ describe('readRichTextValue', () => {
             document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text }] }] },
             loss: { code: 'limit-exceeded' },
         });
+    });
+});
+
+describe('readRichTextValue with a plugin set that has no lists', () => {
+    const TITLE_PLUGINS = getTitlePlugins();
+    const HEADING = stringify([{ type: 'heading1', children: [{ text: 'Title' }] }]);
+    const BULLETED_LIST = stringify([
+        {
+            type: 'ul',
+            children: [
+                { type: 'li', children: [{ type: 'lic', children: [{ text: 'alpha' }] }] },
+                { type: 'li', children: [{ type: 'lic', children: [{ text: 'beta' }] }] },
+            ],
+        },
+    ]);
+
+    const paragraph = (text: string) => ({ type: 'paragraph', children: [{ text }] });
+
+    it('should read a bulleted list as one paragraph per item and normalize it', () => {
+        expect(readRichTextValue(BULLETED_LIST, TITLE_PLUGINS, undefined)).toEqual({
+            read: 'normalized',
+            document: { version: 1, blocks: [paragraph('alpha'), paragraph('beta')] },
+            normalized: [UNCOVERED_BLOCK_CODE],
+        });
+    });
+
+    it('should read a to-do item as one paragraph with its text and marks', () => {
+        const value = stringify([{ type: 'checkbox-item', checked: true, children: [{ text: 'done', bold: true }] }]);
+
+        expect(readRichTextValue(value, TITLE_PLUGINS, undefined)).toEqual({
+            read: 'normalized',
+            document: { version: 1, blocks: [{ type: 'paragraph', children: [{ text: 'done', bold: true }] }] },
+            normalized: [UNCOVERED_BLOCK_CODE],
+        });
+    });
+
+    it('should keep a heading before a numbered list and read each item as its own paragraph', () => {
+        const value = stringify([
+            { type: 'heading1', children: [{ text: 'Title' }] },
+            {
+                type: 'ol',
+                children: [
+                    { type: 'li', children: [{ type: 'lic', children: [{ text: 'one' }] }] },
+                    { type: 'li', children: [{ type: 'lic', children: [{ text: 'two' }] }] },
+                ],
+            },
+        ]);
+        const stored = readRichTextValue(value, TITLE_PLUGINS, undefined);
+
+        expect(stored.document.blocks).toEqual([
+            readRichTextValue(HEADING, TITLE_PLUGINS, undefined).document.blocks[0],
+            paragraph('one'),
+            paragraph('two'),
+        ]);
+    });
+
+    it('should read every item of a nested list as its own paragraph in document order', () => {
+        const value = stringify([
+            {
+                type: 'ul',
+                children: [
+                    {
+                        type: 'li',
+                        children: [
+                            { type: 'lic', children: [{ text: 'alpha' }] },
+                            {
+                                type: 'ol',
+                                children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'nested' }] }] }],
+                            },
+                        ],
+                    },
+                    { type: 'li', children: [{ type: 'lic', children: [{ text: 'beta' }] }] },
+                ],
+            },
+        ]);
+
+        expect(readRichTextValue(value, TITLE_PLUGINS, undefined)).toEqual({
+            read: 'normalized',
+            document: { version: 1, blocks: [paragraph('alpha'), paragraph('nested'), paragraph('beta')] },
+            normalized: [UNCOVERED_BLOCK_CODE],
+        });
+    });
+
+    it('should write a normalized list as legacy paragraphs with all text and marks', () => {
+        const value = stringify([
+            {
+                type: 'ul',
+                children: [
+                    { type: 'li', children: [{ type: 'lic', children: [{ text: 'alpha', bold: true }] }] },
+                    { type: 'li', children: [{ type: 'lic', children: [{ text: 'beta' }] }] },
+                ],
+            },
+        ]);
+        const { document } = readRichTextValue(value, TITLE_PLUGINS, undefined);
+
+        expect(writeRichTextValue(document, undefined, undefined)).toEqual({
+            outcome: 'written',
+            value: stringify([
+                { type: 'p', children: [{ text: 'alpha', bold: true }] },
+                { type: 'p', children: [{ text: 'beta' }] },
+            ]),
+        });
+    });
+
+    it('should write a list item with a leftover text style as a legacy paragraph without the style', () => {
+        const value = stringify([
+            {
+                type: 'ul',
+                children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'alpha' }], textStyle: 'p' }] }],
+            },
+        ]);
+        const { document } = readRichTextValue(value, TITLE_PLUGINS, undefined);
+
+        expect(writeRichTextValue(document, undefined, undefined)).toEqual({
+            outcome: 'written',
+            value: stringify([{ type: 'p', children: [{ text: 'alpha' }] }]),
+        });
+    });
+
+    it('should keep the alignment of a centred list item when a save writes it as a legacy paragraph', () => {
+        const value = stringify([
+            {
+                type: 'ul',
+                children: [
+                    { type: 'li', children: [{ type: 'lic', align: 'center', children: [{ text: 'alpha' }] }] },
+                    { type: 'li', children: [{ type: 'lic', children: [{ text: 'beta' }] }] },
+                ],
+            },
+        ]);
+        const { document } = readRichTextValue(value, TITLE_PLUGINS, undefined);
+
+        expect(writeRichTextValue(document, undefined, undefined)).toEqual({
+            outcome: 'written',
+            value: '[{"type":"p","align":"center","children":[{"text":"alpha"}]},{"type":"p","children":[{"text":"beta"}]}]',
+        });
+    });
+
+    it('should read a bulleted list exactly with a plugin set that has lists', () => {
+        const plugins = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub());
+
+        expect(readRichTextValue(BULLETED_LIST, plugins, undefined).read).toBe('exact');
     });
 });
 

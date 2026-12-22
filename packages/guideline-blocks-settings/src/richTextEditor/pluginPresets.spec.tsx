@@ -227,13 +227,12 @@ describe('plugin presets', () => {
         expect(findUncoveredContent(stored.document, { plugins })).toEqual([]);
     });
 
-    it('should leave the list of a value uncovered with getTitlePlugins', () => {
+    it('should open the list of a value with getTitlePlugins as normalized paragraphs', () => {
         const plugins = getTitlePlugins();
         const stored = readRichTextValue(FULL_VALUE, plugins, undefined);
 
-        expect(findUncoveredContent(stored.document, { plugins })).toContainEqual(
-            expect.objectContaining({ kind: 'block', name: 'bulletList' }),
-        );
+        expect(stored.read).toBe('normalized');
+        expect(findUncoveredContent(stored.document, { plugins })).toEqual([]);
     });
 
     it('should include image style commands only when AllTextStylePlugins is passed to getDefaultPluginsWithLinkChooser', () => {
@@ -250,17 +249,6 @@ describe('plugin presets', () => {
         expect(defaultCommandIds).not.toContain('imageCaption');
         expect(allCommandIds).toContain('imageTitle');
         expect(allCommandIds).toContain('imageCaption');
-    });
-
-    it('should not offer a typing rule for an in-progress to-do item with getDefaultPluginsWithLinkChooser', () => {
-        const checkList = getDefaultPluginsWithLinkChooser(getAppBridgeBlockStub()).find(
-            ({ id }) => id === 'check-list',
-        );
-
-        const matches = checkList?.inputRules?.map((rule) => ('match' in rule ? rule.match : '')) ?? [];
-
-        expect(matches).toContain('[x] ');
-        expect(matches).not.toContain('[~] ');
     });
 
     it.each(LEGACY_AUTOFORMAT_REPLACEMENTS)(

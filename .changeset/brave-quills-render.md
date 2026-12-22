@@ -12,7 +12,7 @@ import { getDefaultPluginsWithLinkChooser, RichTextEditor } from '@frontify/guid
 <RichTextEditor isEditing value={value} onTextChange={save} plugins={getDefaultPluginsWithLinkChooser(appBridge)} />
 ```
 
-Stored values stay legacy Slate JSON. `value` and `onTextChange` are the same strings, read and written byte-identically.
+Stored values stay legacy Slate JSON, and opening a value saves nothing. A value the editor reads exactly is written back byte-identically. A value it has to normalize to open is saved normalized on the first edit, with a console warning. This includes blocks the plugin set cannot hold, such as a list in a title: they open as paragraphs with their text and marks.
 
 A title set that had autoformat adds `legacyAutoformatPlugin()` from the same entry.
 
@@ -21,5 +21,7 @@ Behaviour changes:
 - The legacy Button toolbar item is the Style select in the Link form. Ctrl+Shift+K is gone; Mod-K opens the form.
 - Link search needs the app-bridge `getLinkDestinations` method. Without it the search shows as failed and URL entry still works.
 - `_x_` gives italic, where the legacy editor gave underline.
+- Stored text colour, subscript and superscript show in view mode. The editor has no control for them.
+- The editor applies the legacy limits to every plugin set, so a set built from Fondue's `defaultPlugins` needs no wrapper.
 
 Requires `@frontify/fondue` `^14.0.0-rc.11`.

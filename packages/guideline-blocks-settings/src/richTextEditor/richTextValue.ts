@@ -8,21 +8,30 @@ import {
     type RtePlugin,
     type ToLegacyRichTextResult,
     convertLegacyRichText,
+    findUncoveredContent,
     parseHtml,
     toLegacyPlainText,
     toLegacyRichText,
 } from '@frontify/fondue/rich-text-editor';
 
 export type EditableDocument = ReturnType<typeof parseHtml>;
+type Block = EditableDocument['blocks'][number];
 type NotReversibleResult = Extract<ToLegacyRichTextResult, { outcome: 'not-reversible' }>;
 type LossyResult = Extract<ToLegacyRichTextResult, { outcome: 'lossy' }>;
 
 /** What the read dropped from the stored value, so a save can report it. */
 export type ReadLoss = { code: LegacyRichTextUnsupportedCode };
 
+/** Marks a stored block the plugin set cannot hold, which opened as paragraphs. */
+export const UNCOVERED_BLOCK_CODE = 'uncovered-block';
+
 export type StoredRichText =
     | { read: 'exact'; document: EditableDocument }
-    | { read: 'normalized'; document: EditableDocument; normalized: readonly LegacyRichTextNormalizedCode[] }
+    | {
+          read: 'normalized';
+          document: EditableDocument;
+          normalized: readonly (LegacyRichTextNormalizedCode | typeof UNCOVERED_BLOCK_CODE)[];
+      }
     | { read: 'lossy'; document: EditableDocument; loss: ReadLoss };
 
 export type WrittenRichText =
@@ -73,19 +82,103 @@ const readHtml = (value: string, plugins: readonly RtePlugin[]): StoredRichText 
     }
 };
 
+type Child = NonNullable<Block['children']>[number];
+
+const PATH_KEY_SEPARATOR = ',';
+
+const pathKey = (path: readonly number[]): string => path.join(PATH_KEY_SEPARATOR);
+
+const isTextBlock = (block: Block): boolean => (block.children ?? []).every((child) => 'text' in child);
+
+// A loose text run becomes a paragraph of its own, so no text is lost.
+const asBlock = (child: Child): Block => {
+    if ('text' in child) {
+        return { type: PARAGRAPH_TYPE, children: [child] };
+    }
+
+    return child;
+};
+
+const blocksOf = (block: Block): Block[] => (block.children ?? []).map(asBlock);
+
+type AlignedBlock = Block & { align?: unknown };
+
+// Keeps only the text runs and their alignment: a leftover style or check state would be written as a legacy key.
+const paragraphsOf = (block: Block): Block[] => {
+    if (isTextBlock(block)) {
+        const source: AlignedBlock = block;
+        const paragraph: AlignedBlock = { type: PARAGRAPH_TYPE };
+
+        if (source.align !== undefined) {
+            paragraph.align = source.align;
+        }
+
+        paragraph.children = block.children;
+
+        return [paragraph];
+    }
+
+    return blocksOf(block).flatMap(paragraphsOf);
+};
+
+const replaceUncovered = (
+    blocks: readonly Block[],
+    uncoveredKeys: ReadonlySet<string>,
+    parentPath: readonly number[],
+): Block[] =>
+    blocks.flatMap((block, index) => {
+        const path = [...parentPath, index];
+
+        if (uncoveredKeys.has(pathKey(path))) {
+            return paragraphsOf(block);
+        }
+
+        if (isTextBlock(block)) {
+            return [block];
+        }
+
+        return [{ ...block, children: replaceUncovered(blocksOf(block), uncoveredKeys, path) }];
+    });
+
+const readConverted = (
+    document: EditableDocument,
+    plugins: readonly RtePlugin[],
+    codes: readonly LegacyRichTextNormalizedCode[] | undefined,
+): StoredRichText => {
+    const uncoveredKeys = new Set(
+        findUncoveredContent(document, { plugins })
+            .filter(({ kind }) => kind === 'block' || kind === 'placement')
+            .map(({ path }) => pathKey(path)),
+    );
+
+    if (uncoveredKeys.size === 0) {
+        if (codes === undefined) {
+            return { read: 'exact', document };
+        }
+
+        return { read: 'normalized', document, normalized: codes };
+    }
+
+    return {
+        read: 'normalized',
+        document: { ...document, blocks: replaceUncovered(document.blocks, uncoveredKeys, []) },
+        normalized: [...(codes ?? []), UNCOVERED_BLOCK_CODE],
+    };
+};
+
 const readStoredValue = (value: string, plugins: readonly RtePlugin[], columns: number | undefined): StoredRichText => {
     const converted = convertLegacyRichText(value, { columns });
 
     switch (converted.outcome) {
         case 'exact':
         case 'requires-review':
-            return { read: 'exact', document: converted.document };
+            return readConverted(converted.document, plugins, undefined);
         case 'normalized':
-            return {
-                read: 'normalized',
-                document: converted.document,
-                normalized: converted.diagnostics.map(({ code }) => code),
-            };
+            return readConverted(
+                converted.document,
+                plugins,
+                converted.diagnostics.map(({ code }) => code),
+            );
         case 'unsupported': {
             if (converted.diagnostics.some(({ code }) => code === HTML_VALUE_CODE)) {
                 return readHtml(value, plugins);
@@ -109,7 +202,7 @@ export const readRichTextValue = (
     plugins: readonly RtePlugin[],
     columns: number | undefined,
 ): StoredRichText => {
-    if (value === undefined) {
+    if (typeof value !== 'string') {
         return { read: 'exact', document: { version: 1, blocks: [] } };
     }
 

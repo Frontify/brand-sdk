@@ -53,10 +53,14 @@ describe('createLinkSearch', () => {
         expect(createLinkSearch(asAppBridgeBlock({}))).toBeUndefined();
     });
 
-    it('should reject asynchronously when getLinkDestinations is not stubbed on a ^4.0.0 app bridge', async () => {
-        const search = requireLinkSearch(getAppBridgeBlockStub());
+    it('should reject asynchronously when the bridge call fails', async () => {
+        const bridge: LinkDestinationsBridge = {
+            api: () => Promise.reject(new Error('Method is not stubbed')),
+        };
 
-        await expect(search(QUERY, new AbortController().signal)).rejects.toThrow('Method is not stubbed');
+        await expect(requireLinkSearch(asAppBridgeBlock(bridge))(QUERY, new AbortController().signal)).rejects.toThrow(
+            'Method is not stubbed',
+        );
     });
 
     it('should reject when the host answer is not a list', async () => {
