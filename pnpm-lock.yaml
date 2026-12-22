@@ -301,6 +301,9 @@ importers:
       prompts:
         specifier: ^2.4.2
         version: 2.4.2
+      terser:
+        specifier: ^5.51.4
+        version: 5.51.4
       vite:
         specifier: ^8.3.7
         version: 8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.51.4)(yaml@2.9.1)
@@ -350,9 +353,6 @@ importers:
       oxlint-tsgolint:
         specifier: ^7.1.2000
         version: 7.1.2000
-      terser:
-        specifier: ^5.51.4
-        version: 5.51.4
       ts-node:
         specifier: ^10.9.2
         version: 10.9.2(@types/node@22.20.5)(typescript@6.0.3)
