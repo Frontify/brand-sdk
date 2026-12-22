@@ -78,7 +78,7 @@
 
 .rte-document__document.rte-document__document.rte-document__document
     > :is(.rte-list__bulletList, .rte-list__numberedList):has(> .rte-list__item:last-child > :is(ul, ol)) {
-    margin-block-end: 0;
+    margin-block-end: max(0px, calc(10px - var(--rte-body-margin-bottom, 0px)));
 }
 
 /* The legacy to-do row: a 16px box at the start, 6px before the text, 8px below, 24px per level. */
@@ -148,4 +148,17 @@
 
 .rich-text-view .rte-document__document p:empty {
     min-height: 1lh;
+}
+
+/* View mode takes the page's font and adds no gap of its own, as legacy did where the theme sets nothing. */
+.rich-text-view .rte-document__document.rte-document__document.rte-document__document {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+}
+
+.rich-text-view .rte-document__document.rte-document__document.rte-document__document > * {
+    --rte-block-gap: 0;
 }
