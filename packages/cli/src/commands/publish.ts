@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import pc from 'picocolors';
 
 import { type HttpClientError } from '../errors/HttpClientError';
-import { Configuration, HttpClient, Logger, type UserInfo, getUser, reactiveJson } from '../utils/index';
+import { HttpClient, Logger, type UserInfo, getCredentials, getUser, reactiveJson } from '../utils/index';
 import { type MarketplaceManifest } from '../utils/verifyManifest';
 
 export enum Availability {
@@ -27,8 +27,7 @@ export const publishApp = async ({
     instance,
 }: PublishOptions): Promise<void> => {
     try {
-        const instanceUrl = instance || Configuration.get('instanceUrl');
-        const accessToken = token || Configuration.get('tokens.access_token');
+        const { instanceUrl, accessToken } = getCredentials(token, instance);
 
         if (!accessToken || !instanceUrl) {
             Logger.error(
@@ -39,7 +38,7 @@ export const publishApp = async ({
             process.exit(-1);
         }
 
-        const user: UserInfo | undefined = await getUser(instanceUrl, token);
+        const user: UserInfo | undefined = await getUser(instanceUrl, accessToken);
         if (!user) {
             process.exit(-1);
         }

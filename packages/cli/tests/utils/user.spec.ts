@@ -44,9 +44,27 @@ describe('User utils', () => {
     describe('getUser', () => {
         test('should get user object', async () => {
             const oldTokens = Configuration.get('tokens') || {};
+            const oldInstanceUrl = Configuration.get('instanceUrl') || '';
             Configuration.set('tokens', DUMMY_TOKENS.tokens);
+            Configuration.set('instanceUrl', TEST_BASE_URL);
             expect(await getUser(TEST_BASE_URL)).toEqual(DUMMY_TOKENS);
+            expect(mockHttpPost).toHaveBeenCalledWith('/graphql', expect.anything(), {
+                headers: { Authorization: 'Bearer some_access_token' },
+            });
             Configuration.set('tokens', oldTokens);
+            Configuration.set('instanceUrl', oldInstanceUrl);
+        });
+
+        test('should not send the stored token to another instance', async () => {
+            const oldTokens = Configuration.get('tokens') || {};
+            const oldInstanceUrl = Configuration.get('instanceUrl') || '';
+            Configuration.set('tokens', DUMMY_TOKENS.tokens);
+            Configuration.set('instanceUrl', TEST_BASE_URL);
+            console.error = vi.fn();
+            expect(await getUser('other.frontify.test')).toBeUndefined();
+            expect(mockHttpPost).not.toHaveBeenCalled();
+            Configuration.set('tokens', oldTokens);
+            Configuration.set('instanceUrl', oldInstanceUrl);
         });
 
         test('should get user object with token', async () => {
