@@ -196,3 +196,9 @@
     font-weight: 700;
     font-style: inherit;
 }
+
+/* Legacy drew the placeholder in the text's own colour at 70%, so it follows a block that colours its text. */
+.rte-document__document.rte-document__document .rte-richTextEditor__placeholder::before {
+    color: inherit;
+    opacity: 0.7;
+}
