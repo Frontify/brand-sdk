@@ -23,6 +23,11 @@
             "types": "./dist/index.d.ts",
             "default": "./dist/index.es.js"
         },
+        "./rich-text-editor": {
+            "types": "./dist/rich-text-editor.d.ts",
+            "default": "./dist/rich-text-editor.es.js"
+        },
+        "./rich-text-editor/styles": "./dist/rich-text-editor.css",
         "./styles": "./dist/styles.css",
         "./tailwind": "./tailwind.config.ts"
     },
@@ -51,7 +56,7 @@
     },
     "devDependencies": {
         "@frontify/app-bridge": "workspace:^",
-        "@frontify/fondue": "14.0.0-rc.6",
+        "@frontify/fondue": "14.0.0-rc.11",
         "@frontify/oxfmt-config": "^0.0.2",
         "@frontify/oxlint-config-react": "^0.1.0",
         "@microsoft/api-extractor": "^7.61.1",
@@ -84,7 +89,7 @@
     },
     "peerDependencies": {
         "@frontify/app-bridge": "^4.0.0",
-        "@frontify/fondue": "^14.0.0-rc.3",
+        "@frontify/fondue": "^14.0.0-rc.11",
         "react": "^18",
         "react-dom": "^18"
     }

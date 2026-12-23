@@ -1,0 +1,127 @@
+@import '@frontify/fondue/rich-text-editor/styles';
+
+@config '../../tailwind.richTextEditor.config.ts';
+@tailwind utilities;
+
+/* A guideline page styles its headings with a two-class selector plus an element, which outranks Fondue's two-class block margin rule. One more class keeps the editor's own margins. */
+.rte-document__document.rte-document__document.rte-document__document > * {
+    margin-block: var(--rte-own-margin-top, 0) var(--rte-own-margin-bottom, var(--rte-block-gap));
+}
+
+/* A list keeps 10px before the text after it: view mode adds no gap between blocks, so the text would touch the last item. Direct children only, so nested lists keep 0. */
+.rte-document__document.rte-document__document.rte-document__document > .rte-list__bulletList,
+.rte-document__document.rte-document__document.rte-document__document > .rte-list__numberedList {
+    margin-block-end: 10px;
+}
+
+/* The list item takes the body text style: its bullet draws in that font, and the list look's `lh` lengths measure the body line box for any line-height unit. */
+.rte-document__document .rte-list__item {
+    font-family: var(--rte-body-font-family, inherit);
+    font-size: var(--rte-body-font-size, inherit);
+    line-height: var(--rte-body-line-height, inherit);
+}
+
+/* The theme and the block own a quote's appearance: a bar here would be a second one beside a Quote block's accent line, and no theme setting could remove it. */
+.rte-document__document {
+    --rte-quote-border-inline-start-width: 0;
+    --rte-quote-padding-inline-start: 0;
+}
+
+/* Text with no theme colour or font takes the ones around it, so it stays readable on a block's own background and matches the button or caption that holds it. A theme style still wins over these inherited ones. */
+.rte-document__document.rte-document__document.rte-document__document {
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+}
+
+.rte-document__document .rte-quote__quote {
+    color: var(--rte-quote-color, inherit);
+}
+
+.rte-document__document .rte-textStyle__custom2 {
+    color: var(--rte-custom2-color, inherit);
+}
+
+.rte-document__document .rte-textStyle__imageCaption {
+    color: var(--rte-image-caption-color, inherit);
+}
+
+.rte-document__document .rte-checkList__label p {
+    color: var(--rte-body-color, inherit);
+}
+
+/* A link takes the colour of the text around it unless the theme sets one, so it stays readable on a block's own background. */
+.rte-document__document
+    .rte-link__link:not(.rte-link__buttonPrimary, .rte-link__buttonSecondary, .rte-link__buttonTertiary) {
+    color: var(--rte-link-color, inherit);
+}
+
+/* An item's bottom margin goes after its sublist, so it never separates the item from its own sublist. */
+.rte-document__document .rte-list__item > p:has(+ :is(ul, ol)) {
+    margin-block-end: 0;
+}
+
+.rte-document__document .rte-list__item > :is(ul, ol):last-child {
+    padding-block-end: var(--rte-body-margin-bottom, 0);
+}
+
+/* A list that ends in a sublist already ends with the body margin, so its 10px shrinks by that much. A theme writes a zero margin as `0`, which `calc()` rejects; a registered length turns it into `0px`. */
+@property --rte-list-end-margin {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+.rte-document__document.rte-document__document.rte-document__document
+    > :is(.rte-list__bulletList, .rte-list__numberedList):has(> .rte-list__item:last-child > :is(ul, ol)) {
+    --rte-list-end-margin: var(--rte-body-margin-bottom, 0px);
+    margin-block-end: max(0px, calc(10px - var(--rte-list-end-margin)));
+}
+
+/* View mode only: the column break line is an editing aid, and an empty field keeps its one line, so a block keeps its height when edit mode closes. */
+.rich-text-view .rte-document__document.rte-document__document.rte-document__document > .rte-columnBreak__break {
+    border-top: 0;
+    margin-block: 0;
+}
+
+.rich-text-view .rte-document__document.rte-document__document.rte-document__document:empty {
+    min-height: 1lh;
+    margin-block-end: var(--rte-body-margin-bottom, 0);
+    font-size: var(--rte-body-font-size, inherit);
+    line-height: var(--rte-body-line-height, inherit);
+}
+
+/* View mode adds no default gap between blocks. */
+.rich-text-view .rte-document__document.rte-document__document.rte-document__document > * {
+    --rte-block-gap: 0;
+}
+
+/* A page's own `code` element styles would otherwise restyle inline code. */
+.rte-document__document code.rte-code__code {
+    display: inline;
+    padding: 0 0.2em;
+    border-radius: 4px;
+    color: inherit;
+    background: var(--color-container-secondary-default);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 85%;
+    font-weight: inherit;
+    font-style: inherit;
+    font-variation-settings: inherit;
+    white-space: inherit;
+}
+
+/* A guideline page styles bare `strong`, and the preflight makes it `bolder`: on a light body weight that looks normal, and in a heading it turns 900. */
+.rte-document__document strong {
+    font-weight: 700;
+    font-style: inherit;
+}
+
+/* Fondue's fixed grey ignores a block's own colour, so the placeholder takes the text's colour at 70%. */
+.rte-document__document.rte-document__document .rte-richTextEditor__placeholder::before {
+    color: inherit;
+    opacity: 0.7;
+}
