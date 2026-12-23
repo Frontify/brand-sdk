@@ -2,7 +2,10 @@
 
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-vi.mock('vite', () => ({
+import type * as Vite from 'vite';
+
+vi.mock('vite', async (importOriginal) => ({
+    ...(await importOriginal<typeof Vite>()),
     createServer: vi.fn(),
 }));
 
@@ -72,7 +75,9 @@ describe.each([
     });
 
     test('should not serve the files that hold credentials', () => {
-        expect(getServerOptions()?.fs?.deny).toEqual(expect.arrayContaining(['.secret.json', '.npmrc', '.env']));
+        expect(getServerOptions()?.fs?.deny).toEqual(
+            expect.arrayContaining(['.secret.json', '.npmrc', '.env', '*.{crt,pem,key,p12,pfx,cer,der}']),
+        );
     });
 
     test('should not answer its own routes with a wildcard CORS header', () => {

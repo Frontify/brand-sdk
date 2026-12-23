@@ -21,6 +21,7 @@ import {
     Availability,
 } from './commands/index';
 import FileNotFoundError from './errors/FileNotFoundError';
+import { type AllowedOriginsOption, parseAllowedOrigins } from './utils/developmentServerSecurity';
 import {
     type CompilerOptions,
     Logger,
@@ -38,7 +39,7 @@ type ServeOptions = {
     entryPath: string;
     port: number;
     allowExternal: boolean;
-    allowedOrigins?: string;
+    allowedOrigins?: AllowedOriginsOption;
     appType?: string;
 };
 type DeployOptions = {
@@ -112,7 +113,7 @@ cli.command('serve', 'serve the app locally')
             }
         }
         const appType = options.appType || manifest?.appType;
-        const allowedOrigins = options.allowedOrigins?.split(',') ?? [];
+        const allowedOrigins = parseAllowedOrigins(options.allowedOrigins);
 
         if (appType === 'platform-app') {
             await createDevelopmentServerForPlatformApp(options.entryPath, options.port, allowedOrigins);

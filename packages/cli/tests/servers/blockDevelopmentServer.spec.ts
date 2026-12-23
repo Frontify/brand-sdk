@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import pkg from '../../package.json';
 
-vi.mock('vite', () => ({
+import type * as Vite from 'vite';
+
+vi.mock('vite', async (importOriginal) => ({
+    ...(await importOriginal<typeof Vite>()),
     createServer: vi.fn(),
 }));
 

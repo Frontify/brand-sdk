@@ -4,7 +4,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type ViteDevServer, createServer } from 'vite';
+import { type ViteDevServer, createServer, resolveConfig } from 'vite';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import { Configuration } from '../../src/utils/configuration';
@@ -12,6 +12,7 @@ import {
     describeAllowedOrigins,
     getAllowedOrigins,
     getDevelopmentServerSecurityOptions,
+    parseAllowedOrigins,
 } from '../../src/utils/developmentServerSecurity';
 
 const isAllowed = (origin: string, additionalOrigins?: string[]): boolean =>
@@ -37,6 +38,9 @@ describe('developmentServerSecurity', () => {
             'http://weare.frontify.com',
             'https://weare.frontify.com.attacker.test',
             'null',
+            'https://frontify.com',
+            'https://weare.frontifyxcom',
+            'https://weare.frontify.com:8443',
         ])('should not allow %s', (origin) => {
             expect(isAllowed(origin)).toBe(false);
         });
@@ -58,6 +62,57 @@ describe('developmentServerSecurity', () => {
             expect(isAllowed('https://other.example.test:8443', additionalOrigins)).toBe(true);
             expect(isAllowed('https://attacker.test', additionalOrigins)).toBe(false);
         });
+
+        test.each(['file:///some/page.html', 'chrome-extension://abcdefghijklmnop', 'null'])(
+            'should not allow the origin null when %s is passed in addition',
+            (additionalOrigin) => {
+                expect(isAllowed('null', [additionalOrigin])).toBe(false);
+                expect(getAllowedOrigins([additionalOrigin])).not.toContain('null');
+            },
+        );
+    });
+
+    describe('parseAllowedOrigins', () => {
+        test('should return no origins when the flag is not passed', () => {
+            expect(parseAllowedOrigins()).toEqual([]);
+        });
+
+        test('should split a string at the commas', () => {
+            expect(parseAllowedOrigins('brand.example.test,guidelines.example.test')).toEqual([
+                'brand.example.test',
+                'guidelines.example.test',
+            ]);
+        });
+
+        test('should accept a number as a string', () => {
+            expect(parseAllowedOrigins(12345)).toEqual(['12345']);
+        });
+
+        test('should accept the values of a repeated flag', () => {
+            expect(parseAllowedOrigins(['brand.example.test,guidelines.example.test', 12345])).toEqual([
+                'brand.example.test',
+                'guidelines.example.test',
+                '12345',
+            ]);
+        });
+
+        test.each([[12345], [['brand.example.test', 12345]]])(
+            'should give origins the development server accepts for %j',
+            (value) => {
+                expect(() => getDevelopmentServerSecurityOptions(parseAllowedOrigins(value))).not.toThrow();
+            },
+        );
+    });
+
+    describe('getDevelopmentServerSecurityOptions', () => {
+        test('should keep every file pattern that Vite denies by default', async () => {
+            const { server } = await resolveConfig({ configFile: false, logLevel: 'silent' }, 'serve');
+
+            expect(server.fs.deny.length).toBeGreaterThan(0);
+            expect(getDevelopmentServerSecurityOptions().fs?.deny).toEqual(
+                expect.arrayContaining([...server.fs.deny, '.secret.json']),
+            );
+        });
     });
 
     describe('a development server with the security options', () => {
@@ -72,6 +127,8 @@ describe('developmentServerSecurity', () => {
             writeFileSync(join(projectPath, 'index.ts'), 'export const value = 1;');
             writeFileSync(join(projectPath, '.secret.json'), JSON.stringify({ API_KEY: 'some_secret' }));
             writeFileSync(join(projectPath, '.npmrc'), '//registry.npmjs.org/:_authToken=some_secret');
+            writeFileSync(join(projectPath, 'server.key'), 'some_secret');
+            writeFileSync(join(projectPath, '.yarnrc.yml'), 'npmAuthToken: some_secret');
 
             server = await createServer({
                 root: projectPath,
@@ -117,15 +174,20 @@ describe('developmentServerSecurity', () => {
             },
         );
 
-        test.each(['/.secret.json', '/.secret.json?raw', '/.secret.json?import', '/.npmrc?raw', '@fs'])(
-            'should not serve the credentials file requested as %s',
-            async (path) => {
-                const requestPath = path === '@fs' ? `/@fs${projectPath}/.secret.json` : path;
-                const response = await request(requestPath, 'http://localhost:5600');
+        test.each([
+            '/.secret.json',
+            '/.secret.json?raw',
+            '/.secret.json?import',
+            '/.npmrc?raw',
+            '/server.key?raw',
+            '/.yarnrc.yml?raw',
+            '@fs',
+        ])('should not serve the credentials file requested as %s', async (path) => {
+            const requestPath = path === '@fs' ? `/@fs${projectPath}/.secret.json` : path;
+            const response = await request(requestPath, 'http://localhost:5600');
 
-                expect(response.status).toBeGreaterThanOrEqual(400);
-                expect(await response.text()).not.toContain('some_secret');
-            },
-        );
+            expect(response.status).toBeGreaterThanOrEqual(400);
+            expect(await response.text()).not.toContain('some_secret');
+        });
     });
 });
