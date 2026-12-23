@@ -14,8 +14,9 @@
     margin-block-end: 10px;
 }
 
-/* The list item takes the body text style, so the list look's 0.5lh is half the body line box for any line-height unit. */
+/* The list item takes the body text style: its bullet draws in that font, and the list look's 0.5lh is half the body line box for any line-height unit. */
 .rte-document__document .rte-list__item {
+    font-family: var(--rte-body-font-family, inherit);
     font-size: var(--rte-body-font-size, inherit);
     line-height: var(--rte-body-line-height, inherit);
 }
