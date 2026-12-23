@@ -50,10 +50,10 @@
 }
 
 .rte-document__document .rte-checkList__label p {
-    color: inherit;
+    color: var(--rte-body-color, inherit);
 }
 
-/* A link takes the colour of the text around it unless the theme sets one, so it stays readable on a block's own background; its underline marks it. */
+/* A link takes the colour of the text around it unless the theme sets one, so it stays readable on a block's own background. */
 .rte-document__document
     .rte-link__link:not(.rte-link__buttonPrimary, .rte-link__buttonSecondary, .rte-link__buttonTertiary) {
     color: var(--rte-link-color, inherit);
@@ -94,12 +94,12 @@
     line-height: var(--rte-body-line-height, inherit);
 }
 
-/* In view mode the theme's margins are the only space between blocks. */
+/* View mode adds no default gap between blocks. */
 .rich-text-view .rte-document__document.rte-document__document.rte-document__document > * {
     --rte-block-gap: 0;
 }
 
-/* Inline code stays in its line as a small chip in the text's colour, so it reads on any background; a page's own `code` element styles would otherwise restyle it. */
+/* A page's own `code` element styles would otherwise restyle inline code. */
 .rte-document__document code.rte-code__code {
     display: inline;
     padding: 0 0.2em;
@@ -120,7 +120,7 @@
     font-style: inherit;
 }
 
-/* The placeholder takes the text's own colour at 70%: Fondue's grey is under the 7:1 contrast asked for block text and ignores a block's own colour. */
+/* Fondue's fixed grey ignores a block's own colour, so the placeholder takes the text's colour at 70%. */
 .rte-document__document.rte-document__document .rte-richTextEditor__placeholder::before {
     color: inherit;
     opacity: 0.7;

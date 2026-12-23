@@ -21,6 +21,7 @@ export type RichTextEditorProps = {
      * The plugins the editor mounts.
      * Pass `getDefaultPluginsWithLinkChooser(appBridge)` for the guideline block preset, or `getTitlePlugins()` for a title.
      * A set you build yourself needs `linkPlugin({ kinds: ['text', 'button'] })` for the Style select in the Link form.
+     * A set you build yourself passes `bulletListLook` and `numberedListLook` to keep the preset's list positions.
      * @default defaultPlugins from `@frontify/fondue/rich-text-editor/plugins`
      */
     plugins?: readonly RtePlugin[];

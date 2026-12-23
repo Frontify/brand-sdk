@@ -1620,6 +1620,8 @@ describe('RichTextEditor', () => {
             ['--flag, x <= 5, 1/2/2026 ', '--flag, x <= 5, 1/2/2026 '],
             ['a => b', 'a => b'],
             ['x^2 H~2O 1/2 3x4 ', 'x^2 H~2O 1/2 3x4 '],
+            ['a ← b', 'a <- b'],
+            ['word--word ', 'word--word '],
         ])('should show %j after typing %j with getDefaultPluginsWithLinkChooser', async (expected, typed) => {
             const user = userEvent.setup();
             render(

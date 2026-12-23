@@ -16,7 +16,7 @@ import { THEME_KEYS, themeVariable } from './themeVariables';
 
 const UNFILLED_BACKGROUND = 'transparent';
 const CURRENT_COLOR = 'currentColor';
-// Keeps a button clear of the lines above and below it.
+/** Keeps a button clear of the lines above and below it. */
 const BUTTON_MARGIN = '10px';
 const BULLET_MARKER_FALLBACK = "'•'";
 const BULLET_SIZE_FALLBACK = '1em';
@@ -27,7 +27,10 @@ const LIST_ROOM = '25px';
 // text, so the gap is half that box less half the marker's width. Widths are those of "•" and "1. ".
 const BULLET_GAP = 'calc(0.5lh - 0.175em)';
 const NUMBERED_GAP = 'max(0px, calc(0.5lh - 0.7em))';
-// The first level starts one line further in, so a list stands apart from the paragraphs around it. A nested level starts inside its parent's text.
+/**
+ * The first level starts one line further in, so a list stands apart from the paragraphs around it.
+ * A nested level starts inside its parent's text.
+ */
 const listIndent = (level: number, gap: string): string => {
     if (level === 1) {
         return `calc(1lh + ${LIST_ROOM} - ${gap})`;
