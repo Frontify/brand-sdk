@@ -83,8 +83,16 @@ describe('Serve command', () => {
         await createDevelopmentServer('src/index.ts', 5600, false, ['brand.example.test']);
 
         expect(infoSpy).toHaveBeenCalledWith(
-            expect.stringContaining('localhost, *.frontify.com, https://brand.example.test'),
+            expect.stringContaining('these origins can load the app: localhost, https://brand.example.test.'),
         );
+        expect(infoSpy).toHaveBeenCalledWith(expect.stringContaining('--allowedOrigins'));
+    });
+
+    test('should tell the developer how to open the app on an instance when only localhost is allowed', async () => {
+        await createDevelopmentServer('src/index.ts', 5600, false);
+
+        expect(infoSpy).toHaveBeenCalledWith(expect.stringContaining('Only pages on localhost can load the app'));
+        expect(infoSpy).toHaveBeenCalledWith(expect.stringContaining('frontify-cli login'));
         expect(infoSpy).toHaveBeenCalledWith(expect.stringContaining('--allowedOrigins'));
     });
 });

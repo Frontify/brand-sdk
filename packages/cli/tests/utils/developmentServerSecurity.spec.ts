@@ -22,12 +22,7 @@ const isAllowed = (origin: string, additionalOrigins?: string[]): boolean =>
 
 describe('developmentServerSecurity', () => {
     describe('getAllowedOrigins', () => {
-        test.each([
-            'http://localhost:5600',
-            'http://127.0.0.1:3000',
-            'https://weare.frontify.com',
-            'https://brand.eu.frontify.com',
-        ])('should allow %s', (origin) => {
+        test.each(['http://localhost:5600', 'http://127.0.0.1:3000'])('should allow %s', (origin) => {
             expect(isAllowed(origin)).toBe(true);
         });
 
@@ -38,6 +33,8 @@ describe('developmentServerSecurity', () => {
             'http://weare.frontify.com',
             'https://weare.frontify.com.attacker.test',
             'null',
+            'https://weare.frontify.com',
+            'https://brand.eu.frontify.com',
             'https://frontify.com',
             'https://weare.frontifyxcom',
             'https://weare.frontify.com:8443',
@@ -47,10 +44,12 @@ describe('developmentServerSecurity', () => {
 
         test('should allow the instance of the stored login', () => {
             const oldInstanceUrl = Configuration.get('instanceUrl') ?? '';
-            Configuration.set('instanceUrl', 'brand.example.test');
+            Configuration.set('instanceUrl', 'weare.frontify.com');
 
-            expect(isAllowed('https://brand.example.test')).toBe(true);
-            expect(describeAllowedOrigins()).toBe('localhost, *.frontify.com, https://brand.example.test');
+            expect(isAllowed('https://weare.frontify.com')).toBe(true);
+            expect(isAllowed('https://another.frontify.com')).toBe(false);
+            expect(isAllowed('https://weare.frontify.com:8443')).toBe(false);
+            expect(describeAllowedOrigins()).toBe('localhost, https://weare.frontify.com');
 
             Configuration.set('instanceUrl', oldInstanceUrl);
         });
@@ -135,7 +134,11 @@ describe('developmentServerSecurity', () => {
                 configFile: false,
                 appType: 'custom',
                 logLevel: 'silent',
-                server: { port: 0, host: 'localhost', ...getDevelopmentServerSecurityOptions() },
+                server: {
+                    port: 0,
+                    host: 'localhost',
+                    ...getDevelopmentServerSecurityOptions(['weare.frontify.com']),
+                },
             });
             // Registered after creation, like the `/_entrypoint` route of the block and theme servers.
             server.middlewares.use('/_entrypoint', (_req, res) => {
@@ -156,7 +159,7 @@ describe('developmentServerSecurity', () => {
         });
 
         test.each(['/index.ts', '/@vite/client', '/_entrypoint'])(
-            'should let a Frontify page read %s',
+            'should let a page on an allowed Frontify instance read %s',
             async (path) => {
                 const response = await request(path, 'https://weare.frontify.com');
 
@@ -169,6 +172,15 @@ describe('developmentServerSecurity', () => {
             'should not let an unrelated origin read %s',
             async (path) => {
                 const response = await request(path, 'https://attacker.test');
+
+                expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull();
+            },
+        );
+
+        test.each(['https://another.frontify.com', 'null'])(
+            'should not let the origin %s read what it serves',
+            async (origin) => {
+                const response = await request('/index.ts', origin);
 
                 expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull();
             },

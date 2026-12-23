@@ -100,7 +100,7 @@ cli.command('serve', 'serve the app locally')
     })
     .option(
         '--allowedOrigins, --allowed-origins <origins>',
-        '[string] comma-separated origins that may load the app, in addition to localhost, *.frontify.com and the instance you are logged in to',
+        '[string] comma-separated origins that may load the app, in addition to localhost and the instance you are logged in to',
     )
     .option('--appType <appType>, --app-type', '[string] specify app type. Overrides manifest values')
     .action(async (options: ServeOptions) => {

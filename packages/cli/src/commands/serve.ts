@@ -3,10 +3,20 @@
 import { BlockDevelopmentServer } from '../servers/blockDevelopmentServer';
 import { PlatformAppDevelopmentServer } from '../servers/platformAppDevelopmentServer';
 import { ThemeDevelopmentServer } from '../servers/themeDevelopmentServer';
-import { describeAllowedOrigins } from '../utils/developmentServerSecurity';
+import { describeAllowedOrigins, getAllowedOrigins } from '../utils/developmentServerSecurity';
 import { Logger } from '../utils/logger';
 
+const hasInstanceOrigin = (allowedOrigins: string[]): boolean =>
+    getAllowedOrigins(allowedOrigins).some((origin) => typeof origin === 'string');
+
 const logAllowedOrigins = (allowedOrigins: string[]): void => {
+    if (!hasInstanceOrigin(allowedOrigins)) {
+        Logger.info(
+            'Only pages on localhost can load the app. Log in with `frontify-cli login` or pass your Frontify instance with --allowedOrigins to open it there.',
+        );
+        return;
+    }
+
     Logger.info(
         `Pages on these origins can load the app: ${describeAllowedOrigins(allowedOrigins)}. Use --allowedOrigins to add more.`,
     );

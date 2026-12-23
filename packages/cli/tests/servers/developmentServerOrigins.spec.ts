@@ -69,8 +69,8 @@ describe.each([
 
     test('should only allow trusted origins to read what it serves', () => {
         expect(isAllowed('http://localhost:3000')).toBe(true);
-        expect(isAllowed('https://weare.frontify.com')).toBe(true);
         expect(isAllowed('https://brand.example.test')).toBe(true);
+        expect(isAllowed('https://weare.frontify.com')).toBe(false);
         expect(isAllowed('https://attacker.test')).toBe(false);
     });
 

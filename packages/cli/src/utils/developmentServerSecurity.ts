@@ -4,8 +4,6 @@ import { type ServerOptions, defaultAllowedOrigins } from 'vite';
 
 import { Configuration } from './configuration';
 
-const FRONTIFY_ORIGINS = /^https:\/\/(?:[a-z0-9-]+\.)+frontify\.com$/i;
-
 // Vite's defaults at 8.3.7 (not exported, and setting `server.fs.deny` replaces them), plus the file the app
 // templates keep credentials in.
 const DENIED_FILES = [
@@ -38,8 +36,9 @@ export const parseAllowedOrigins = (value?: AllowedOriginsOption): string[] =>
     [value ?? []].flat().flatMap((entry) => String(entry).split(','));
 
 /**
- * The origins that may read what the development server serves: the developer's own machine, Frontify instances,
- * the instance of the stored login and the ones passed with `--allowedOrigins`.
+ * The origins that may read what the development server serves: the developer's own machine, the instance of the
+ * stored login and the ones passed with `--allowedOrigins`. Other Frontify instances are not among them, because
+ * every customer can run their own code on theirs.
  */
 export const getAllowedOrigins = (additionalOrigins: string[] = []): (string | RegExp)[] => {
     const storedInstanceUrl = Configuration.get('instanceUrl');
@@ -47,15 +46,11 @@ export const getAllowedOrigins = (additionalOrigins: string[] = []): (string | R
         .map((origin) => (origin?.trim() ? toOrigin(origin.trim()) : undefined))
         .filter((origin): origin is string => origin !== undefined);
 
-    return [defaultAllowedOrigins, FRONTIFY_ORIGINS, ...new Set(origins)];
+    return [defaultAllowedOrigins, ...new Set(origins)];
 };
 
 export const describeAllowedOrigins = (additionalOrigins: string[] = []): string =>
-    [
-        'localhost',
-        '*.frontify.com',
-        ...getAllowedOrigins(additionalOrigins).filter((origin) => typeof origin === 'string'),
-    ].join(', ');
+    ['localhost', ...getAllowedOrigins(additionalOrigins).filter((origin) => typeof origin === 'string')].join(', ');
 
 export const getDevelopmentServerSecurityOptions = (
     additionalOrigins: string[] = [],
