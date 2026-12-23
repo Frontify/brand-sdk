@@ -116,6 +116,36 @@ describe('RichTextEditor', () => {
         });
     });
 
+    it('should not render one column as a multi-column container in edit mode', async () => {
+        render(
+            <RichTextEditor
+                isEditing
+                plugins={new PluginComposer().setPlugin([new BreakAfterPlugin()])}
+                value={convertToRteValue('p', 'Hello there!')}
+            />,
+        );
+
+        await enterViewport();
+
+        const richTextEditor = await screen.findByTestId(RICH_TEXT_EDITOR_TEST_ID);
+        const editable = richTextEditor.querySelector<HTMLElement>('[contenteditable]');
+
+        expect(editable).toHaveClass('tw-columns-auto');
+        expect(editable).not.toHaveClass('tw-columns-1');
+        expect(editable?.style.columns).toBe('');
+    });
+
+    it('should not render one column as a multi-column container in view mode', async () => {
+        render(<RichTextEditor isEditing={false} columns={1} value={convertToRteValue('p', 'Hello there!')} />);
+
+        const rteHtml = await screen.findByTestId(RTE_HTML_TEST_ID);
+        const serialized = rteHtml.firstElementChild as HTMLElement;
+
+        expect(serialized).toHaveClass('tw-columns-auto');
+        expect(serialized).not.toHaveClass('tw-columns-1');
+        expect(serialized.getAttribute('style')).not.toContain('columns:');
+    });
+
     it('should render responsive columns in edit mode', async () => {
         render(
             <RichTextEditor

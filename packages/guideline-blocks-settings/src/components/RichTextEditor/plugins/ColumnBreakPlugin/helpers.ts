@@ -10,6 +10,11 @@ const columnBreakDisablingClassUnderMd =
 const columnBreakDisablingClassUnderSm =
     '[&_.tw-break-after-column]:tw-break-after-auto [&_.tw-break-inside-avoid-column]:tw-break-inside-auto [&_.tw-break-after-column.tw-pb-5]:tw-pb-0 @sm:[&_.tw-break-after-column.tw-pb-5]:!tw-pb-5 @sm:[&_.tw-break-after-column]:!tw-break-after-column @sm:[&_.tw-break-inside-avoid-column]:!tw-break-inside-avoid-column';
 
+/**
+ * `tw-columns-auto` must stay although `columns: auto` is the CSS default: without a class, Fondue
+ * sets an inline `columns: <count>`, and `columns: 1` is a multi-column container that browsers
+ * break badly across printed pages.
+ */
 export const columnClassMap = {
     1: 'tw-columns-auto',
     2: `tw-columns-auto @sm:!tw-columns-2 ${columnBreakDisablingClassUnderSm}`,
