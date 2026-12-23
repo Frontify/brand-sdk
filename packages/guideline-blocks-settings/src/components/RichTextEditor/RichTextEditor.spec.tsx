@@ -131,7 +131,7 @@ describe('RichTextEditor', () => {
         const editable = richTextEditor.querySelector('[contenteditable]');
 
         expect(screen.getByTestId(RICH_TEXT_CONTAINER_TEST_ID)).toHaveClass('tw-@container');
-        expect(editable).toHaveClass('tw-columns-1', '@md:!tw-columns-4');
+        expect(editable).toHaveClass('tw-columns-auto', '@md:!tw-columns-4');
         expect(editable).toHaveStyle({ columnGap: '30px' });
     });
 
@@ -150,7 +150,7 @@ describe('RichTextEditor', () => {
         const serialized = rteHtml.firstElementChild;
 
         expect(screen.getByTestId(RICH_TEXT_CONTAINER_TEST_ID)).toHaveClass('tw-@container');
-        expect(serialized).toHaveClass('tw-columns-1', '@md:!tw-columns-4');
+        expect(serialized).toHaveClass('tw-columns-auto', '@md:!tw-columns-4');
         expect(serialized).toHaveStyle({ columnGap: '30px' });
     });
 });
