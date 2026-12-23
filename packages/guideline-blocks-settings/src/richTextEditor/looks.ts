@@ -16,18 +16,25 @@ import { THEME_KEYS, themeVariable } from './themeVariables';
 
 const UNFILLED_BACKGROUND = 'transparent';
 const CURRENT_COLOR = 'currentColor';
+// Keeps a button clear of the lines above and below it.
+const BUTTON_MARGIN = '10px';
 const BULLET_MARKER_FALLBACK = "'•'";
 const BULLET_SIZE_FALLBACK = '1em';
 const NUMBERED_MARKER_FALLBACKS = ['decimal', 'lower-alpha', 'lower-roman'] as const;
-// The legacy list's 15px margin and 10px padding.
-const LEGACY_LIST_ROOM = '25px';
-// Legacy centres each marker in a box one line high before the text. A native marker ends one gap before
-// the text, so the gap is half that box less half the marker's width. Widths are those of "•" and "1. ".
+// Room from a parent item's text to its own items' text.
+const LIST_ROOM = '25px';
+// A marker sits centred in a box one line high before the text. A native marker ends one gap before the
+// text, so the gap is half that box less half the marker's width. Widths are those of "•" and "1. ".
 const BULLET_GAP = 'calc(0.5lh - 0.175em)';
 const NUMBERED_GAP = 'max(0px, calc(0.5lh - 0.7em))';
-// Each level starts inside its parent's text, so indent and gap together take the legacy room.
-const BULLET_INDENT = `calc(${LEGACY_LIST_ROOM} - ${BULLET_GAP})`;
-const NUMBERED_INDENT = `calc(${LEGACY_LIST_ROOM} - ${NUMBERED_GAP})`;
+// The first level starts one line further in, so a list stands apart from the paragraphs around it. A nested level starts inside its parent's text.
+const listIndent = (level: number, gap: string): string => {
+    if (level === 1) {
+        return `calc(1lh + ${LIST_ROOM} - ${gap})`;
+    }
+
+    return `calc(${LIST_ROOM} - ${gap})`;
+};
 
 const textLook = (key: string): TextLook => ({
     fontFamily: themeVariable(key, 'font-family'),
@@ -63,6 +70,8 @@ const buttonLook = (key: string): ButtonLook => ({
     fontStyle: themeVariable(key, 'font-style'),
     lineHeight: themeVariable(key, 'line-height'),
     textTransform: themeVariable(key, 'text-transform'),
+    marginTop: BUTTON_MARGIN,
+    marginBottom: BUTTON_MARGIN,
     paddingTop: themeVariable(key, 'padding-top'),
     paddingRight: themeVariable(key, 'padding-right'),
     paddingBottom: themeVariable(key, 'padding-bottom'),
@@ -86,7 +95,7 @@ const bulletLevelLook = (level: number): BulletLevelLook => {
         marker: themeVariable(key, 'shape', BULLET_MARKER_FALLBACK),
         color: themeVariable(key, 'color', CURRENT_COLOR),
         size: themeVariable(key, 'size', BULLET_SIZE_FALLBACK),
-        indent: BULLET_INDENT,
+        indent: listIndent(level, BULLET_GAP),
         gap: BULLET_GAP,
     };
 };
@@ -97,7 +106,7 @@ const numberedLevelLook = (level: number, markerFallback: string): NumberedLevel
     return {
         marker: themeVariable(key, 'counter-type', markerFallback),
         color: themeVariable(key, 'color', CURRENT_COLOR),
-        indent: NUMBERED_INDENT,
+        indent: listIndent(level, NUMBERED_GAP),
         gap: NUMBERED_GAP,
     };
 };

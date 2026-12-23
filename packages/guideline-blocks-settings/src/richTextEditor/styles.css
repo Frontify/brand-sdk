@@ -8,28 +8,33 @@
     margin-block: var(--rte-own-margin-top, 0) var(--rte-own-margin-bottom, var(--rte-block-gap));
 }
 
-/* Legacy lists end with a 10px margin; Fondue's lists have none. Direct children only, so nested lists keep 0. */
+/* A list keeps 10px before the text after it: view mode adds no gap between blocks, so the text would touch the last item. Direct children only, so nested lists keep 0. */
 .rte-document__document.rte-document__document.rte-document__document > .rte-list__bulletList,
 .rte-document__document.rte-document__document.rte-document__document > .rte-list__numberedList {
     margin-block-end: 10px;
 }
 
-/* The list item takes the body text style: its bullet draws in that font, and the list look's 0.5lh is half the body line box for any line-height unit. */
+/* The list item takes the body text style: its bullet draws in that font, and the list look's `lh` lengths measure the body line box for any line-height unit. */
 .rte-document__document .rte-list__item {
     font-family: var(--rte-body-font-family, inherit);
     font-size: var(--rte-body-font-size, inherit);
     line-height: var(--rte-body-line-height, inherit);
 }
 
-/* The legacy quote drew no bar and no indent, and the theme has no quote border setting. */
+/* The theme and the block own a quote's appearance: a bar here would be a second one beside a Quote block's accent line, and no theme setting could remove it. */
 .rte-document__document {
     --rte-quote-border-inline-start-width: 0;
     --rte-quote-padding-inline-start: 0;
 }
 
-/* The legacy editor took the text colour around it; a theme colour still wins over these inherited ones. */
+/* Text with no theme colour or font takes the ones around it, so it stays readable on a block's own background and matches the button or caption that holds it. A theme style still wins over these inherited ones. */
 .rte-document__document.rte-document__document.rte-document__document {
     color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
 }
 
 .rte-document__document .rte-quote__quote {
@@ -48,27 +53,13 @@
     color: inherit;
 }
 
-/* Legacy links took the text colour around them unless the theme set one. */
+/* A link takes the colour of the text around it unless the theme sets one, so it stays readable on a block's own background; its underline marks it. */
 .rte-document__document
     .rte-link__link:not(.rte-link__buttonPrimary, .rte-link__buttonSecondary, .rte-link__buttonTertiary) {
     color: var(--rte-link-color, inherit);
 }
 
-/* Legacy buttons keep 10px above and below. */
-.rte-document__document.rte-document__document
-    :is(.rte-link__buttonPrimary, .rte-link__buttonSecondary, .rte-link__buttonTertiary) {
-    margin-block: 10px;
-}
-
-/* The outermost list starts one marker box further in; deeper levels reuse the level looks. */
-.rte-document__document.rte-document__document.rte-document__document
-    > :is(.rte-list__bulletList, .rte-list__numberedList) {
-    padding-inline-start: 1lh;
-    font-size: var(--rte-body-font-size, inherit);
-    line-height: var(--rte-body-line-height, inherit);
-}
-
-/* Legacy put an item's margin after its nested list, not before it. */
+/* An item's bottom margin goes after its sublist, so it never separates the item from its own sublist. */
 .rte-document__document .rte-list__item > p:has(+ :is(ul, ol)) {
     margin-block-end: 0;
 }
@@ -77,7 +68,7 @@
     padding-block-end: var(--rte-body-margin-bottom, 0);
 }
 
-/* A theme writes a zero margin as `0`, which `calc()` rejects. A registered length turns it into `0px`. */
+/* A list that ends in a sublist already ends with the body margin, so its 10px shrinks by that much. A theme writes a zero margin as `0`, which `calc()` rejects; a registered length turns it into `0px`. */
 @property --rte-list-end-margin {
     syntax: '<length>';
     inherits: false;
@@ -90,63 +81,7 @@
     margin-block-end: max(0px, calc(10px - var(--rte-list-end-margin)));
 }
 
-/* The legacy to-do row: a 16px box at the start, 6px before the text, 8px below, 24px per level. */
-.rich-text-view .rte-document__document.rte-document__document.rte-document__document > .rte-checkList__checkList {
-    margin-block-end: 0;
-}
-
-.rich-text-view
-    .rte-document__document.rte-document__document.rte-document__document
-    .rte-checkList__item.rte-checkList__item.rte-checkList__item {
-    gap: 6px;
-    align-items: flex-start;
-    justify-content: flex-start;
-    font-size: inherit;
-    line-height: inherit;
-    font-family: inherit;
-    font-weight: inherit;
-    font-style: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-}
-
-.rich-text-view
-    .rte-document__document.rte-document__document.rte-document__document
-    .rte-checkList__item.rte-checkList__item.rte-checkList__item
-    > .rte-checkList__checkbox {
-    margin: 0;
-    margin-block-start: calc((1lh - 16px) / 2);
-    font: inherit;
-}
-
-.rich-text-view
-    .rte-document__document.rte-document__document.rte-document__document
-    .rte-checkList__item.rte-checkList__item.rte-checkList__item
-    > .rte-checkList__label {
-    flex: 1;
-}
-
-.rich-text-view
-    .rte-document__document.rte-document__document.rte-document__document
-    .rte-checkList__item
-    > .rte-checkList__label
-    > p {
-    margin-block: 0;
-    padding-block-end: 8px;
-    font-size: inherit;
-    line-height: inherit;
-    font-family: inherit;
-    font-weight: inherit;
-    font-style: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-}
-
-.rich-text-view .rte-document__document .rte-checkList__label > .rte-checkList__checkList {
-    margin-inline-start: 2px;
-}
-
-/* View mode only: no column break line, and empty lines keep their height as in legacy. */
+/* View mode only: the column break line is an editing aid, and an empty field keeps its one line, so a block keeps its height when edit mode closes. */
 .rich-text-view .rte-document__document.rte-document__document.rte-document__document > .rte-columnBreak__break {
     border-top: 0;
     margin-block: 0;
@@ -159,24 +94,12 @@
     line-height: var(--rte-body-line-height, inherit);
 }
 
-.rich-text-view .rte-document__document p:empty {
-    min-height: 1lh;
-}
-
-/* View mode takes the page's font and adds no gap of its own, as legacy did where the theme sets nothing. */
-.rich-text-view .rte-document__document.rte-document__document.rte-document__document {
-    font-family: inherit;
-    font-size: inherit;
-    font-weight: inherit;
-    line-height: inherit;
-    letter-spacing: inherit;
-}
-
+/* In view mode the theme's margins are the only space between blocks. */
 .rich-text-view .rte-document__document.rte-document__document.rte-document__document > * {
     --rte-block-gap: 0;
 }
 
-/* Legacy drew inline code as a span. This also outranks a page's own `code` element styles. */
+/* Inline code stays in its line as a small chip in the text's colour, so it reads on any background; a page's own `code` element styles would otherwise restyle it. */
 .rte-document__document code.rte-code__code {
     display: inline;
     padding: 0 0.2em;
@@ -191,13 +114,13 @@
     white-space: inherit;
 }
 
-/* A guideline page styles bare `strong`, and the preflight makes it `bolder`. Legacy drew bold as a span. */
+/* A guideline page styles bare `strong`, and the preflight makes it `bolder`: on a light body weight that looks normal, and in a heading it turns 900. */
 .rte-document__document strong {
     font-weight: 700;
     font-style: inherit;
 }
 
-/* Legacy drew the placeholder in the text's own colour at 70%, so it follows a block that colours its text. */
+/* The placeholder takes the text's own colour at 70%: Fondue's grey is under the 7:1 contrast asked for block text and ignores a block's own colour. */
 .rte-document__document.rte-document__document .rte-richTextEditor__placeholder::before {
     color: inherit;
     opacity: 0.7;
