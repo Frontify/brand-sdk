@@ -14,7 +14,7 @@ import { getDefaultPluginsWithLinkChooser, RichTextEditor } from '@frontify/guid
 
 Stored values stay legacy Slate JSON, and opening a value saves nothing. A value the editor reads exactly is written back with the same content; a text colour is written in rgba form. A value it has to normalize to open is saved normalized on the first edit, with a console warning. This includes blocks the plugin set cannot hold, such as a list in a title: the editor opens them as paragraphs with their text and marks. A list nested too deeply for the legacy reader opens as its text.
 
-A title set that had autoformat adds `legacyAutoformatPlugin()` from the same entry.
+A title set that had autoformat adds `typographyPlugin()` from `@frontify/fondue/rich-text-editor/plugins`.
 
 Behaviour changes:
 
@@ -33,5 +33,8 @@ Behaviour changes:
 - A value over the legacy limits (5 MB, 50,000 nodes, 1,000,000 characters in one text) opens as plain text, and the first edit saves it without formatting. One text over 1,000,000 characters cannot be saved until it is shortened.
 - A new value from the parent replaces the editor's text only when nothing is unsaved. Once the author has typed, a value the editor saved itself (the last 20) no longer replaces it, because a late hand-back and an outside change look the same.
 - So while editing, an outside change back to a text the editor saved earlier may not show, and the next edit overwrites it; it shows once edit mode is entered again.
+- To-do lists take Fondue's look. A published to-do row differs from the legacy editor, and view and edit mode now match.
+- While typing, `--` becomes an en dash and `---` an em dash; the legacy editor made `--` an em dash. `=>`, `<=`, fractions, superscripts and subscripts stay as typed. `<->`, `+/-`, `!=` and `(sm)` now become `↔`, `±`, `≠` and `℠`.
+- A list at the fourth or seventh level starts one line height further in than in the legacy editor.
 
 Requires `@frontify/fondue` `^14.0.0-rc.11`.

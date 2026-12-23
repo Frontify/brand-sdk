@@ -15,10 +15,10 @@ import {
     resetFormattingPlugin,
     softBreakPlugin,
     strikethroughPlugin,
+    typographyPlugin,
     underlinePlugin,
 } from '@frontify/fondue/rich-text-editor/plugins';
 
-import { legacyAutoformatPlugin } from './legacyAutoformat';
 import { createLinkSearch } from './linkSearch';
 import { bulletListLook, linkLook, numberedListLook } from './looks';
 import { AllTextStylePlugins, TextStylePluginsWithoutImage } from './textStylePlugins';
@@ -50,7 +50,7 @@ export const getDefaultPluginsWithLinkChooser = (
     checkListPlugin(),
     numberedListPlugin({ look: numberedListLook }),
     resetFormattingPlugin(),
-    legacyAutoformatPlugin(),
+    typographyPlugin(),
 ];
 
 /**

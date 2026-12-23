@@ -1607,29 +1607,19 @@ describe('RichTextEditor', () => {
 
     describe('typed text rewrites', () => {
         it.each([
-            ['a — b', 'a -- b'],
-            ['a —- b', 'a --- b'],
+            ['a – b', 'a -- b'],
+            ['a — b', 'a --- b'],
             ['wait…', 'wait...'],
-            ['a ⇒ b', 'a => b'],
-            ['a ⇐ b', 'a <= b'],
             ['a → b', 'a -> b'],
-            ['x²', 'x^2'],
-            ['H₂O', 'H~2O'],
-            ['© ½', '(c) 1/2'],
-            ['"quoted" it\'s', '"quoted" it\'s'],
-            ['a != b', 'a != b'],
-            ['a ←> b', 'a <-> b'],
-            ['3x4', '3x4'],
-            ['(sm) +/-', '(sm) +/-'],
-            ['⅒', '1/10'],
-            ['5°', '5^o'],
-            ['x₊ y⁻', 'x~+ y^-'],
-            ['⅞', '7/8'],
-            ['a ⁹', 'a ^9'],
-            ['a ₀', 'a ~0'],
+            ['a ↔ b', 'a <-> b'],
+            ['a ≠ b', 'a != b'],
             ['a » b', 'a >> b'],
             ['a « b', 'a << b'],
-            ['™ ®', '(tm) (R)'],
+            ['™ ® © ℠ ±', '(tm) (R) (c) (sm) +/-'],
+            ['"quoted" it\'s', '"quoted" it\'s'],
+            ['--flag, x <= 5, 1/2/2026 ', '--flag, x <= 5, 1/2/2026 '],
+            ['a => b', 'a => b'],
+            ['x^2 H~2O 1/2 3x4 ', 'x^2 H~2O 1/2 3x4 '],
         ])('should show %j after typing %j with getDefaultPluginsWithLinkChooser', async (expected, typed) => {
             const user = userEvent.setup();
             render(
