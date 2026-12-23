@@ -1,5 +1,13 @@
 # @frontify/guideline-blocks-settings
 
+## 4.0.3
+
+### Patch Changes
+
+- [#1867](https://github.com/Frontify/brand-sdk/pull/1867) [`2f96480`](https://github.com/Frontify/brand-sdk/commit/2f9648058880662ad95a985b9dcf9a7912cbb038) Thanks [@ragi96](https://github.com/ragi96)! - fix(RichTextEditor): stop one-column text from overlapping or being cut at a page break when printed
+  
+  Text in one column, including text set to more columns while its container is narrower than the column breakpoint, is no longer a CSS multi-column container, which browsers break badly across printed pages. Text laid out in two or more columns prints as before. On screen nothing moves, except that a column break left in one-column text no longer pushes the text after it out to the right.
+
 ## 4.0.2
 
 ### Patch Changes
