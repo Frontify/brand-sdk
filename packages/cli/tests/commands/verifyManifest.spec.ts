@@ -112,6 +112,20 @@ describe('VerifyManifest command', () => {
         expect(exitSpy).toHaveBeenCalledWith(-1);
     });
 
+    test('should not send the stored token to another instance', async () => {
+        Configuration.set('tokens', { access_token: TEST_ACCESS_TOKEN });
+        Configuration.set('instanceUrl', TEST_BASE_URL);
+
+        await verifyManifest({ instance: 'other.frontify.test' });
+
+        expect(mockHttpPost).not.toHaveBeenCalled();
+        expect(errorSpy).toHaveBeenCalledWith(
+            'The manifest verification has failed due to an error:',
+            expect.stringContaining('No access token for "other.frontify.test"'),
+        );
+        expect(exitSpy).toHaveBeenCalledWith(-1);
+    });
+
     test('should exit with error when not logged in and no token provided', async () => {
         Configuration.delete('tokens');
         Configuration.delete('instanceUrl');

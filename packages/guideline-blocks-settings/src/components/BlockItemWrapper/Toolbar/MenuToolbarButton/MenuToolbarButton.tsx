@@ -2,6 +2,7 @@
 
 import { Dropdown, Tooltip } from '@frontify/fondue/components';
 import { IconDotsHorizontal } from '@frontify/fondue/icons';
+import { type JSX } from 'react';
 
 import { BaseToolbarButton } from '../BaseToolbarButton';
 import { useDragPreviewContext } from '../context';

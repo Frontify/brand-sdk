@@ -99,8 +99,23 @@ describe('Publish command', () => {
 
         await publishApp({ releaseNotes: 'Release notes' });
 
-        expect(mockGetUser).toHaveBeenCalledWith(TEST_BASE_URL, undefined);
+        expect(mockGetUser).toHaveBeenCalledWith(TEST_BASE_URL, TEST_ACCESS_TOKEN);
         expect(successSpy).toHaveBeenCalledWith('The app has been published successfully.');
+    });
+
+    test('should not send the stored token to another instance', async () => {
+        Configuration.set('tokens', DUMMY_TOKENS);
+        Configuration.set('instanceUrl', TEST_BASE_URL);
+
+        await publishApp({ releaseNotes: 'Release notes', instance: 'other.frontify.test' });
+
+        expect(mockGetUser).not.toHaveBeenCalled();
+        expect(mockHttpPost).not.toHaveBeenCalled();
+        expect(errorSpy).toHaveBeenCalledWith(
+            'The publishing has failed and was aborted due to an error:',
+            expect.stringContaining('No access token for "other.frontify.test"'),
+        );
+        expect(exitSpy).toHaveBeenCalledWith(-1);
     });
 
     test('should exit with error when not logged in and no token provided', async () => {

@@ -19,6 +19,3 @@ afterEach(() => {
     vi.restoreAllMocks();
     cleanup();
 });
-
-// oxlint-disable-next-line typescript/no-unsafe-return
-globalThis.structuredClone = (data: unknown) => JSON.parse(JSON.stringify(data));

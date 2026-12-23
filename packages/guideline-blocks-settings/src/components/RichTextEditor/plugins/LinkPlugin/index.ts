@@ -39,7 +39,7 @@ export type LinkPluginProps = PluginProps & { appBridge: AppBridgeBlock };
 
 export class LinkPlugin extends Plugin {
     public styles: CSSProperties = {};
-    private appBridge: AppBridgeBlock;
+    private readonly appBridge: AppBridgeBlock;
     constructor({ styles = BlockStyles[LINK_PLUGIN], ...props }: LinkPluginProps) {
         super(LINK_PLUGIN, {
             button: LinkButton,

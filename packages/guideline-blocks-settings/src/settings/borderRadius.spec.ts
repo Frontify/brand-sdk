@@ -2,7 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { type InputBlock, type SwitchBlock, minimumNumericalOrPixelRule, numericalOrPixelRule } from '..';
+import { type SwitchBlock, minimumNumericalOrPixelRule, numericalOrPixelRule } from '..';
+
+import { getInput } from './specHelpers';
 
 import { Radius, getBorderRadiusSettings } from '.';
 
@@ -16,11 +18,9 @@ describe('getBorderRadiusSettings', () => {
         expect(borderRadiusSettings).toHaveProperty('defaultValue', false);
         expect(borderRadiusSettings.on?.[0]).toHaveProperty('id', 'radiusValue');
         expect(borderRadiusSettings.on?.[0]).toHaveProperty('type', 'input');
-        expect((borderRadiusSettings.on?.[0] as InputBlock).rules).toHaveLength(2);
-        expect((borderRadiusSettings.on?.[0] as InputBlock).rules?.[0].errorMessage).toBe(
-            numericalOrPixelRule.errorMessage,
-        );
-        expect((borderRadiusSettings.on?.[0] as InputBlock).rules?.[1].errorMessage).toBe(
+        expect(getInput(borderRadiusSettings).rules).toHaveLength(2);
+        expect(getInput(borderRadiusSettings).rules?.[0].errorMessage).toBe(numericalOrPixelRule.errorMessage);
+        expect(getInput(borderRadiusSettings).rules?.[1].errorMessage).toBe(
             minimumNumericalOrPixelRule(0).errorMessage,
         );
         expect(borderRadiusSettings.off?.[0]).toHaveProperty('id', 'radiusChoice');

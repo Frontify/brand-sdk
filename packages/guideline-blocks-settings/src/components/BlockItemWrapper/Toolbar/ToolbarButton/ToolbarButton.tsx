@@ -1,5 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
+import { type JSX } from 'react';
+
 import { BaseToolbarButton } from '../BaseToolbarButton';
 import { useDragPreviewContext } from '../context/DragPreviewContext';
 import { ToolbarButtonTooltip } from '../ToolbarButtonTooltip';

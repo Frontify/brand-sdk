@@ -12,7 +12,7 @@ describe('Richtext has value', () => {
         expect(result).toBeTruthy();
     });
 
-    it('should return true if Richtext has value', () => {
+    it('should return true if Richtext has value in one of several nodes', () => {
         const text =
             '[{"type":"heading1","children":[{"text":"Hoi","bold":true,"underline":true}]},{"type":"heading1","children":[{"bold":true,"underline":true,"text":" "}]},{"type":"heading1","children":[{"text":"With Text"}]},{"type":"custom2","children":[{"text":""}]}]';
         const result = hasRichTextValue(text);

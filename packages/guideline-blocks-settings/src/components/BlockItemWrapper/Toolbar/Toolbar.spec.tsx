@@ -77,7 +77,6 @@ describe('Toolbar', () => {
         vi.stubGlobal(
             'Worker',
             class Worker {
-                constructor() {}
                 addEventListener() {}
                 terminate() {}
             },
@@ -89,7 +88,7 @@ describe('Toolbar', () => {
     });
 
     it('should not throw error if toolbar does not have attachments enabled', () => {
-        expect(() => render(<Toolbar items={[]} attachments={{ isEnabled: false }} />)).not.toThrowError();
+        expect(() => render(<Toolbar items={[]} attachments={{ isEnabled: false }} />)).not.toThrow();
     });
 
     it('should render toolbar segment there are items in it', () => {
@@ -103,7 +102,7 @@ describe('Toolbar', () => {
     });
 
     it('should throw error if toolbar does have attachments enabled without provider', () => {
-        expect(() => render(<Toolbar items={[]} attachments={{ isEnabled: true }} />)).toThrowError();
+        expect(() => render(<Toolbar items={[]} attachments={{ isEnabled: true }} />)).toThrow();
     });
 
     it('should have every item type accessible by mouse', async () => {

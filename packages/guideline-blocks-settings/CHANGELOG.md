@@ -1,5 +1,17 @@
 # @frontify/guideline-blocks-settings
 
+## 4.0.2
+
+### Patch Changes
+
+- [#1863](https://github.com/Frontify/brand-sdk/pull/1863) [`0195b92`](https://github.com/Frontify/brand-sdk/commit/0195b921be647c48b760c413f651d11d8a9dfdf4) Thanks [@ragi96](https://github.com/ragi96)! - fix(RichTextEditor): validate the link of a pasted button
+  
+  Pasting HTML that contains an `<a class="btn">` created a button with whatever `href` the anchor carried, including `javascript:` URLs. A pasted button now has to pass the same link check as one created in the button modal, otherwise it is pasted as plain text. The `target` of a pasted button is limited to `_blank` and `_self`.
+
+- [#1856](https://github.com/Frontify/brand-sdk/pull/1856) [`c20a8dd`](https://github.com/Frontify/brand-sdk/commit/c20a8dd6f47645fc8364d3dbdbe83041d03de5b4) Thanks [@ragi96](https://github.com/ragi96)! - fix: keep the attachments context stable between renders, and stop flyout toolbar buttons from sharing a React key
+  
+  `useAttachmentOperations`, `useAttachments` and the attachments providers now return the same handlers and context value until the attachments change, so components that read `useAttachmentsContext` no longer re-render on every parent render. Flyout items in the `BlockItemWrapper` toolbar are keyed by their `flyoutId`, which fixes duplicate keys when the tooltip is not a string. A failure while browsing for, uploading or replacing an attachment is now logged with `console.error` instead of becoming an unhandled promise rejection. The `Attachments` component also leaves its loading state when `onBrowse`, `onUpload`, `onReplaceWithBrowse` or `onReplaceWithUpload` rejects, or when an upload fails, instead of showing the loading indicator forever.
+
 ## 4.0.1
 
 ### Patch Changes

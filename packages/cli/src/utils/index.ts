@@ -3,6 +3,7 @@
 export * from './getPackageVersion';
 export * from './compiler/compilerOptions';
 export * from './configuration';
+export * from './credentials';
 export * from './date';
 export * from './file';
 export * from './hash';

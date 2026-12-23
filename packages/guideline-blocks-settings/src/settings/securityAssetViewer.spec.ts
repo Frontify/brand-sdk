@@ -12,14 +12,16 @@ const getBundle = (values: Record<string, unknown>) =>
 
 describe('getSecurityAssetViewerSetting', () => {
     it('should return asset viewer setting without arguments', () => {
-        expect(getSecurityAssetViewerSetting()).toEqual({
+        const { show, ...setting } = getSecurityAssetViewerSetting();
+
+        expect(setting).toEqual({
             id: 'assetViewerEnabled',
             type: 'switch',
             defaultValue: true,
             label: 'Asset viewer',
             info: "When disabled, viewers won't be able to open the asset in the asset detail view.",
-            show: expect.any(Function),
         });
+        expect(show).toBeTypeOf('function');
     });
 
     it('should return asset viewer setting with custom id', () => {
