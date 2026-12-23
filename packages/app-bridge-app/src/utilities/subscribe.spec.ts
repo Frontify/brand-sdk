@@ -65,6 +65,7 @@ describe('subscribe', () => {
         ['an answer for another token', { ...RESPONSE, token: 'another-checksum' }],
         ['a failure for another token', { ...RESPONSE, token: 'another-checksum', success: false }],
         ['an answer for another topic', { ...RESPONSE, topic: 'AnotherTopic' }],
+        ['a failure for another topic', { ...RESPONSE, topic: 'AnotherTopic', success: false }],
     ])('should ignore %s and still accept the answer that follows', async (_description, data) => {
         const subscription = subscribe(Topic.Init, TOKEN);
 

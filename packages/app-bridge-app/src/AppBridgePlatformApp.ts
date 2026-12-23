@@ -178,7 +178,7 @@ export class AppBridgePlatformApp {
                 return;
             }
 
-            // The checksum is what ties the answer of the host to this request, so it has to be infeasible to guess.
+            // The checksum ties the answer of the host to this request.
             const checksum = generateRandomString(HANDSHAKE_CHECKSUM_LENGTH);
 
             notify(Topic.Init, checksum, {
