@@ -47,7 +47,7 @@ const LINK_WITHOUT_TARGET_SELECTOR = 'a:not([target])';
 const TARGET_ATTRIBUTE = 'target';
 const NEW_TAB_TARGET = '_blank';
 
-// Block presets never offered mentions, and the legacy display showed no text for them.
+/** Block presets never offered mentions, and the legacy display showed no text for them. */
 const NO_MENTION_TEXT: MentionText = () => '';
 
 const readText = (text: string, code: ReadLoss['code'] | undefined): StoredRichText => {
@@ -64,7 +64,7 @@ const readText = (text: string, code: ReadLoss['code'] | undefined): StoredRichT
     return { read: 'lossy', document, loss: { code } };
 };
 
-// The legacy editor opened a link from stored HTML in a new tab.
+/** The legacy editor opened a link from stored HTML in a new tab. */
 const withNewTabLinks = (html: string): string => {
     const { body } = new DOMParser().parseFromString(html, HTML_MIME_TYPE);
 
@@ -93,7 +93,7 @@ type TextLeaf = { text: string };
 const isTextLeaf = (value: unknown): value is TextLeaf =>
     typeof value === 'object' && value !== null && 'text' in value && typeof value.text === 'string';
 
-// A node's children, or the array itself when the stored value is a list of nodes.
+/** A node's children, or the array itself when the stored value is a list of nodes. */
 const childrenOf = (value: unknown): readonly unknown[] => {
     if (Array.isArray(value)) {
         return value;
@@ -112,7 +112,7 @@ const pushInOrder = (stack: unknown[], values: readonly unknown[]): void => {
     }
 };
 
-// Explicit stacks below: a value nested past the reader's limit is far deeper than the call stack is safe for.
+/** Explicit stacks below: a value nested past the reader's limit is far deeper than the call stack is safe for. */
 const textUnder = (node: unknown): string => {
     const pending: unknown[] = [node];
     let text = '';
@@ -129,7 +129,7 @@ const textUnder = (node: unknown): string => {
     return text;
 };
 
-// A node holding a text leaf is one line, marks and links included; any other node passes its children on in order.
+/** A node holding a text leaf is one line, marks and links included; any other node passes its children on in order. */
 const plainLinesOf = (tree: unknown): string[] => {
     const lines: string[] = [];
     const pending: unknown[] = [tree];
@@ -191,7 +191,7 @@ const pathKey = (path: readonly number[]): string => path.join(PATH_KEY_SEPARATO
 
 const isTextBlock = (block: Block): boolean => (block.children ?? []).every((child) => 'text' in child);
 
-// A loose text run becomes a paragraph of its own, so no text is lost.
+/** A loose text run becomes a paragraph of its own, so no text is lost. */
 const asBlock = (child: Child): Block => {
     if ('text' in child) {
         return { type: PARAGRAPH_TYPE, children: [child] };
@@ -204,7 +204,7 @@ const blocksOf = (block: Block): Block[] => (block.children ?? []).map(asBlock);
 
 type AlignedBlock = Block & { align?: unknown };
 
-// Keeps only the text runs and their alignment: a leftover style or check state would be written as a legacy key.
+/** Keeps only the text runs and their alignment: a leftover style or check state would be written as a legacy key. */
 const paragraphsOf = (block: Block): Block[] => {
     if (isTextBlock(block)) {
         const source: AlignedBlock = block;
@@ -280,15 +280,12 @@ const readStoredValue = (value: string, plugins: readonly RtePlugin[], columns: 
                 plugins,
                 converted.diagnostics.map(({ code }) => code),
             );
-        case 'unsupported': {
+        case 'unsupported':
             if (converted.diagnostics.some(({ code }) => code === HTML_VALUE_CODE)) {
                 return readHtml(value, plugins);
             }
 
-            const first = converted.diagnostics.find(({ code }) => code !== HTML_VALUE_CODE);
-
-            return readStoredText(value, plugins, first?.code);
-        }
+            return readStoredText(value, plugins, converted.diagnostics[0]?.code);
         case 'invalid':
             return readText(value, undefined);
     }

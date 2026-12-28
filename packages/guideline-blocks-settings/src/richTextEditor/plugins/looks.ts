@@ -7,24 +7,28 @@ import {
     type LinkLook,
     type NumberedLevelLook,
     type NumberedListLook,
+    type QuoteLook,
     type TextLinkLook,
     type TextLook,
     type TextStyleLook,
 } from '@frontify/fondue/rich-text-editor/plugins';
 
-import { THEME_KEYS, themeVariable } from './themeVariables';
+import { THEME_KEYS, themeVariable } from '../helpers/themeVariables';
 
 const UNFILLED_BACKGROUND = 'transparent';
 const CURRENT_COLOR = 'currentColor';
+const ZERO_LENGTH = '0';
 /** Keeps a button clear of the lines above and below it. */
 const BUTTON_MARGIN = '10px';
 const BULLET_MARKER_FALLBACK = "'•'";
 const BULLET_SIZE_FALLBACK = '1em';
 const NUMBERED_MARKER_FALLBACKS = ['decimal', 'lower-alpha', 'lower-roman'] as const;
-// Room from a parent item's text to its own items' text.
+/** Room from a parent item's text to its own items' text. */
 const LIST_ROOM = '25px';
-// A marker sits centred in a box one line high before the text. A native marker ends one gap before the
-// text, so the gap is half that box less half the marker's width. Widths are those of "•" and "1. ".
+/**
+ * A marker sits centred in a box one line high before the text. A native marker ends one gap before the
+ * text, so the gap is half that box less half the marker's width. Widths are those of "•" and "1. ".
+ */
 const BULLET_GAP = 'calc(0.5lh - 0.175em)';
 const NUMBERED_GAP = 'max(0px, calc(0.5lh - 0.7em))';
 /**
@@ -39,7 +43,7 @@ const listIndent = (level: number, gap: string): string => {
     return `calc(${LIST_ROOM} - ${gap})`;
 };
 
-const textLook = (key: string): TextLook => ({
+const textLook = (key: string, colorFallback?: string): TextLook => ({
     fontFamily: themeVariable(key, 'font-family'),
     fontSize: themeVariable(key, 'font-size'),
     fontWeight: themeVariable(key, 'font-weight'),
@@ -50,10 +54,10 @@ const textLook = (key: string): TextLook => ({
     textDecoration: themeVariable(key, 'text-decoration'),
     marginTop: themeVariable(key, 'margin-top'),
     marginBottom: themeVariable(key, 'margin-bottom'),
-    color: themeVariable(key, 'color'),
+    color: themeVariable(key, 'color', colorFallback),
 });
 
-const textLinkLook = (key: string): TextLinkLook => ({
+const textLinkLook = (key: string, colorFallback?: string): TextLinkLook => ({
     fontFamily: themeVariable(key, 'font-family'),
     fontSize: themeVariable(key, 'font-size'),
     fontWeight: themeVariable(key, 'font-weight'),
@@ -62,10 +66,10 @@ const textLinkLook = (key: string): TextLinkLook => ({
     letterSpacing: themeVariable(key, 'letter-spacing'),
     textTransform: themeVariable(key, 'text-transform'),
     textDecoration: themeVariable(key, 'text-decoration'),
-    color: themeVariable(key, 'color'),
+    color: themeVariable(key, 'color', colorFallback),
 });
 
-// Unset theme colours stay unfilled instead of taking Fondue's default.
+/** Unset theme colours stay unfilled instead of taking Fondue's default. */
 const buttonLook = (key: string): ButtonLook => ({
     fontFamily: themeVariable(key, 'font-family'),
     fontSize: themeVariable(key, 'font-size'),
@@ -114,22 +118,29 @@ const numberedLevelLook = (level: number, markerFallback: string): NumberedLevel
     };
 };
 
+/** The theme and the Quote block own a quote's appearance, so it draws no bar and no indent of its own. */
+const quoteLook: QuoteLook = {
+    ...textLook(THEME_KEYS.quote, CURRENT_COLOR),
+    borderInlineStartWidth: ZERO_LENGTH,
+    paddingInlineStart: ZERO_LENGTH,
+};
+
 export const textStyleLook: TextStyleLook = {
     heading1: textLook(THEME_KEYS.heading1),
     heading2: textLook(THEME_KEYS.heading2),
     heading3: textLook(THEME_KEYS.heading3),
     heading4: textLook(THEME_KEYS.heading4),
     custom1: textLook(THEME_KEYS.custom1),
-    custom2: textLook(THEME_KEYS.custom2),
+    custom2: textLook(THEME_KEYS.custom2, CURRENT_COLOR),
     custom3: textLook(THEME_KEYS.custom3),
     imageTitle: textLook(THEME_KEYS.imageTitle),
-    imageCaption: textLook(THEME_KEYS.imageCaption),
+    imageCaption: textLook(THEME_KEYS.imageCaption, CURRENT_COLOR),
     body: textLook(THEME_KEYS.body),
-    quote: textLook(THEME_KEYS.quote),
+    quote: quoteLook,
 };
 
 export const linkLook: LinkLook = {
-    text: textLinkLook(THEME_KEYS.link),
+    text: textLinkLook(THEME_KEYS.link, CURRENT_COLOR),
     button: {
         primary: buttonLook(THEME_KEYS.buttonPrimary),
         secondary: buttonLook(THEME_KEYS.buttonSecondary),

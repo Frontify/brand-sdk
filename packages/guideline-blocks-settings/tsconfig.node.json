@@ -14,7 +14,6 @@
         "oxfmt.config.ts",
         "postcss.config.cjs",
         "tailwind.config.ts",
-        "tailwind.richTextEditor.config.ts",
         "vite.config.ts",
         "package.json"
     ]

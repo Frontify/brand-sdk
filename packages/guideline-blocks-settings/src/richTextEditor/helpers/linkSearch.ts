@@ -12,7 +12,7 @@ type LinkDestinationsBridge = {
     api?: (request: { name: typeof GET_LINK_DESTINATIONS_API_NAME; payload: { query: string } }) => Promise<unknown>;
 };
 
-// `@frontify/app-bridge@^4.0.0` peer types omit `getLinkDestinations`, which ships in 4.1.0.
+/** `@frontify/app-bridge@^4.0.0` peer types omit `getLinkDestinations`, which ships in 4.1.0. */
 const getLinkDestinationsBridge = (appBridge: AppBridgeBlock): LinkDestinationsBridge =>
     appBridge as unknown as LinkDestinationsBridge;
 

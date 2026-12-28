@@ -5,9 +5,10 @@ import { type RtePlugin, findUncoveredContent } from '@frontify/fondue/rich-text
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { type EditableDocument, readRichTextValue, writeRichTextValue } from '../helpers/richTextValue';
+import { RichTextEditor } from '../RichTextEditor';
+
 import { getDefaultPluginsWithLinkChooser, getTitlePlugins } from './pluginPresets';
-import { RichTextEditor } from './RichTextEditor';
-import { type EditableDocument, readRichTextValue, writeRichTextValue } from './richTextValue';
 import { AllTextStylePlugins, TextStylePluginsWithoutImage } from './textStylePlugins';
 
 const RICH_TEXT_EDITOR_TEST_ID = 'rich-text-editor';

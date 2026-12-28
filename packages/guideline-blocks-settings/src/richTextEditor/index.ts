@@ -1,9 +1,7 @@
 /* (c) Copyright Frontify Ltd., all rights reserved. */
 
-import './styles.css';
-
 export { RichTextEditor } from './RichTextEditor';
-export { getDefaultPluginsWithLinkChooser, getTitlePlugins } from './pluginPresets';
-export { TextStylePluginsWithoutImage, AllTextStylePlugins } from './textStylePlugins';
-export { bulletListLook, numberedListLook } from './looks';
+export { getDefaultPluginsWithLinkChooser, getTitlePlugins } from './plugins/pluginPresets';
+export { TextStylePluginsWithoutImage, AllTextStylePlugins } from './plugins/textStylePlugins';
+export { bulletListLook, numberedListLook } from './plugins/looks';
 export { type RichTextEditorProps } from './types';

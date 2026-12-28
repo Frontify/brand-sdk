@@ -8,11 +8,29 @@ describe('textStyleLook', () => {
     it('should name the image styles with dashes in their theme variables', () => {
         expect(textStyleLook.imageTitle?.fontSize).toBe('var(--f-theme-settings-image-title-font-size)');
     });
+
+    it('should draw no bar and no indent on a quote', () => {
+        expect(textStyleLook.quote).toMatchObject({ borderInlineStartWidth: '0', paddingInlineStart: '0' });
+    });
+
+    it('should fall back to currentColor for the quote, custom2 and image caption colours', () => {
+        expect(textStyleLook.quote?.color).toBe('var(--f-theme-settings-quote-color, currentColor)');
+        expect(textStyleLook.custom2?.color).toBe('var(--f-theme-settings-custom2-color, currentColor)');
+        expect(textStyleLook.imageCaption?.color).toBe('var(--f-theme-settings-image-caption-color, currentColor)');
+    });
+
+    it('should give the heading1 colour no fallback', () => {
+        expect(textStyleLook.heading1?.color).toBe('var(--f-theme-settings-heading1-color)');
+    });
 });
 
 describe('linkLook', () => {
     it('should read the link text decoration from the link theme variable', () => {
         expect(linkLook.text?.textDecoration).toBe('var(--f-theme-settings-link-text-decoration)');
+    });
+
+    it('should fall back to currentColor for the text link colour', () => {
+        expect(linkLook.text?.color).toBe('var(--f-theme-settings-link-color, currentColor)');
     });
 
     it('should keep 10px above and below every button look', () => {

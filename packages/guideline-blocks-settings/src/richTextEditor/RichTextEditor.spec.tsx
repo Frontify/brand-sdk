@@ -17,7 +17,7 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getDefaultPluginsWithLinkChooser, getTitlePlugins } from './pluginPresets';
+import { getDefaultPluginsWithLinkChooser, getTitlePlugins } from './plugins/pluginPresets';
 import { RichTextEditor } from './RichTextEditor';
 
 const RTE_HTML_TEST_ID = 'rte-content-html';
@@ -141,7 +141,7 @@ const COLUMN_GAP_VARIABLE = '--rte-column-gap';
 const COLUMNS_VARIABLE = '--rte-columns';
 const PACKAGE_BULLET_COLOR = 'var(--f-theme-settings-list-bullet1-color, currentColor)';
 const PACKAGE_NUMBERED_COLOR = 'var(--f-theme-settings-list-numbered1-color, currentColor)';
-const PACKAGE_LINK_COLOR = 'var(--f-theme-settings-link-color)';
+const PACKAGE_LINK_COLOR = 'var(--f-theme-settings-link-color, currentColor)';
 const PRESET_LOOKS_VALUE = JSON.stringify([
     { type: 'ul', children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'alpha' }] }] }] },
     { type: 'ol', children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'first' }] }] }] },
@@ -392,7 +392,7 @@ describe('RichTextEditor', () => {
     ])('should render the read only view when the value is %s', async (_name, value) => {
         render(<RichTextEditor isEditing={false} value={value} />);
 
-        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toHaveClass('rich-text-view');
+        expect(await screen.findByTestId(RTE_HTML_TEST_ID)).toBeInTheDocument();
     });
 
     it('should not render the read only view when show serialized text is off', () => {

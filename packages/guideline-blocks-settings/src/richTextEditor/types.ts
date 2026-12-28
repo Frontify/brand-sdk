@@ -6,8 +6,6 @@ import {
 } from '@frontify/fondue/rich-text-editor';
 import { type ColumnBreakPluginOptions } from '@frontify/fondue/rich-text-editor/plugins';
 
-import { type StoredRichText } from './richTextValue';
-
 export type RichTextEditorProps = {
     isEditing: boolean;
     /** Legacy Slate JSON, as stored. */
@@ -25,6 +23,10 @@ export type RichTextEditorProps = {
      * @default defaultPlugins from `@frontify/fondue/rich-text-editor/plugins`
      */
     plugins?: readonly RtePlugin[];
+    /**
+     * Draw the text in view mode.
+     * @default true
+     */
     showSerializedText?: boolean;
     /**
      * Draw the toolbar and the `/` menu. Off, the editor keeps every plugin's keys and typing rules.
@@ -40,10 +42,4 @@ export type RichTextEditorProps = {
     'aria-label'?: FondueRichTextEditorProps['aria-label'];
     /** The id of the element that names the field. */
     'aria-labelledby'?: FondueRichTextEditorProps['aria-labelledby'];
-};
-
-export type SerializedTextProps = {
-    stored: StoredRichText;
-    show?: boolean;
-    viewPlugins: readonly RtePlugin[];
 };

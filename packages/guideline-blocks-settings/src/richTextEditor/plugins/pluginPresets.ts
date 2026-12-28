@@ -19,7 +19,8 @@ import {
     underlinePlugin,
 } from '@frontify/fondue/rich-text-editor/plugins';
 
-import { createLinkSearch } from './linkSearch';
+import { createLinkSearch } from '../helpers/linkSearch';
+
 import { bulletListLook, linkLook, numberedListLook } from './looks';
 import { AllTextStylePlugins, TextStylePluginsWithoutImage } from './textStylePlugins';
 

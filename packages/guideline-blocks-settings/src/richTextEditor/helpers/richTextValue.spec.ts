@@ -5,9 +5,10 @@ import { type RteDocument, toLegacyRichText, toPlainText } from '@frontify/fondu
 import { columnBreakPlugin, defaultPlugins, numberedListPlugin } from '@frontify/fondue/rich-text-editor/plugins';
 import { describe, expect, it } from 'vitest';
 
-import { getDefaultPluginsWithLinkChooser, getTitlePlugins } from './pluginPresets';
+import { getDefaultPluginsWithLinkChooser, getTitlePlugins } from '../plugins/pluginPresets';
+import { AllTextStylePlugins, TextStylePluginsWithoutImage } from '../plugins/textStylePlugins';
+
 import { type EditableDocument, UNCOVERED_BLOCK_CODE, readRichTextValue, writeRichTextValue } from './richTextValue';
-import { AllTextStylePlugins, TextStylePluginsWithoutImage } from './textStylePlugins';
 
 const COLUMNS = 2;
 const EDITOR_PLUGINS = [...defaultPlugins, columnBreakPlugin({ columns: COLUMNS })];

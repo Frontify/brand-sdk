@@ -38,7 +38,7 @@ type ListItemBlock = NonNullable<ViewContentBody['blocks']>[string];
 
 type ViewContent = { type: ViewContentType; id: string; content: ViewContentBody };
 
-// Legacy view mode drew these marks and lists, but a plugin set may not declare them, so only the renderer gets them.
+/** Legacy view mode drew these marks and lists, but a plugin set may not declare them, so only the renderer gets them. */
 const VIEW_CONTENT: readonly ViewContent[] = [
     { type: 'fontColor', id: fontColorPlugin().id, content: fontColorContent },
     { type: 'subscript', id: subscriptPlugin().id, content: subscriptContent },
@@ -53,7 +53,7 @@ const VIEW_CONTENT: readonly ViewContent[] = [
 const findHostListItem = (plugins: readonly RtePlugin[]): ListItemBlock | undefined =>
     plugins.map(({ content }) => content?.blocks?.listItem).find((listItem) => listItem !== undefined);
 
-// Fondue takes one definition object per type, so an added list reuses the host's list item.
+/** Fondue takes one definition object per type, so an added list reuses the host's list item. */
 const withHostListItem = (content: ViewContentBody, listItem: ListItemBlock | undefined): ViewContentBody => {
     if (listItem === undefined || content.blocks?.listItem === undefined) {
         return content;
