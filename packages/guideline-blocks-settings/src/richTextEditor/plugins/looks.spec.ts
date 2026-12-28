@@ -56,9 +56,13 @@ describe('linkLook', () => {
 });
 
 describe('bulletListLook', () => {
-    it('should keep the marker and size fallbacks', () => {
+    it('should keep the marker fallback', () => {
         expect(bulletListLook[0]?.marker).toBe("var(--f-theme-settings-list-bullet1-shape, '•')");
-        expect(bulletListLook[0]?.size).toBe('var(--f-theme-settings-list-bullet1-size, 1em)');
+    });
+
+    it('should give the bullet and number colours no fallback', () => {
+        expect(bulletListLook[0]?.color).toBe('var(--f-theme-settings-list-bullet1-color)');
+        expect(numberedListLook[0]?.color).toBe('var(--f-theme-settings-list-numbered1-color)');
     });
 
     it('should start the first level one line plus the room further in', () => {

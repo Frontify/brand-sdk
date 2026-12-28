@@ -139,8 +139,8 @@ const NUMBERED_LEVEL_ONE_COLOR_VARIABLE = '--rte-numbered-list1-color';
 const LINK_COLOR_VARIABLE = '--rte-link-color';
 const COLUMN_GAP_VARIABLE = '--rte-column-gap';
 const COLUMNS_VARIABLE = '--rte-columns';
-const PACKAGE_BULLET_COLOR = 'var(--f-theme-settings-list-bullet1-color, currentColor)';
-const PACKAGE_NUMBERED_COLOR = 'var(--f-theme-settings-list-numbered1-color, currentColor)';
+const PACKAGE_BULLET_COLOR = 'var(--f-theme-settings-list-bullet1-color)';
+const PACKAGE_NUMBERED_COLOR = 'var(--f-theme-settings-list-numbered1-color)';
 const PACKAGE_LINK_COLOR = 'var(--f-theme-settings-link-color, currentColor)';
 const PRESET_LOOKS_VALUE = JSON.stringify([
     { type: 'ul', children: [{ type: 'li', children: [{ type: 'lic', children: [{ text: 'alpha' }] }] }] },

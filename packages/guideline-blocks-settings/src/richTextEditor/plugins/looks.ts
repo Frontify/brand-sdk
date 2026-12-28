@@ -21,7 +21,6 @@ const ZERO_LENGTH = '0';
 /** Keeps a button clear of the lines above and below it. */
 const BUTTON_MARGIN = '10px';
 const BULLET_MARKER_FALLBACK = "'•'";
-const BULLET_SIZE_FALLBACK = '1em';
 const NUMBERED_MARKER_FALLBACKS = ['decimal', 'lower-alpha', 'lower-roman'] as const;
 /** Room from a parent item's text to its own items' text. */
 const LIST_ROOM = '25px';
@@ -100,8 +99,8 @@ const bulletLevelLook = (level: number): BulletLevelLook => {
 
     return {
         marker: themeVariable(key, 'shape', BULLET_MARKER_FALLBACK),
-        color: themeVariable(key, 'color', CURRENT_COLOR),
-        size: themeVariable(key, 'size', BULLET_SIZE_FALLBACK),
+        color: themeVariable(key, 'color'),
+        size: themeVariable(key, 'size'),
         indent: listIndent(level, BULLET_GAP),
         gap: BULLET_GAP,
     };
@@ -112,7 +111,7 @@ const numberedLevelLook = (level: number, markerFallback: string): NumberedLevel
 
     return {
         marker: themeVariable(key, 'counter-type', markerFallback),
-        color: themeVariable(key, 'color', CURRENT_COLOR),
+        color: themeVariable(key, 'color'),
         indent: listIndent(level, NUMBERED_GAP),
         gap: NUMBERED_GAP,
     };

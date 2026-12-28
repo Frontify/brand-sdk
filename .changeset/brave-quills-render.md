@@ -20,11 +20,13 @@ What changes when a block switches:
 - `_x_` gives italic, not underline.
 - While an author types, `--` becomes an en dash and `---` an em dash once a space or punctuation follows, so `word--word` stays as typed. `=>`, `<=`, degrees, fractions, superscripts and subscripts stay as typed. `<->`, `+/-`, `!=` and `(sm)` become `↔`, `±`, `≠` and `℠`.
 - A title set gets these shortcuts only if it adds `typographyPlugin()` from `@frontify/fondue/rich-text-editor/plugins`.
-- Text style colours, fonts and margins come from the theme. Where the theme sets no body or heading colour or font, the text takes Fondue's near-black colour and 14px font, not the ones of the block around it. On a dark block or inside a button, such text is hard to read. Do not switch such a block yet.
+- Text style colours, fonts and margins come from the theme. Where the theme sets no colour or font for a text style, that text takes Fondue's near-black colour and 14px font, not the ones of the block around it. On a dark block or inside a button, such text is hard to read. Do not switch such a block yet.
 - Where the theme sets no margins, blocks of text are 8px apart on the published page.
 - Published to-do rows match edit mode: their text starts 10px further in, nested levels are 8px wider, row spacing and font follow the theme, and a ticked item is grey.
+- List indents and bullets use Fondue's 14px text, not the theme's body text, so with larger body text a list sits further left. Where the theme's list colour is `currentColor`, bullets and numbers are near-black.
 - A list no longer adds 10px below itself. A bottom margin on the theme's body text also separates a list item from its own sublist.
-- Inline code and bold follow the page's own `code` and `strong` styles. The page's heading margins win over a margin that the block sets to zero.
+- Inline code and bold follow the page's own `code` and `strong` styles. The page's heading margins win over the margins that the block sets.
+- The placeholder is Fondue's grey, not the text's own colour.
 - A column break shows its dashed line on the published page, and a field without a value takes no height there.
 - From the fourth level down, a list sits one line further in, and from the seventh level two.
 - A plugin set you build yourself passes `bulletListLook` and `numberedListLook` to keep the preset's list positions. The theme's link and button styles, and the 10px button margins, come only with the preset: your own `linkPlugin` needs its own `look`.
