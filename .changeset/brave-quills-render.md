@@ -23,7 +23,7 @@ What changes when a block switches:
 - Text style colours, fonts and margins come from the theme. Where the theme sets no colour or font for a text style, that text takes Fondue's near-black colour and 14px font, not the ones of the block around it. On a dark block or inside a button, such text is hard to read. Do not switch such a block yet.
 - Where the theme sets no margins, blocks of text are 8px apart on the published page.
 - Published to-do rows match edit mode: their text starts 10px further in, nested levels are 8px wider, row spacing and font follow the theme, and a ticked item is grey.
-- List indents and bullets use Fondue's 14px text, not the theme's body text, so with larger body text a list sits further left. Where the theme's list colour is `currentColor`, bullets and numbers are near-black.
+- List indents are measured on Fondue's 14px text, not the theme's body text, so with larger body text a list sits further left. Bullets draw in Fondue's font. Where the theme's list style has no colour of its own (`currentColor`), bullets and numbers are near-black.
 - A list no longer adds 10px below itself. A bottom margin on the theme's body text also separates a list item from its own sublist.
 - Inline code and bold follow the page's own `code` and `strong` styles. The page's heading margins win over the margins that the block sets.
 - The placeholder is Fondue's grey, not the text's own colour.
