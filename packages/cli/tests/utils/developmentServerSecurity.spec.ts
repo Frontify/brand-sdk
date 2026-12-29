@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { type ViteDevServer, createServer, resolveConfig } from 'vite';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { Configuration } from '../../src/utils/configuration';
 import {
@@ -14,6 +14,7 @@ import {
     getDevelopmentServerSecurityOptions,
     parseAllowedOrigins,
 } from '../../src/utils/developmentServerSecurity';
+import { Logger } from '../../src/utils/logger';
 
 const isAllowed = (origin: string, additionalOrigins?: string[]): boolean =>
     getAllowedOrigins(additionalOrigins).some((allowed) =>
@@ -72,35 +73,86 @@ describe('developmentServerSecurity', () => {
     });
 
     describe('parseAllowedOrigins', () => {
+        const warnSpy = vi.spyOn(Logger, 'warn').mockImplementation(() => {});
+
+        beforeEach(() => {
+            warnSpy.mockClear();
+        });
+
         test('should return no origins when the flag is not passed', () => {
             expect(parseAllowedOrigins()).toEqual([]);
+            expect(warnSpy).not.toHaveBeenCalled();
         });
 
-        test('should split a string at the commas', () => {
-            expect(parseAllowedOrigins('brand.example.test,guidelines.example.test')).toEqual([
-                'brand.example.test',
-                'guidelines.example.test',
+        test('should split a string at the commas and print nothing for valid entries', () => {
+            expect(
+                parseAllowedOrigins('brand.example.test, https://guidelines.example.test:8443/path,weare.frontify.com'),
+            ).toEqual([
+                'https://brand.example.test',
+                'https://guidelines.example.test:8443',
+                'https://weare.frontify.com',
             ]);
+            expect(warnSpy).not.toHaveBeenCalled();
         });
 
-        test('should accept a number as a string', () => {
-            expect(parseAllowedOrigins(12345)).toEqual(['12345']);
+        test('should accept an IP address that was written as one', () => {
+            expect(parseAllowedOrigins('http://192.168.1.20:3000')).toEqual(['http://192.168.1.20:3000']);
+            expect(warnSpy).not.toHaveBeenCalled();
         });
 
-        test('should accept the values of a repeated flag', () => {
-            expect(parseAllowedOrigins(['brand.example.test,guidelines.example.test', 12345])).toEqual([
-                'brand.example.test',
-                'guidelines.example.test',
-                '12345',
+        test('should accept the values of a repeated flag and skip empty and repeated entries', () => {
+            expect(
+                parseAllowedOrigins(['brand.example.test,guidelines.example.test,', 'brand.example.test', '']),
+            ).toEqual(['https://brand.example.test', 'https://guidelines.example.test']);
+            expect(warnSpy).not.toHaveBeenCalled();
+        });
+
+        test.each([
+            ['*.frontify.com', 'wildcards are not supported, pass each origin on its own'],
+            ['https://*.example.test', 'wildcards are not supported, pass each origin on its own'],
+            ['not a host', 'it is not a valid URL or host name'],
+            ['https://', 'it is not a valid URL or host name'],
+            ['null', 'the origin `null` cannot be allowed'],
+            ['file:///some/page.html', 'only http and https origins can be allowed'],
+            ['chrome-extension://abcdefghijklmnop', 'only http and https origins can be allowed'],
+            [12345, 'it is a number, not a host name (it would allow the address 0.0.48.57)'],
+            ['0x7f000001', 'it is a number, not a host name (it would allow the address 127.0.0.1)'],
+        ])('should leave out %j with one warning that names the entry and the reason', (entry, reason) => {
+            expect(parseAllowedOrigins(entry)).toEqual([]);
+            expect(warnSpy).toHaveBeenCalledOnce();
+            expect(warnSpy).toHaveBeenCalledWith(`Ignoring --allowedOrigins entry "${entry}": ${reason}.`);
+        });
+
+        test('should keep the valid entries next to rejected ones and warn once per rejected entry', () => {
+            expect(parseAllowedOrigins(['brand.example.test,*.frontify.com', 12345, '*.frontify.com'])).toEqual([
+                'https://brand.example.test',
             ]);
+            expect(warnSpy).toHaveBeenCalledTimes(2);
         });
 
-        test.each([[12345], [['brand.example.test', 12345]]])(
-            'should give origins the development server accepts for %j',
-            (value) => {
-                expect(() => getDevelopmentServerSecurityOptions(parseAllowedOrigins(value))).not.toThrow();
-            },
-        );
+        test('should give origins that the server options and the description take over unchanged', () => {
+            const origins = parseAllowedOrigins('brand.example.test,*.frontify.com');
+            warnSpy.mockClear();
+
+            expect(getAllowedOrigins(origins)).toEqual([expect.any(RegExp), 'https://brand.example.test']);
+            expect(getDevelopmentServerSecurityOptions(origins).cors).toEqual({ origin: getAllowedOrigins(origins) });
+            expect(describeAllowedOrigins(origins)).toBe('localhost, https://brand.example.test');
+            expect(warnSpy).not.toHaveBeenCalled();
+        });
+
+        test('should not warn about the stored login in the words of the flag', () => {
+            const oldInstanceUrl = Configuration.get('instanceUrl') ?? '';
+            Configuration.set('instanceUrl', '*.frontify.com');
+
+            expect(parseAllowedOrigins('brand.example.test')).toEqual(['https://brand.example.test']);
+            expect(getAllowedOrigins(['https://brand.example.test'])).toEqual([
+                expect.any(RegExp),
+                'https://brand.example.test',
+            ]);
+            expect(warnSpy).not.toHaveBeenCalled();
+
+            Configuration.set('instanceUrl', oldInstanceUrl);
+        });
     });
 
     describe('getDevelopmentServerSecurityOptions', () => {
