@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import pkg from '../../package.json';
 
-vi.mock('vite', () => ({
+import type * as Vite from 'vite';
+
+vi.mock('vite', async (importOriginal) => ({
+    ...(await importOriginal<typeof Vite>()),
     createServer: vi.fn(),
 }));
 
@@ -150,16 +153,18 @@ describe('BlockDevelopmentServer', () => {
             expect(body.dependencies).toEqual({});
         });
 
-        test('should set CORS and JSON content-type headers', async () => {
+        test('should set the JSON content-type header and leave CORS to the server-wide allow-list', async () => {
             const { handlers } = await setupServer();
             const handler = handlers.get('/_entrypoint');
             const res = createMockResponse();
 
             handler?.({ url: '/', headers: { host: 'localhost:5600' } }, res, vi.fn());
 
-            expect(res.setHeader).toHaveBeenCalledWith('Access-Control-Allow-Origin', '*');
-            expect(res.setHeader).toHaveBeenCalledWith('Access-Control-Allow-Methods', 'GET, OPTIONS');
+            expect(res.setHeader).not.toHaveBeenCalledWith('Access-Control-Allow-Origin', expect.anything());
             expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/json');
+            expect(vi.mocked(createServer).mock.calls[0][0]?.server?.cors).toEqual({
+                origin: expect.arrayContaining([expect.any(RegExp)]),
+            });
             expect(res.writeHead).toHaveBeenCalledWith(200);
         });
 

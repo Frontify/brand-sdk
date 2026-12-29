@@ -17,6 +17,10 @@ export class Logger {
         console.log(`[${getCurrentTime()}] ${pc.green(messages.join(' '))}`);
     }
 
+    static warn(...messages: string[]): void {
+        console.warn(pc.yellow(`[${getCurrentTime()}] ${messages.join(' ')}`));
+    }
+
     static error(...messages: string[]): void {
         console.error(pc.red(`[${getCurrentTime()}] ${messages.join(' ')}`));
     }

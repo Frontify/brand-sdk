@@ -21,6 +21,7 @@ import {
     Availability,
 } from './commands/index';
 import FileNotFoundError from './errors/FileNotFoundError';
+import { type AllowedOriginsOption, parseAllowedOrigins } from './utils/developmentServerSecurity';
 import {
     type CompilerOptions,
     Logger,
@@ -34,7 +35,13 @@ import {
 import { type MarketplaceManifest } from './utils/verifyManifest';
 
 type LoginOptions = { instance: string; port: number };
-type ServeOptions = { entryPath: string; port: number; allowExternal: boolean; appType?: string };
+type ServeOptions = {
+    entryPath: string;
+    port: number;
+    allowExternal: boolean;
+    allowedOrigins?: AllowedOriginsOption;
+    appType?: string;
+};
 type DeployOptions = {
     entryPath: string;
     outDir: string;
@@ -91,6 +98,10 @@ cli.command('serve', 'serve the app locally')
     .option('--allowExternal, --allow-external', '[boolean] allow external IPs to access the server', {
         default: false,
     })
+    .option(
+        '--allowedOrigins, --allowed-origins <origins>',
+        '[string] comma-separated origins that may load the app, in addition to localhost and the instance you are logged in to',
+    )
     .option('--appType <appType>, --app-type', '[string] specify app type. Overrides manifest values')
     .action(async (options: ServeOptions) => {
         let manifest: MarketplaceManifest | undefined;
@@ -102,13 +113,19 @@ cli.command('serve', 'serve the app locally')
             }
         }
         const appType = options.appType || manifest?.appType;
+        const allowedOrigins = parseAllowedOrigins(options.allowedOrigins);
 
         if (appType === 'platform-app') {
-            await createDevelopmentServerForPlatformApp(options.entryPath, options.port);
+            await createDevelopmentServerForPlatformApp(options.entryPath, options.port, allowedOrigins);
         } else if (appType === 'theme') {
-            await createDevelopmentServerForTheme(options.entryPath, options.port, options.allowExternal);
+            await createDevelopmentServerForTheme(
+                options.entryPath,
+                options.port,
+                options.allowExternal,
+                allowedOrigins,
+            );
         } else {
-            await createDevelopmentServer(options.entryPath, options.port, options.allowExternal);
+            await createDevelopmentServer(options.entryPath, options.port, options.allowExternal, allowedOrigins);
         }
     });
 

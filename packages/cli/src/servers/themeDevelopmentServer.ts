@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { createServer } from 'vite';
 
 import pkg from '../../package.json';
+import { getDevelopmentServerSecurityOptions } from '../utils/developmentServerSecurity';
 import { getAppBridgeThemeVersion, getReactVersion } from '../utils/getPackageVersion';
 import { reactBareExternalPlugin } from '../utils/vitePlugins';
 
@@ -12,6 +13,7 @@ export class ThemeDevelopmentServer {
         private readonly entryFilePath: string,
         private readonly port: number,
         private readonly allowExternal: boolean,
+        private readonly allowedOrigins: string[] = [],
     ) {}
 
     async serve(): Promise<void> {
@@ -35,7 +37,7 @@ export class ThemeDevelopmentServer {
                 server: {
                     port: this.port,
                     host: this.allowExternal ? '0.0.0.0' : 'localhost',
-                    cors: true,
+                    ...getDevelopmentServerSecurityOptions(this.allowedOrigins),
                     hmr: {
                         port: this.port,
                         host: this.allowExternal ? '0.0.0.0' : 'localhost',
@@ -50,8 +52,6 @@ export class ThemeDevelopmentServer {
                     return next();
                 }
 
-                res.setHeader('Access-Control-Allow-Origin', '*');
-                res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
                 res.writeHead(200);
                 return res.end('OK');
             });
@@ -64,8 +64,6 @@ export class ThemeDevelopmentServer {
                 const host = req.headers.host || `localhost:${this.port}`;
                 const actualPort = parseInt(host.split(':')[1] || String(this.port), 10);
 
-                res.setHeader('Access-Control-Allow-Origin', '*');
-                res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
                 res.setHeader('Content-Type', 'application/json');
                 res.writeHead(200);
                 return res.end(

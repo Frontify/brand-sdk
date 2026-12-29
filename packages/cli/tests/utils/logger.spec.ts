@@ -26,6 +26,12 @@ describe('Logger utils', () => {
             expect(console.log).toHaveBeenCalled();
         });
 
+        test('should call warn and log a warning to the console', () => {
+            console.warn = vi.fn();
+            Logger.warn(someRandomText);
+            expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(someRandomText));
+        });
+
         test('should call error and log error to the console', () => {
             console.error = vi.fn();
             Logger.error(someRandomText);

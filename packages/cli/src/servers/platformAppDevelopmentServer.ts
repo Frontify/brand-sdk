@@ -6,10 +6,13 @@ import react from '@vitejs/plugin-react';
 import * as esbuild from 'esbuild';
 import { createServer } from 'vite';
 
+import { getDevelopmentServerSecurityOptions } from '../utils/developmentServerSecurity';
+
 export class PlatformAppDevelopmentServer {
     constructor(
         private readonly entryFilePath: string,
         private readonly port: number,
+        private readonly allowedOrigins: string[] = [],
     ) {}
 
     async serve(): Promise<void> {
@@ -32,7 +35,7 @@ export class PlatformAppDevelopmentServer {
                 define: {
                     'process.env.NODE_ENV': JSON.stringify('development'),
                 },
-                server: { cors: true },
+                server: getDevelopmentServerSecurityOptions(this.allowedOrigins),
                 plugins: [
                     react(),
                     {
